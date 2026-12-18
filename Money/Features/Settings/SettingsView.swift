@@ -103,7 +103,7 @@ struct SettingsView: View {
                     if !app.isDemo {
                         Button("Delete all conversations") { confirmDeleteConversations = true }
                             .buttonStyle(.pillGhost)
-                            .disabled(app.askChats.conversations.isEmpty)
+                            .disabled(app.askChats.conversations.isEmpty && !app.askChats.hasUnreadableCopy)
                         Button("Forget learned wordings") { confirmForgetWordings = true }
                             .buttonStyle(.pillGhost)
                             .disabled(app.askChats.learned.entries.isEmpty)
@@ -117,7 +117,7 @@ struct SettingsView: View {
             .confirmationDialog("Delete all conversations?", isPresented: $confirmDeleteConversations, titleVisibility: .visible) {
                 Button("Delete All Conversations", role: .destructive) { app.askChats.deleteAll() }
             } message: {
-                Text("Every Ask conversation on this phone is deleted. This can't be undone.")
+                Text("Every Ask conversation on this phone is deleted. This can't be undone. The wordings Ask learned stay until you forget them.")
             }
             .confirmationDialog("Forget learned wordings?", isPresented: $confirmForgetWordings, titleVisibility: .visible) {
                 Button("Forget Wordings", role: .destructive) { app.askChats.forgetWordings() }

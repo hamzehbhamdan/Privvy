@@ -72,8 +72,8 @@ struct AskView: View {
                             .id(m.id)
                             .task(id: version) { await reread(m) }
                         }
-                        if let last = messages.last, last.id == liveID, !busy,
-                           last.text == ChatTurn.notMatched(again: true).message {
+                        // Topics to pick from: under a reply that matched nothing, and under one that offers them.
+                        if let last = messages.last, last.id == liveID, !busy, Self.showsTopics(last) {
                             suggestions
                         }
                         if busy {
@@ -107,6 +107,13 @@ struct AskView: View {
             opened = false
             open(UUID())
         }
+        // Every conversation went at once (Settings): nothing on screen builds on one of them.
+        .onChange(of: store.generation) { open(UUID()) }
+    }
+
+    /// A message the topics show under: one that matched nothing, or a reply that offers them ("What can you do?").
+    static func showsTopics(_ m: AskChatMessage) -> Bool {
+        m.from == .app && (m.turn == "notMatched" || m.turn == "replyTopics")
     }
 
     // MARK: Header, welcome, field
@@ -257,8 +264,16 @@ struct AskView: View {
             if let questions {
                 store.update(m.id, in: id) { $0.sentence = SentencePart.plain(questions.sentence(new.kind, new.reading)) }
             }
-            // The answer a follow-up builds on changed: it builds on it as it is now.
-            if m.id == aboveID { chat.above = new }
+            // The answer a follow-up builds on changed: it builds on it as it is now. A "Same question for...?" check
+            // still open was for the question as it was, so it closes.
+            if m.id == aboveID {
+                chat.above = new
+                if case .confirmFollowUp = chat.open {
+                    chat.open = nil
+                    chat.pending = nil
+                    liveID = nil
+                }
+            }
         }
     }
 
@@ -395,8 +410,9 @@ struct AskView: View {
                                   choices: [ChatTurn.confirmYes, ChatTurn.confirmNo])
         case .cantAnswer(let lead, let kinds):
             return AskChatMessage(from: .app, at: now, text: lead, turn: "cantAnswer", choices: kinds.map(\.suggestion))
-        case .reply(let words):
-            return AskChatMessage(from: .app, at: now, text: words, turn: "reply")
+        case .reply(let words, let topics):
+            // "What can you do?": the topics follow it (`showsTopics`).
+            return AskChatMessage(from: .app, at: now, text: words, turn: topics ? "replyTopics" : "reply")
         case .notMatched:
             return AskChatMessage(from: .app, at: now, text: turn.message, turn: "notMatched")
         }
