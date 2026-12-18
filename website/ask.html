@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Ask works in Finances</title>
-<meta name="description" content="How Ask in Finances answers questions about your money: a small model on your iPhone or Mac only picks which question you asked, and plain code works out every figure from your own data.">
+<meta name="description" content="How Ask in Finances answers questions about your money: small models on your iPhone or Mac only pick which question you asked, and plain code works out every figure from your own data.">
 <link rel="icon" href="images/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +34,7 @@
 <div class="cta"><a class="btn" href="#flow">Follow a question</a><a class="btn ghost" href="#inside">Inside the AI</a></div>
 <div class="facts">
 <div class="fact"><b>No made-up figures</b><span>The AI never writes an answer or a number.</span></div>
-<div class="fact"><b>Stays on your device</b><span>Your question and your numbers go nowhere. No cloud model, no Apple Intelligence.</span></div>
+<div class="fact"><b>Stays on your device</b><span>Typed questions are read on your iPhone or Mac, and Apple Intelligence checks there too. Nothing is sent unless you turn on Chat with Claude.</span></div>
 <div class="fact"><b>Asks when unsure</b><span>If it isn't sure what you meant, it checks before it shows a figure.</span></div>
 </div>
 </div>
@@ -51,7 +51,7 @@
 <div class="ak-ln ak-tapln" aria-hidden="true"><em>No AI model</em></div>
 <div class="ak-box ak-type"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"></rect><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"></path></svg></span><b>Type your own</b><span>Turn on “Type a&nbsp;question”.</span></div>
 <div class="ak-ln ak-l1" aria-hidden="true"></div>
-<div class="ak-box ak-model"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></span><b>A small model reads it</b><span>And picks which of the 36 you mean.</span></div>
+<div class="ak-box ak-model"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></span><b>Small models read it</b><span>And pick which of the 36 you mean.</span></div>
 <div class="ak-ln ak-l2" aria-hidden="true"></div>
 <div class="ak-box hl ak-types"><b>One of 36 question types</b><span>Spending, income, accounts, net worth, budget, bills and planning.</span></div>
 <div class="ak-ln ak-l3" aria-hidden="true"></div>
@@ -76,17 +76,21 @@
 </li>
 <li class="ak-step">
 <span class="ak-n">2</span>
-<div class="ak-card"><h3>Pick the type</h3><p>The model scores all 36 question types, each from 0 to 1.</p>
+<div class="ak-card"><h3>Pick the type</h3><p>Four small models score all 36 question types, each from 0 to 1, and their scores are combined.</p>
 <div class="ak-ex"><div class="ak-36" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i class="lo"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="top"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="lo"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
 <span class="ak-br" aria-hidden="true"></span>
 <div class="ak-off"><b>No type fits?</b><span>It says so, and suggests questions it can answer.</span></div>
 </li>
 <li class="ak-step">
 <span class="ak-n">3</span>
-<div class="ak-card"><h3>Check it's sure</h3><p>Only a combined score of 0.80 or more gets a straight answer. It would rather ask than guess.</p>
-<div class="ak-ex"><div class="ak-scale" aria-hidden="true"><div class="ak-zones"><span>Asks first</span><span>Answers</span></div><div class="ak-bar"><i></i></div><div class="ak-ticks"><span>0</span><span class="cut">0.80</span><span>1</span></div></div></div></div>
+<div class="ak-card"><h3>Check it's sure</h3><p>The combined score decides. With Apple Intelligence on, Apple’s model on your device checks the answer too. It would rather ask than guess.</p>
+<div class="ak-ex"><div class="ak-scales" aria-hidden="true">
+<div class="ak-scale"><span class="nm">With Apple Intelligence</span><div class="ak-zones lay"><span>Asks first</span><span>Apple checks</span></div><div class="ak-bar lay"><i></i><i class="b"></i></div><div class="ak-ticks lay"><span>0</span><span class="cut">0.60</span><span class="cut b">0.70</span><span>1</span></div></div>
+<div class="ak-scale"><span class="nm">Without it</span><div class="ak-zones"><span>Asks first</span><span>Answers</span></div><div class="ak-bar"><i></i></div><div class="ak-ticks"><span>0</span><span class="cut">0.80</span><span>1</span></div></div>
+</div></div>
+<p class="ak-note">With Apple Intelligence: from 0.60 to 0.70, Apple must restate your question the same way and say the answer fits. From 0.70 up, it reads the answer once and can stop it. Without it: 0.80 or more answers.</p></div>
 <span class="ak-br" aria-hidden="true"></span>
-<div class="ak-off"><b>Under 0.80?</b><span>“Did you mean …?” One tap, and no figure until you confirm.</span></div>
+<div class="ak-off"><b>Not sure enough?</b><span>“Did you mean …?” One tap, and no figure until you confirm. The same if you named a store or category the answer would leave out.</span></div>
 </li>
 <li class="ak-step">
 <span class="ak-n">4</span>
@@ -114,19 +118,20 @@
 <div class="wrap">
 <div class="head">
 <h2 class="serif">Inside the AI.</h2>
-<p>Three small models, about 2 MB in all, built into the app. Each gives all 36 types a score from 0 to 1. They only pick the question type.</p>
+<p>Four small models, about 3.4 MB in all, built into the app. Each gives all 36 types a score from 0 to 1. They only pick the question type.</p>
 </div>
-<div class="ak-in" role="group" aria-label="Your question goes to three models at once; their scores are combined into one of 36 types, scored from 0 to 1">
+<div class="ak-in" role="group" aria-label="Your question goes to four models at once; their scores are combined into one of 36 types, scored from 0 to 1">
 <div class="ak-box ak-ph"><b>Your question</b><div class="ak-ex"><span class="ak-q">spent at Fieldstone Foods in nov?</span></div></div>
-<div class="ak-fan out" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="ak-fan out" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="ak-models">
-<span class="ak-cap">All three at once</span>
+<span class="ak-cap">All four at once</span>
 <a class="ak-box" href="#m-words"><span class="tag">Word model</span><b>Which words appear</b><span>With names as placeholders: <code>spent at xstore in xmonth?</code></span></a>
 <a class="ak-box" href="#m-letters"><span class="tag">Letter-piece model</span><b>Chunks of 3 and 4 letters</b><span>From the same copy, so typos still land.</span></a>
 <a class="ak-box" href="#m-meaning"><span class="tag">Meaning model</span><b>What the sentence means</b><span>Reads it as typed, with Apple’s built-in sentence understanding.</span></a>
+<a class="ak-box" href="#m-bert"><span class="tag">BERT model</span><b>Each word in context</b><span>Reads the placeholder copy with Apple’s built-in BERT.</span></a>
 </div>
-<div class="ak-fan in" aria-hidden="true"><i></i><i></i><i></i></div>
-<div class="ak-box dk ak-comb"><b>Their scores, combined</b><span>When the three disagree, the score drops. That’s what the “sure enough” check reads.</span></div>
+<div class="ak-fan in" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="ak-box dk ak-comb"><b>Their scores, combined</b><span>When they disagree, the score drops. That’s what the “sure enough” check reads.</span></div>
 <div class="ak-down" aria-hidden="true"></div>
 <div class="ak-box hl ak-out"><b>One of 36 types, scored from 0 to 1</b></div>
 </div>
@@ -149,9 +154,9 @@
 </div>
 <div class="ak-ha" aria-hidden="true"></div>
 <div class="ak-scores"><span class="lbl">Its top scores</span>
-<div class="ak-sc top" style="--v:0.983"><span>How much did I spend on or at …?</span><b>0.98</b><i></i></div>
-<div class="ak-sc" style="--v:0.011"><span>None of the 36</span><b>0.01</b><i></i></div>
-<div class="ak-sc" style="--v:0.004"><span>What do I spend in a typical month?</span><b>&lt;0.01</b><i></i></div>
+<div class="ak-sc top" style="--v:0.977"><span>How much did I spend on or at …?</span><b>0.98</b><i></i></div>
+<div class="ak-sc" style="--v:0.010"><span>None of the 36</span><b>0.01</b><i></i></div>
+<div class="ak-sc" style="--v:0.006"><span>What do I spend in a typical month?</span><b>&lt;0.01</b><i></i></div>
 </div>
 </div>
 </article>
@@ -169,9 +174,9 @@
 </div>
 <div class="ak-ha" aria-hidden="true"></div>
 <div class="ak-scores"><span class="lbl">Its top scores</span>
-<div class="ak-sc top" style="--v:0.999"><span>How much is in an account?</span><b>&gt;0.99</b><i></i></div>
-<div class="ak-sc" style="--v:0.001"><span>When’s my next paycheck?</span><b>&lt;0.01</b><i></i></div>
-<div class="ak-sc" style="--v:0.000"><span>What are my investments worth?</span><b>&lt;0.01</b><i></i></div>
+<div class="ak-sc top" style="--v:0.961"><span>How much is in an account?</span><b>0.96</b><i></i></div>
+<div class="ak-sc" style="--v:0.036"><span>When’s my next paycheck?</span><b>0.04</b><i></i></div>
+<div class="ak-sc" style="--v:0.001"><span>None of the 36</span><b>&lt;0.01</b><i></i></div>
 </div>
 </div>
 </article>
@@ -187,11 +192,31 @@
 <div class="ak-ha" aria-hidden="true"></div>
 <div>
 <div class="ak-scores"><span class="lbl">Its top scores</span>
-<div class="ak-sc top" style="--v:0.993"><span>What was my most expensive month?</span><b>0.99</b><i></i></div>
+<div class="ak-sc top" style="--v:0.992"><span>What was my most expensive month?</span><b>0.99</b><i></i></div>
+<div class="ak-sc" style="--v:0.002"><span>Did I spend more in one month than another?</span><b>&lt;0.01</b><i></i></div>
 <div class="ak-sc" style="--v:0.002"><span>None of the 36</span><b>&lt;0.01</b><i></i></div>
-<div class="ak-sc" style="--v:0.001"><span>When’s my next paycheck?</span><b>&lt;0.01</b><i></i></div>
 </div>
-<p class="ak-note">It saw the meaning where the other two weren’t sure: they gave this type 0.44 and 0.37.</p>
+<p class="ak-note">It saw the meaning where the word and letter-piece models weren’t sure: they gave this type 0.44 and 0.40.</p>
+</div>
+</div>
+</article>
+
+<article class="ak-walk" id="m-bert">
+<div class="ak-walk-head"><span class="tag">BERT model</span><h4>Each word in context</h4><p>It reads the same placeholder copy as the word model, with BERT: a language model Apple trained on a large amount of everyday text, built into iOS and macOS. It reads each word with the words around it, and a small layer trained with Create ML on the templates scores the result.</p></div>
+<div class="ak-wgrid">
+<div class="ak-stages">
+<div class="ak-stage"><span class="lbl">You type</span><span class="ak-q">how much have i blown on takeout</span></div>
+<div class="ak-vd"><em>Each word, read with its neighbors</em></div>
+<div class="ak-stage"><span class="lbl">Its words</span><div class="ak-chips"><span class="ak-q">how</span><span class="ak-q">much</span><span class="ak-q">have</span><span class="ak-q">i</span><span class="ak-q ph">blown</span><span class="ak-q">on</span><span class="ak-q">takeout</span></div><p class="ak-note">BERT learned from everyday text before it saw a single template, which is likely why it reads “blown on” as spending.</p></div>
+</div>
+<div class="ak-ha" aria-hidden="true"></div>
+<div>
+<div class="ak-scores"><span class="lbl">Its top scores</span>
+<div class="ak-sc top" style="--v:0.996"><span>How much did I spend on or at …?</span><b>&gt;0.99</b><i></i></div>
+<div class="ak-sc" style="--v:0.004"><span>How’s my budget doing?</span><b>&lt;0.01</b><i></i></div>
+<div class="ak-sc" style="--v:0.000"><span>None of the 36</span><b>&lt;0.01</b><i></i></div>
+</div>
+<p class="ak-note">The word model wasn’t sure here: it gave this type 0.68, and “How’s my budget doing?” 0.31.</p>
 </div>
 </div>
 </article>
@@ -203,43 +228,61 @@
 <section id="combine" class="band tight">
 <div class="wrap">
 <div class="head">
-<h2 class="serif">How the three are combined.</h2>
-<p>For each type, the three scores are multiplied and the cube root taken. Then every type is scaled so they add up to 1. A type ends up high only if none of the three is against it.</p>
+<h2 class="serif">How the four are combined.</h2>
+<p>For each type, the four scores are multiplied and the fourth root taken. Then every type is scaled so they add up to 1. A type ends up high only if none of the four is against it.</p>
 </div>
 <div class="ak-cmbs">
 <article class="ak-cmb">
 <span class="tag">They agree</span>
 <div class="ak-ex"><span class="ak-q">how much did I spend at Fieldstone Foods last month?</span></div>
 <div class="ak-ct"><span></span><span class="h">How much did I spend on or at …?</span><span class="h">None of the 36</span>
-<span class="m">Words</span><span class="v" style="--v:0.983"><i></i><b>0.98</b></span><span class="v" style="--v:0.011"><i></i><b>0.01</b></span>
-<span class="m">Letter pieces</span><span class="v" style="--v:0.999"><i></i><b>&gt;0.99</b></span><span class="v" style="--v:0.001"><i></i><b>&lt;0.01</b></span>
-<span class="m">Meaning</span><span class="v" style="--v:0.604"><i></i><b>0.60</b></span><span class="v" style="--v:0.375"><i></i><b>0.37</b></span>
-<span class="m c">Combined</span><span class="v c" style="--v:0.980"><i></i><b>0.98</b></span><span class="v c" style="--v:0.016"><i></i><b>0.02</b></span>
+<span class="m">Words</span><span class="v" style="--v:0.977"><i></i><b>0.98</b></span><span class="v" style="--v:0.010"><i></i><b>0.01</b></span>
+<span class="m">Letter pieces</span><span class="v" style="--v:0.998"><i></i><b>&gt;0.99</b></span><span class="v" style="--v:0.001"><i></i><b>&lt;0.01</b></span>
+<span class="m">Meaning</span><span class="v" style="--v:0.643"><i></i><b>0.64</b></span><span class="v" style="--v:0.334"><i></i><b>0.33</b></span>
+<span class="m">BERT</span><span class="v" style="--v:0.999"><i></i><b>&gt;0.99</b></span><span class="v" style="--v:0.001"><i></i><b>&lt;0.01</b></span>
+<span class="m c">Combined</span><span class="v c" style="--v:0.991"><i></i><b>0.99</b></span><span class="v c" style="--v:0.008"><i></i><b>0.01</b></span>
 </div>
-<div class="ak-res ok"><b>0.98 is over 0.80, so it answers.</b><span>The meaning model wavered, but the other two were against “none”, so it stayed low.</span></div>
+<div class="ak-res ok"><b>0.99 clears every bar, so it answers.</b><span>With Apple Intelligence on, Apple reads the answer first. The meaning model wavered, but the other three were against “none”, so it stayed low.</span></div>
 </article>
 <article class="ak-cmb">
 <span class="tag">They disagree</span>
 <div class="ak-ex"><span class="ak-q">the coffee place, how much</span></div>
 <div class="ak-ct"><span></span><span class="h">How much did I spend on or at …?</span><span class="h">Where do I spend the most?</span>
-<span class="m">Words</span><span class="v" style="--v:0.116"><i></i><b>0.12</b></span><span class="v" style="--v:0.196"><i></i><b>0.20</b></span>
-<span class="m">Letter pieces</span><span class="v" style="--v:0.060"><i></i><b>0.06</b></span><span class="v" style="--v:0.802"><i></i><b>0.80</b></span>
-<span class="m">Meaning</span><span class="v" style="--v:0.690"><i></i><b>0.69</b></span><span class="v" style="--v:0.001"><i></i><b>&lt;0.01</b></span>
-<span class="m c">Combined</span><span class="v c" style="--v:0.485"><i></i><b>0.49</b></span><span class="v c" style="--v:0.145"><i></i><b>0.15</b></span>
+<span class="m">Words</span><span class="v" style="--v:0.065"><i></i><b>0.07</b></span><span class="v" style="--v:0.146"><i></i><b>0.15</b></span>
+<span class="m">Letter pieces</span><span class="v" style="--v:0.061"><i></i><b>0.06</b></span><span class="v" style="--v:0.759"><i></i><b>0.76</b></span>
+<span class="m">Meaning</span><span class="v" style="--v:0.803"><i></i><b>0.80</b></span><span class="v" style="--v:0.001"><i></i><b>&lt;0.01</b></span>
+<span class="m">BERT</span><span class="v" style="--v:0.518"><i></i><b>0.52</b></span><span class="v" style="--v:0.000"><i></i><b>&lt;0.01</b></span>
+<span class="m c">Combined</span><span class="v c" style="--v:0.716"><i></i><b>0.72</b></span><span class="v c" style="--v:0.028"><i></i><b>0.03</b></span>
 </div>
-<div class="ak-res ask"><b>0.49 is under 0.80, so it asks “Did you mean …?”</b><span>The letter-piece model liked “Where do I spend the most?”, but the meaning model was against it.</span></div>
+<div class="ak-res ask"><b>0.72 is under 0.80, so without Apple Intelligence it asks “Did you mean …?”</b><span>With it, 0.72 is over 0.70, so Apple reads the answer and can stop it. The word and letter-piece models leaned to “Where do I spend the most?”, but the meaning and BERT models were against it.</span></div>
 </article>
 </div>
-<p class="ak-foot">If a device lacks the language files the meaning model needs, the other two run alone, and a question needs 0.92 instead of 0.80.</p>
+<p class="ak-foot">The meaning and BERT models read with a language file Apple’s system provides. If a device doesn’t have it yet, Ask offers to download it from Apple. Until then, the word and letter-piece models run alone, and every bar is raised: 0.80 becomes 0.92.</p>
 <ul class="locks ak-notes">
-<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"></rect><path d="M10 18.5h4"></path></svg></span><b>About 2 MB, inside the app</b><span>All three run on your iPhone or Mac.</span></li>
-<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M2 20h20"></path></svg></span><b>Trained on a Mac</b><span>With Apple's Create ML, on over 12,000 made-up question templates in many writing styles.</span></li>
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2.5"></rect><path d="M10 18.5h4"></path></svg></span><b>About 3.4 MB, inside the app</b><span>All four run on your iPhone or Mac.</span></li>
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M2 20h20"></path></svg></span><b>Trained on a Mac</b><span>With Apple's Create ML, on over 13,000 made-up question templates in many writing styles.</span></li>
 <li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg></span><b>Never on real data</b><span>It was never trained on anyone's real data.</span></li>
 </ul>
 </div>
 </section>
 
-<section id="tested" class="band tight alt">
+<section id="claude" class="band tight alt">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">For anything else: Chat with Claude.</h2>
+<p>An option for questions outside the 36. It’s off until you turn it on in Settings with your own Anthropic key. Claude works out what to look up; Ask’s own tools look it up and work out the figures.</p>
+</div>
+<ul class="locks">
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.8 12.2L19 4M16 7l2.5 2.5M14 9l2 2"></path></svg></span><b>Your key, on this device</b><span>Kept in this device’s Keychain. Never synced, backed up or exported.</span></li>
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6"></path><path d="M20 5v14"></path></svg></span><b>Totals, never transactions</b><span>Your questions, and the totals Claude asks for: by category, store, month and account, plus your budgets, bills and net worth. Single transactions are never sent.</span></li>
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"></rect><path d="M7 12h2M11 12h2M15 12h2"></path></svg></span><b>Names and amounts hidden</b><span>People’s names, emails, phone numbers and account numbers are replaced first. With “Keep exact amounts” on, as it starts, Claude sees placeholders like {a1}, and your device fills in the real amounts.</span></li>
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-3z"></path><path d="M9 12l2 2 4-4"></path></svg></span><b>Every figure checked</b><span>A dollar amount that didn’t come from your data isn’t shown. You see what the lookups found instead.</span></li>
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></span><b>You pick the model</b><span>The newest Opus, Sonnet or Haiku. Anthropic’s API terms cover what it receives.</span></li>
+</ul>
+</div>
+</section>
+
+<section id="tested" class="band tight">
 <div class="wrap">
 <div class="head">
 <h2 class="serif">How it's tested.</h2>

@@ -204,7 +204,7 @@ Asks a question in plain words. The words after the options make up the question
 finances ask -- why is there a -40.00 refund?
 ```
 
-Ask works only while typing is on in the app's Ask; with it off, the answer says where to turn it on. Apple Intelligence only picks which question you mean; code works out every figure. Read `answeredBy` in the JSON: `computed` means Finances worked the answer out from your data, and `help` means it replied with Finances' help text or the closest question it knows, without answering. When Finances can't answer at all, the command fails with exit code 1.
+Ask works only while typing is on in the app's Ask; with it off, the answer says where to turn it on. Small models built into the app pick which question you mean, Apple Intelligence (where it's on) checks the answer, and code works out every figure. Read `answeredBy` in the JSON: `computed` means Finances worked the answer out from your data, and `help` means it replied with Finances' help text or the closest question it knows, without answering. When Finances can't answer at all, the command fails with exit code 1.
 
 ### chat
 
