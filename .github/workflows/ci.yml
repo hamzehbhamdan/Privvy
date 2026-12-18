@@ -12,16 +12,18 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The code is built and tested with Xcode 27.2. GitHub's xcode-27 image has it at this path; if it's gone, the first
+# step that uses it fails instead of quietly using another Xcode.
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
 jobs:
   test:
-    # The code is built and tested with Xcode 27.2. GitHub's xcode-27 image has it at this path; if it's gone,
-    # the first step fails instead of quietly using another Xcode.
+    name: MoneyCore tests and sync guard
     runs-on: xcode-27
     timeout-minutes: 60
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Xcode and Swift in use
         run: |
@@ -37,3 +39,34 @@ jobs:
 
       - name: MoneyCore tests
         run: swift test --package-path MoneyCore
+
+  build:
+    name: Build the ${{ matrix.name }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: iPhone app
+            scheme: Money
+            destination: generic/platform=iOS Simulator
+          - name: Mac app
+            scheme: MoneyMac
+            destination: generic/platform=macOS
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install XcodeGen
+        run: command -v xcodegen || brew install xcodegen
+
+      # No Config/Local.xcconfig here, so the placeholder identifiers apply and nothing is signed.
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Build
+        run: |
+          xcodebuild -project Money.xcodeproj -scheme "${{ matrix.scheme }}" \
+            -destination "${{ matrix.destination }}" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO build

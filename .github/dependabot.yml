@@ -1,0 +1,11 @@
+# Keeps the actions the workflows use up to date. The code itself has no package manager dependencies to watch:
+# MoneyCore has none, and the app's one package (Plaid's LinkKit) is set in project.yml.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
