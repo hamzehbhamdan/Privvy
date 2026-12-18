@@ -31,12 +31,13 @@ import Observation
             .filter { seen.insert($0.modelIdentifier).inserted }
     }
 
-    /// Looks again (cheap: no download, no load). A download that's running keeps its state.
+    /// Looks again (cheap: no download, no load). A download that's running keeps its state, and a failed one keeps
+    /// saying so (with Try again) while the file is still missing.
     func refresh() {
         guard state != .downloading else { return }
         let all = embeddings
         if all.isEmpty { state = .notOffered }
-        else if pretendMissing || all.contains(where: { !$0.hasAvailableAssets }) { state = .missing }
+        else if pretendMissing || all.contains(where: { !$0.hasAvailableAssets }) { if state != .failed { state = .missing } }
         else { state = .ready }
     }
 
@@ -46,16 +47,16 @@ import Observation
         guard state != .downloading else { return }
         state = .downloading
         var outcome: LanguageAssetPrompt.State = .ready
+        var arrived = false
         for embedding in embeddings where pretendMissing || !embedding.hasAvailableAssets {
             let result = try? await embedding.requestAssets()
-            if result == .available { continue }
+            if result == .available { arrived = true; continue }
             outcome = result == .notAvailable ? .notOffered : .failed
             break
         }
-        if outcome == .ready {
-            pretendMissing = false
-            await KindModels.shared.reload()
-        }
+        if outcome == .ready { pretendMissing = false }
+        // Any file that arrived can bring a part back, even when another failed.
+        if arrived { await KindModels.shared.reload() }
         state = outcome
     }
 }

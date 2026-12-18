@@ -63,8 +63,7 @@ struct AskView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        Color.clear.frame(height: 0).id("top")
-                        if messages.isEmpty { welcome }
+                        if messages.isEmpty { welcome.id("top") }
                         ForEach(messages) { m in
                             ChatMessageView(message: m, card: cardBinding(m), questions: questions, version: version,
                                             live: m.id == liveID && !busy, editable: m.id == aboveID) { tap($0, on: m) } listsChanged: {

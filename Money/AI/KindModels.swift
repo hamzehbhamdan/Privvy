@@ -32,15 +32,19 @@ actor KindModels {
     }
 
     private var cached: Setup??
+    /// Bumped by `reload()`: a load that began before it isn't kept, since it may have run without the parts the
+    /// new language file brings (the actor can run `reload()` while `current()` waits on a load).
+    private var generation = 0
 
     /// The setup the app asks with (loaded once), or nil when no folder has a manifest whose parts load.
     func current() async -> Setup? {
         if let cached { return cached }
+        let started = generation
         var setup: Setup?
         for folder in [Self.overrideFolder, Self.bundledFolder].compactMap({ $0 }) {
             if let s = await Self.load(folder: folder) { setup = s; break }
         }
-        cached = .some(setup)
+        if generation == started { cached = .some(setup) }
         return setup
     }
 
@@ -48,6 +52,7 @@ actor KindModels {
     /// (`LanguageAsset`), the parts that read with it can run.
     func reload() {
         cached = nil
+        generation += 1
     }
 
     /// The bundled folder.
