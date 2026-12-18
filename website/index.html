@@ -226,22 +226,25 @@
 
 <section id="ask-b" class="band" style="padding-top:0">
 <div class="wrap">
-<span class="ask-opt">Option B · three in a row</span>
-<div class="card" style="padding:clamp(28px,5vw,64px);background:#141D19;box-shadow:inset 0 0 0 1px rgba(157,203,182,.16)">
-<div style="max-width:680px">
+<span class="ask-opt">Option B · one answer at a time, you pick the question</span>
+<div class="card" style="flex-direction:row;flex-wrap:wrap;gap:48px;align-items:flex-start;padding:clamp(28px,5vw,64px);background:#141D19;box-shadow:inset 0 0 0 1px rgba(157,203,182,.16)">
+<div style="flex:1 1 360px">
 <p style="display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 14px;border-radius:999px;background:rgba(157,203,182,.12);color:#C8E6D8;font-size:14px;font-weight:500">
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9DCBB6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg>Ask</p>
 <h2 class="serif" style="margin:20px 0 0;font-size:clamp(34px,4.2vw,56px);line-height:1.04;letter-spacing:-.01em">Ask a question. Get the exact number.</h2>
 <p style="margin:18px 0 0;color:#AAB5AF;font-size:18px;line-height:1.55">No AI writes the figures. Small models on your device work out which of 36 questions you asked, and code works out the answer from your accounts, the same way the screens do.</p>
-</div>
-<div class="arow">
-<figure><div class="phone sm"><div class="screen"><img src="images/s-chat_fieldstone.webp" alt="Ask answering “Fieldstone foods November”: you spent $551.56 at Fieldstone Foods in November, with a chart by month" loading="lazy"><span class="island" aria-hidden="true"></span></div></div><figcaption><b>A few words are enough</b><span>“Fieldstone foods November” becomes the full question.</span></figcaption></figure>
-<figure><div class="phone sm"><div class="screen"><img src="images/s-chat_dym.webp" alt="Ask replying to “Dining”: Did you mean one of these? Three questions about Drinks &amp; dining, and Something else" loading="lazy"><span class="island" aria-hidden="true"></span></div></div><figcaption><b>It asks when it isn’t sure</b><span>Its best guesses, written out. No figure until you pick.</span></figcaption></figure>
-<figure><div class="phone sm"><div class="screen"><img src="images/s-chat_budget.webp" alt="Ask answering “Groceries”: the Groceries budget this month is $625.00, $476.51 spent, on pace for about $804.75" loading="lazy"><span class="island" aria-hidden="true"></span></div></div><figcaption><b>Estimates say so</b><span>Exact figures to the cent, and “about” for a projection.</span></figcaption></figure>
-</div>
+<p class="axb-try">Try one. Each reply is word for word from the app:</p>
+<div class="axb-qs" role="tablist" aria-label="Example questions"><button type="button" role="tab" id="axb-t0" aria-controls="axb-p0" aria-selected="true" tabindex="0">Where did my money go in November?</button><button type="button" role="tab" id="axb-t1" aria-controls="axb-p1" aria-selected="false" tabindex="-1">Fieldstone foods November</button><button type="button" role="tab" id="axb-t2" aria-controls="axb-p2" aria-selected="false" tabindex="-1">Groceries</button><button type="button" role="tab" id="axb-t3" aria-controls="axb-p3" aria-selected="false" tabindex="-1">Dining</button><button type="button" role="tab" id="axb-t4" aria-controls="axb-p4" aria-selected="false" tabindex="-1">Should I buy more index funds?</button></div>
 <a class="more" href="ask.html" style="display:inline-flex;align-items:center;gap:6px;margin-top:24px;color:#9DCBB6;font-size:15px;font-weight:500;text-decoration:none">How Ask works<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
 </div>
+<div class="ax axb"><div role="tabpanel" id="axb-p0" aria-labelledby="axb-t0"><div class="ax-chat"><p class="ax-me">Where did my money go in November?</p><div class="ax-ans"><span class="ax-k">Answering:</span><p class="ax-q">Where did my money go <span class="gw">in November</span>?</p><p class="ax-hint">Not what you asked? Tap a green word to change it.</p><p class="ax-r">You spent <b>$3,733.11</b> in November. By category:</p><ul class="ax-rows axb-fade"><li><span>Household<small>55%</small></span><b>$2,036.07</b></li><li><span>Groceries<small>22%</small></span><b>$818.40</b></li><li><span>Drinks &amp; dining<small>12%</small></span><b>$447.77</b></li><li><span>Shopping<small>5%</small></span><b>$182.80</b></li><li><span>Auto &amp; transport<small>3%</small></span><b>$126.84</b></li></ul></div></div><p class="axb-cap">Exact figures, to the cent, by category.</p></div><div role="tabpanel" id="axb-p1" aria-labelledby="axb-t1" hidden><div class="ax-chat"><p class="ax-me">Fieldstone foods November</p><div class="ax-ans"><span class="ax-k">Answering:</span><p class="ax-q">How much did I spend <span class="gw">at Fieldstone Foods</span> <span class="gw">in November</span>?</p><p class="ax-hint">Not what you asked? Tap a green word to change it.</p><p class="ax-r">You spent <b>$551.56</b> at Fieldstone Foods in November, across 6 purchases.</p><div class="ax-chart"><b>Spending: Fieldstone Foods</b><small>Jun 1–Nov 30</small><div class="ax-bars" aria-hidden="true"><i style="height:100%"></i><i style="height:75%"></i><i style="height:22%"></i><i style="height:28%"></i><i style="height:64%"></i><i style="height:82%"></i></div><div class="ax-mon" aria-hidden="true"><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span></div></div></div></div><p class="axb-cap">A few words are enough. It writes out the question it answered.</p></div><div role="tabpanel" id="axb-p2" aria-labelledby="axb-t2" hidden><div class="ax-chat"><p class="ax-me">Groceries</p><div class="ax-ans"><span class="ax-k">Answering:</span><p class="ax-q">How’s my <span class="gw">Groceries</span> budget <span class="gw">this month</span>?</p><p class="ax-hint">Not what you asked? Tap a green word to change it.</p><p class="ax-r">Your Groceries budget this month is <b>$625.00</b>; you’ve spent <b>$476.51</b> so far, <b>$148.49</b> under, and you’re on pace for about <b>$804.75</b>.</p></div></div><p class="axb-cap">Estimates say so: “on pace for about $804.75.”</p></div><div role="tabpanel" id="axb-p3" aria-labelledby="axb-t3" hidden><div class="ax-chat"><p class="ax-me">Dining</p><p class="ax-say">You’re asking about dining. Did you mean one of these?</p><span class="ax-opt">How’s my Drinks &amp; dining budget this month?</span><span class="ax-opt">How much did I spend on Drinks &amp; dining this month and this year?</span><span class="ax-opt">What do I spend on Drinks &amp; dining in a typical month, over the last 6 months?</span><span class="ax-alt">Something else</span></div><p class="axb-cap">Not sure what you meant? It asks first.</p></div><div role="tabpanel" id="axb-p4" aria-labelledby="axb-t4" hidden><div class="ax-chat"><p class="ax-me">Should I buy more index funds?</p><p class="ax-say">I can’t tell you whether to buy or sell. I can show what you hold and how it’s changed.</p></div><p class="axb-cap">It says when it can’t help.</p></div></div>
 </div>
+</div>
+<script>
+(()=>{const r=document.getElementById('ask-b');if(!r)return;const tabs=[...r.querySelectorAll('[role=tab]')],panes=[...r.querySelectorAll('[role=tabpanel]')];
+const pick=i=>tabs.forEach((t,j)=>{t.setAttribute('aria-selected',i===j);t.tabIndex=i===j?0:-1;panes[j].hidden=i!==j});
+tabs.forEach((t,i)=>{t.addEventListener('click',()=>pick(i));t.addEventListener('keydown',e=>{const d=e.key==='ArrowDown'||e.key==='ArrowRight'?1:e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const n=(i+d+tabs.length)%tabs.length;pick(n);tabs[n].focus()})});})();
+</script>
 </section>
 
 <section id="ask-c" class="band" style="padding-top:0">
@@ -257,6 +260,51 @@
 <div class="phone sm l"><div class="screen"><img src="images/s-chat_answer.webp" alt="Ask answering “Where did my money go in November?”: you spent $3,733.11, by category" loading="lazy"><span class="island" aria-hidden="true"></span></div></div>
 <div class="phone sm r"><div class="screen"><img src="images/s-chat_budget.webp" alt="Ask answering “Groceries”: the Groceries budget this month is $625.00, $476.51 spent, on pace for about $804.75" loading="lazy"><span class="island" aria-hidden="true"></span></div></div>
 <div class="phone c"><div class="screen"><img src="images/s-chat_follow.webp" alt="Ask answering the follow-up “And October?”: you spent $4,351.04 in October, by category" loading="lazy"><span class="island" aria-hidden="true"></span></div></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="ask-d" class="band" style="padding-top:0">
+<div class="wrap">
+<span class="ask-opt">Option D · a diagram: your words, the question, the figure</span>
+<div class="card" style="padding:clamp(28px,5vw,64px);background:#141D19;box-shadow:inset 0 0 0 1px rgba(157,203,182,.16)">
+<div style="max-width:720px">
+<p style="display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 14px;border-radius:999px;background:rgba(157,203,182,.12);color:#C8E6D8;font-size:14px;font-weight:500">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9DCBB6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg>Ask</p>
+<h2 class="serif" style="margin:20px 0 0;font-size:clamp(34px,4.2vw,56px);line-height:1.04;letter-spacing:-.01em">Ask a question. Get the exact number.</h2>
+<p style="margin:18px 0 0;color:#AAB5AF;font-size:18px;line-height:1.55">Three steps, all on your iPhone or Mac. No AI writes the figures.</p>
+</div>
+<div class="adg">
+<div class="adg-step"><span class="adg-n">1 · You type</span><div class="adg-box"><div class="adg-field"><span>Fieldstone foods November</span><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></i></div></div><p>Your own words, or just a few of them.</p></div>
+<div class="adg-arrow" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></div>
+<div class="adg-step"><span class="adg-n">2 · It finds the question</span><div class="adg-box"><span class="ax-k">Answering:</span><p class="adg-q">How much did I spend <span class="gw">at Fieldstone Foods</span> <span class="gw">in November</span>?</p></div><p>Small models on your device pick one of 36 questions. The green words come from your own lists; tap one to change it.</p></div>
+<div class="adg-arrow" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></div>
+<div class="adg-step"><span class="adg-n">3 · Code works out the figure</span><div class="adg-box"><b class="adg-big">$551.56</b><span class="adg-sub">at Fieldstone Foods in November, across 6 purchases</span><div class="adg-bars" aria-hidden="true"><i style="height:100%"></i><i style="height:75%"></i><i style="height:22%"></i><i style="height:28%"></i><i style="height:64%"></i><i class="on" style="height:82%"></i></div></div><p>The same math as the app’s screens, from your accounts.</p></div>
+</div>
+<p class="adg-foot">Not sure what you meant? It asks first: “Did you mean one of these?”</p>
+<a class="more" href="ask.html" style="display:inline-flex;align-items:center;gap:6px;margin-top:24px;color:#9DCBB6;font-size:15px;font-weight:500;text-decoration:none">How Ask works<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</div>
+</div>
+</section>
+
+<section id="ask-e" class="band" style="padding-top:0">
+<div class="wrap">
+<span class="ask-opt">Option E · pieces of the real app, no phone</span>
+<div class="card" style="flex-direction:row;flex-wrap:wrap;gap:48px;align-items:center;padding:clamp(28px,5vw,64px);background:#141D19;box-shadow:inset 0 0 0 1px rgba(157,203,182,.16)">
+<div style="flex:1 1 340px">
+<p style="display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 14px;border-radius:999px;background:rgba(157,203,182,.12);color:#C8E6D8;font-size:14px;font-weight:500">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9DCBB6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg>Ask</p>
+<h2 class="serif" style="margin:20px 0 0;font-size:clamp(34px,4.2vw,56px);line-height:1.04;letter-spacing:-.01em">Ask a question. Get the exact number.</h2>
+<p style="margin:18px 0 0;color:#AAB5AF;font-size:18px;line-height:1.55">No AI writes the figures. Small models on your device work out which of 36 questions you asked, and code works out the answer from your accounts, the same way the screens do.</p>
+<p style="margin:16px 0 0;color:#AAB5AF;font-size:18px;line-height:1.55">When it isn’t sure, it asks. When it can’t help, it says so.</p>
+<a class="more" href="ask.html" style="display:inline-flex;align-items:center;gap:6px;margin-top:24px;color:#9DCBB6;font-size:15px;font-weight:500;text-decoration:none">How Ask works<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</div>
+<div class="acol">
+<img class="p1" src="images/x-chat_fieldstone.webp" alt="Ask answering “Fieldstone foods November”: you spent $551.56 at Fieldstone Foods in November, across 6 purchases, with a chart by month" loading="lazy">
+<img class="p2" src="images/x-chat_dym.webp" alt="Ask replying to “Dining”: Did you mean one of these? Three questions about Drinks &amp; dining, and Something else" loading="lazy">
+<img class="p3" src="images/x-chat_cant.webp" alt="Ask replying to “Should I buy more index funds?”: I can’t tell you whether to buy or sell. I can show what you hold and how it’s changed." loading="lazy">
+<img class="p4" src="images/x-chat_budget.webp" alt="Ask answering “Groceries”: the Groceries budget this month is $625.00, $476.51 spent, on pace for about $804.75" loading="lazy">
 </div>
 </div>
 </div>
