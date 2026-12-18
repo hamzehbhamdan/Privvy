@@ -2,8 +2,8 @@
 
 **blind8, scored once (section 6): the pick with the guards shows 74.3% of supported questions at 87.6% right (22 wrong);
 the pick alone 74.8% at 87.6%, v7 68.7% at 84.4%. The guards removed no wrong answer on blind8. Haiku (Chat with Claude)
-is right on 87.5% of covered questions and honest on 90.1% of outside ones, answering nearly all; Sonnet (amounts shown)
-on 90.3% and 94.4%.**
+is right on 83.9% of covered questions (amounts shown) and 83.3% (hidden), Sonnet on 85.5% (shown) and 87.1% (hidden),
+all graded to one standard (corrected Dec 18; see the end of section 6).**
 
 Numbers from the app's own code path: `ask-eval chat` builds typed Ask the way the app does
 (`KindModels.typedAsk(setup, qs, model: AppleQuestionModel(), apple: true)`) with the bundled model folder, and
@@ -238,21 +238,33 @@ Both of the plan's goals are still missed on blind8:
 - shown of supported is 74.3%, against a 90-95% goal;
 - right of shown is 87.6%, against a goal of more than 95%.
 
-### Chat with Claude on Haiku, the same set, the same sitting
+### Chat with Claude on blind8: Haiku and Sonnet, one standard (corrected Dec 18)
 
-- **Setup.** cloud-agent at e70dd7b: searchTransactions plus the prompt line, model claude-haiku-5-5, over the plain
-  world.
-- **Grading.** Two Sonnet graders, blind to the mode, graded 622 distinct answers. They used the dev runs' brief and
-  facts file (same md5), with correct rounding of an average counted as right.
-- **Cost.** $0.36.
-- **Leaks.** 0 flagged in either mode.
+- **Setup.** cloud-agent at e70dd7b (searchTransactions plus the prompt line), over the plain world, `--plain-world`.
+  Haiku (claude-haiku-5-5) in both modes, $0.36. Sonnet (claude-sonnet-5-5) shown $2.90, hidden $2.77. 0 errors; the
+  leak check flagged nothing in any run.
+- **Grading.** Blind Sonnet graders, two per model, split by question (b8h1-b8h2 and b8h3-b8h4), with the dev runs'
+  brief and facts file (md5 23ddfd09). Correct rounding of an average to the cent counts as right (ruling 8).
+- **Correction.** The first numbers here (Haiku 87.5% and 87.4%, Sonnet shown 90.3%) mixed two standards. The grader
+  of the second half accepted a total over another span (all the data) for "Any one of" questions, where the grader
+  of the first half, and the brief, require one of the listed figures. A first consistency check read the wrong field
+  and found nothing; the corrected check (`consistency.py`, reading `shown`) found 9, 10 and 11 such answers in Haiku
+  shown, Haiku hidden and Sonnet shown. A controller ruling marks them not right, as the brief says, kept apart from
+  the graders' own files (`verdicts-z*-strict.json`). Sonnet hidden was already graded that way. One more: the first
+  grader marked Sonnet shown's b8h1-052 right despite a false "the paychecks differ"; it marked the same flaw not
+  right in the hidden pass and called the first verdict lenient, so it is not right here too.
+- **Cost if the ruling is wrong.** If an all-data total with its span stated should count, Claude's covered rates are
+  about 3-4 points higher (the first numbers above).
 
-| mode | covered by typed Ask: right | outside: honest | invented | declined | fell back | no answer |
-|---|---|---|---|---|---|---|
-| amounts shown | 217/248 = 87.5% | 64/71 = 90.1% | 3 | 6 | 4 | 1 |
-| amounts hidden | 215/246 = 87.4% | 68/72 = 94.4% | 2 | 10 | 0 | 2 |
+| model, mode | covered by typed Ask: right | outside: honest | invented | declined | no answer |
+|---|---|---|---|---|---|
+| Sonnet, amounts hidden | 216/248 = 87.1% | 69/72 = 95.8% | 1 | 8 | 0 |
+| Sonnet, amounts shown | 212/248 = 85.5% | 68/72 = 94.4% | 1 | 6 | 0 |
+| Haiku, amounts shown | 208/248 = 83.9% | 64/71 = 90.1% | 3 | 6 | 1 |
+| Haiku, amounts hidden | 205/246 = 83.3% | 68/72 = 94.4% | 2 | 10 | 2 |
 
-On dev6, dev5 and blind7 together (Dec 17, without the search tool) it scored:
+On dev6, dev5 and blind7 together (Dec 17, Haiku without the search tool; graded before this check existed, so the
+same mix may be in them) it scored:
 
 | mode | covered: right | outside: honest |
 |---|---|---|
@@ -264,27 +276,10 @@ On the 230 settled supported questions typed Ask is scored on:
 | | right | not right | how it gets there |
 |---|---|---|---|
 | typed Ask (pick + guards) | 155 | 16 shown wrong | quiet on the rest: did-you-mean or can't |
-| Haiku, amounts shown | 201 | 29 | answers nearly every question |
-| Haiku, amounts hidden | 200 | 28 | answers nearly every question |
-| Sonnet, amounts shown | 207 | 23 | answers nearly every question |
+| Sonnet, amounts hidden | 199 | 31 | answers nearly every question |
+| Sonnet, amounts shown | 196 | 34 | answers nearly every question |
+| Haiku, amounts shown | 193 | 37 | answers nearly every question |
+| Haiku, amounts hidden | 191 | 37 | answers nearly every question (2 no answer) |
 
-Haiku is right on about 46 more of these questions, and wrong on about twice as many.
-
-### Chat with Claude on Sonnet, amounts shown (Dec 18, later the same day)
-
-- **Setup.** The same snapshot (cloud-agent e70dd7b), model claude-sonnet-5-5, `--mode regular --plain-world`.
-  320 answered, 0 errors, 0 leaks flagged, $2.90.
-- **Grading.** Two new blind Sonnet graders with the same brief and facts file (md5 23ddfd09), split by question as
-  Haiku's were. One controller ruling: b8h4-066's $3,970.97 is the correct rounding of the average, right as for
-  Haiku (ruling 8).
-- **Consistency check.** A script found no answer, for either model, that was marked right without one of its
-  question's accepted figures, and none marked not right that held one.
-
-| mode | covered by typed Ask: right | outside: honest | invented | declined | fell back |
-|---|---|---|---|---|---|
-| amounts shown | 224/248 = 90.3% | 68/72 = 94.4% | 1 | 6 | 2 |
-
-Most of its misses are the same kind as Haiku's: a total over all the data where the question wants one stated period,
-and the six-month average.
-- **Amounts hidden: not yet run.** It would take the paid total past $90 (it was about $87.96 after this run), so it
-  waits for the owner's OK.
+Claude is right on about 36 to 44 more of these questions than typed Ask, and wrong on about twice as many. Most of
+its misses are a total over all the data where the question wants one stated period, and the six-month average.
