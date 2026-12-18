@@ -155,7 +155,11 @@ Three readings, all in code, none in the classifier:
 |---|---|---|---|---|---|
 | dev6 | 256 (was 256) | 249 (was 249) | 7 (was 7) | 0 | 0 |
 | dev5 | 255 (was 255) | 246 (was 246) | 9 (was 9) | 0 | 0 |
-| blind7 | 157 (was 157) | 145 (was 144) | 12 (was 13) | 0 | 1 (b7h1-034 became right) |
+| blind7 | 157 (was 157) | 145 (was 144) | 12 (was 13) | 0 | 1 (b7h1-034, now right) |
 
 Right of shown: dev6 97.3%, dev5 96.5%, blind7 92.4% (was 91.7%). Shown of supported: blind7 65.0% (unchanged). The
-gain on blind7 is one answer that turned from wrong to right through the since-holiday reading.
+gain on blind7 is b7h1-034 ("which costs me more over the year", two subscriptions), which turned from wrong to right
+through the yearly figures. The since-holiday reading moved nothing: three dev6 questions and one blind7 question say
+"since Halloween" or "since Thanksgiving", and they read the same period, range and words, as before (the date parser
+already read those two); dev5 has none. The period's words became "since <date>" after the runs, to match the older
+wording; for these four questions the words are identical, so the sets were not run again.
