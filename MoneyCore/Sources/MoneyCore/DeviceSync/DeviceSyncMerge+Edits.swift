@@ -27,8 +27,13 @@ extension DeviceSyncMerge {
             let mine = state.stamps.stamps[key], theirs = incoming[key], localValue = localValues[key]
             // A local stamp without a local value is one adopted while its target was missing: only its hash is known.
             let localHash = localValue.map(EditKeys.hash) ?? (mine?.deleted == false ? mine?.valueHash : nil)
+            // Two return stamps: whether each side holds an Ask conversation's tombstone (read only then).
+            let twoReturns = mine?.isReturn == true && theirs?.stamp.isReturn == true
+            let localTombstone = twoReturns ? DeviceSyncExtrasCodec.askConversationDeleted(key, localValue) : nil
+            let remoteTombstone = twoReturns ? DeviceSyncExtrasCodec.askConversationDeleted(key, theirs?.value) : nil
 
-            switch winner(local: mine, localHash: localHash, remote: theirs?.stamp, remoteHash: theirs?.value.map(EditKeys.hash),
+            switch winner(local: mine, localHash: localHash, localTombstone: localTombstone,
+                          remote: theirs?.stamp, remoteHash: theirs?.value.map(EditKeys.hash), remoteTombstone: remoteTombstone,
                           phoneDeviceID: phoneDeviceID) {
             case .local:
                 guard let mine else { continue }
@@ -54,15 +59,25 @@ extension DeviceSyncMerge {
     /// - A return stamp (dated before the baseline, `DeviceSyncApply.returnDate`: a folder coming back to sync on the
     ///   other device) never takes the place of a value held here without a stamp (one this device keeps back, Ask's
     ///   older conversations): each device keeps its own, as with ageing, through a start-over too
-    ///   (`DeviceSyncState.returnStamps`), until a real stamp for the key arrives. It still fills a key never seen here.
-    /// - The newer stamp wins. (So a return stamp loses to any value held here with a stamp too.)
+    ///   (`DeviceSyncState.returnStamps`), until this device sends a stamp for the key. It still fills a key never seen
+    ///   here.
+    /// - Two return stamps (the key came back on each device without a real stamp since, the two times away
+    ///   overlapping or not): an Ask conversation kept beats its tombstone (`localTombstone`, `remoteTombstone`: for a
+    ///   conversation's own key, whether its value is the tombstone; nil for every other key). So a delete made while
+    ///   one device's folder was away never takes a conversation the other device kept, or picked up while its own
+    ///   was away. Otherwise the dates decide, as below: a later return is dated earlier, so the device back first wins.
+    /// - The newer stamp wins. (So a return stamp loses to every real or baseline stamp.)
     /// - A tie with equal values changes nothing.
     /// - A tie of two baseline stamps where one side has nothing (default or deleted): the value present wins.
     /// - Any other tie goes to the phone's stamp.
-    static func winner(local: SyncStamp?, localHash: String?, remote: SyncStamp?, remoteHash: String?,
+    static func winner(local: SyncStamp?, localHash: String?, localTombstone: Bool?,
+                       remote: SyncStamp?, remoteHash: String?, remoteTombstone: Bool?,
                        phoneDeviceID: String?) -> EditWinner {
         guard let remote else { return .local }
         guard let local else { return remote.isReturn && localHash != nil ? .local : .remote }
+        if local.isReturn, remote.isReturn, let here = localTombstone, let there = remoteTombstone, here != there {
+            return here ? .remote : .local
+        }
         if remote.editedAt != local.editedAt { return remote.editedAt > local.editedAt ? .remote : .local }
         if localHash == remoteHash { return .same }
         if local.isBaseline && remote.isBaseline && (localHash == nil) != (remoteHash == nil) {

@@ -7,7 +7,8 @@ import Foundation
 /// One key per thing that changes on its own, so two devices' changes never overwrite each other:
 /// - `ask/conv/<conversation>`: its own fields (created, deleted, title, updated). A deleted conversation is a
 ///   tombstone (no title, no messages) under the same key, so its delete is the newer stamp there and beats every
-///   older copy: wherever it wins, the conversation's messages are dropped.
+///   older copy: wherever it wins, the conversation's messages are dropped. (Where two return stamps meet, a copy kept
+///   beats the tombstone instead: `askConversationDeleted`, `DeviceSyncMerge.winner`.)
 /// - `ask/msg/<conversation>/<message>`: one message. Two devices adding to one conversation keep both. A message that
 ///   changes in place (its friendly line, a re-answer from a tapped blank, the "How did I do?" row, the words asked) is
 ///   written again, so its key gets a new stamp and the newer edit wins. Order comes from each message's own time.
@@ -183,6 +184,14 @@ extension DeviceSyncExtrasCodec {
     }
 
     static func isKindID(_ kind: String) -> Bool { !kind.isEmpty && !kind.contains("/") }
+
+    /// For a conversation's own key (`ask/conv/<id>`) and a value that reads: whether it's the conversation's
+    /// tombstone. Nil for every other key, and for no value or one that doesn't read (`DeviceSyncMerge.winner`).
+    static func askConversationDeleted(_ key: String, _ data: Data?) -> Bool? {
+        guard let data, let id = rest(key, after: askConversationPrefix), askUUID(id) != nil,
+              let fields = value(AskFields.self, data) else { return nil }
+        return fields.deleted
+    }
 
     private static func askUUID(_ s: String) -> UUID? {
         guard let id = UUID(uuidString: s), id.uuidString == s else { return nil }

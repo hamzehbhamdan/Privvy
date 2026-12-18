@@ -533,13 +533,40 @@ import Testing
         let real = SyncStamp(editedAt: Self.at(100), deviceID: "phone-1", deleted: true, valueHash: "")
         let base = SyncStamp(editedAt: SyncStamp.baselineDate, deviceID: "mac-1", valueHash: "a")
         let w = { (local: SyncStamp?, localHash: String?, remote: SyncStamp, remoteHash: String?) in
-            DeviceSyncMerge.winner(local: local, localHash: localHash, remote: remote, remoteHash: remoteHash,
-                                   phoneDeviceID: "phone-1")
+            DeviceSyncMerge.winner(local: local, localHash: localHash, localTombstone: nil,
+                                   remote: remote, remoteHash: remoteHash, remoteTombstone: nil, phoneDeviceID: "phone-1")
         }
         #expect(w(nil, "a", back, "b") == .local)
         #expect(w(nil, nil, back, "b") == .remote)
         #expect(w(base, "a", back, "b") == .local)
         #expect(w(nil, "a", real, nil) == .remote)
+    }
+
+    /// Two return stamps: an Ask conversation kept beats its tombstone, whichever return is dated later. Otherwise
+    /// (both kept, both tombstones, or not a conversation's own key) the dates decide, and any stamp that isn't a return
+    /// is decided as before, whatever the values hold.
+    @Test func whenTwoReturnStampsMeetAConversationKeptBeatsItsTombstone() {
+        let earlier = SyncStamp(editedAt: DeviceSyncApply.returnDate(Self.at(300)), deviceID: "mac-1", valueHash: "m")
+        let later = SyncStamp(editedAt: DeviceSyncApply.returnDate(Self.at(200)), deviceID: "phone-1", valueHash: "p")
+        let real = SyncStamp(editedAt: Self.at(250), deviceID: "phone-1", valueHash: "p")
+        let base = SyncStamp(editedAt: SyncStamp.baselineDate, deviceID: "phone-1", valueHash: "p")
+        let w = { (local: SyncStamp, localTombstone: Bool?, remote: SyncStamp, remoteTombstone: Bool?) in
+            DeviceSyncMerge.winner(local: local, localHash: local.valueHash, localTombstone: localTombstone,
+                                   remote: remote, remoteHash: remote.valueHash, remoteTombstone: remoteTombstone,
+                                   phoneDeviceID: "phone-1")
+        }
+        // Kept here, the tombstone's return dated later: kept. And the same pair seen from the other side.
+        #expect(w(earlier, false, later, true) == .local)
+        #expect(w(later, true, earlier, false) == .remote)
+        // Kept here dated later: kept, as by date.
+        #expect(w(later, false, earlier, true) == .local)
+        // Both kept, both tombstones, or not a conversation's own key: the later return wins.
+        #expect(w(earlier, false, later, false) == .remote)
+        #expect(w(earlier, true, later, true) == .remote)
+        #expect(w(earlier, nil, later, nil) == .remote)
+        // A real or baseline tombstone beats a conversation kept with a return stamp, as before.
+        #expect(w(earlier, false, real, true) == .remote)
+        #expect(w(earlier, false, base, true) == .remote)
     }
 
     /// The set-up of `deletesWhileOffOfConversationsOlderThan90DaysStayOnTheOtherDevice`, less the new conversation:
@@ -635,6 +662,99 @@ import Testing
         try await Self.exchange(mac, phone, at: then.addingTimeInterval(300))
         for c in ids { #expect(await mac.ask.live(c)?.messages.count == 2) }
         await Self.tombstonesStillYield(phone, mac, ids)
+    }
+
+    /// Both devices hold the same stamp for every key of these conversations (their own key and their messages'), so
+    /// the merge settled on one value for each.
+    static func sameStamps(_ a: AskSyncDevice, _ b: AskSyncDevice, for ids: [UUID]) async {
+        let x = await a.state.stamps.stamps, y = await b.state.stamps.stamps
+        for c in ids {
+            let conversation = DeviceSyncExtrasCodec.askConversationPrefix + c.uuidString
+            let messages = DeviceSyncExtrasCodec.askMessagePrefix + c.uuidString + "/"
+            for key in Set(x.keys).union(y.keys) where key == conversation || key.hasPrefix(messages) {
+                #expect(x[key] == y[key])
+            }
+        }
+    }
+
+    /// After the iPhone's return the Mac keeps all eight. Then the Mac's switch goes off, it replies in one, and comes
+    /// back: two return stamps meet there, the iPhone's tombstone and the Mac's conversation, and the conversation wins.
+    /// The Mac keeps it with the reply and the iPhone gets it back; the other seven stay as they were.
+    @Test func aReplyWhileOffOnTheMacKeepsAConversationTheIPhoneDeletedWhileOff() async throws {
+        let (phone, mac, ids, later) = try await Self.keptBackOnTheMacDeletedWhileOffOnTheIPhone()
+        let then = later.addingTimeInterval(5 * Self.day)
+        await phone.setClock(then)
+        await mac.setClock(then)
+        await mac.setSwitch(false)
+        _ = try await Self.send(mac, to: phone, at: then)
+        await mac.change { $0.append(Self.person(7, "and in November?", at: 105 * Self.day + 400), to: ids[0]) }
+        await mac.setSwitch(true)
+        try await Self.exchange(mac, phone, at: then.addingTimeInterval(500))
+        #expect(await mac.ask.live(ids[0])?.messages.count == 3)
+        #expect(await phone.ask.live(ids[0])?.messages.count == 3)
+        for c in ids.dropFirst() {
+            #expect(await mac.ask.live(c)?.messages.count == 2)
+            #expect(await phone.ask.live(c) == nil)
+        }
+        await Self.tombstonesStillYield(phone, mac, Array(ids.dropFirst()))
+        await Self.sameStamps(phone, mac, for: [ids[0]])
+        try await Self.settles(mac, phone, at: then.addingTimeInterval(1_000))
+    }
+
+    /// A conversation beyond the newest 100 on both devices, deleted on the iPhone while off: the Mac keeps it. Later the
+    /// Mac, off, deletes its newest, which moves the old one into its 100, and comes back: the old one's return stamp
+    /// there meets the iPhone's tombstone, and the conversation wins. Nothing is lost, and the newest comes back too.
+    @Test func aConversationMovingIntoTheMacsHundredWhileOffIsntLostToTheIPhonesDelete() async throws {
+        var list: [(UUID, [AskChatMessage])] = []
+        for n in 1...101 { list.append(Self.conversation(n, at: Double(n) * 10)) }
+        let ids = list.map(\.0)
+        let oldest = ids[0], newest = ids[100]
+        let (phone, mac) = try await Self.paired(phone: Self.store(list), mac: Self.store(list))
+        await phone.setSwitch(false)
+        _ = try await Self.send(phone, to: mac, at: Self.at(2_000))
+        await phone.change { $0.delete(oldest, at: Self.at(2_100)) }
+        await phone.setSwitch(true)
+        try await Self.exchange(phone, mac, at: Self.at(2_200))
+        #expect(await mac.ask.live(oldest)?.messages.count == 2)
+        #expect(await phone.ask.live(oldest) == nil)
+
+        await mac.setSwitch(false)
+        _ = try await Self.send(mac, to: phone, at: Self.at(3_000))
+        await mac.change { $0.delete(newest, at: Self.at(3_100)) }
+        await mac.setSwitch(true)
+        try await Self.exchange(mac, phone, at: Self.at(3_200))
+        for c in [oldest, newest] {
+            #expect(await mac.ask.live(c)?.messages.count == 2)
+            #expect(await phone.ask.live(c)?.messages.count == 2)
+        }
+        #expect(await Self.same(phone, mac))
+        await Self.sameStamps(phone, mac, for: ids)
+        try await Self.settles(mac, phone, at: Self.at(4_000))
+    }
+
+    /// Both switches off at once: the iPhone deletes eight conversations and comes back first, then the Mac. For each,
+    /// two return stamps meet and the conversation beats its tombstone: the Mac keeps all eight and the iPhone gets them
+    /// back, as when only the iPhone's switch was off.
+    @Test func withBothSwitchesOffAtOnceDeletesMadeWhileOffStillComeBack() async throws {
+        var list: [(UUID, [AskChatMessage])] = []
+        for n in 1...8 { list.append(Self.conversation(n, at: Double(n) * 10)) }
+        let ids = list.map(\.0)
+        let (phone, mac) = try await Self.paired(phone: Self.store(list))
+        await mac.setSwitch(false)
+        await phone.setSwitch(false)
+        try await Self.exchange(phone, mac, at: Self.at(100))
+        await phone.change { a in for c in ids { a.delete(c, at: Self.at(150)) } }
+        await phone.setSwitch(true)
+        try await Self.exchange(phone, mac, at: Self.at(200))
+        await mac.setSwitch(true)
+        try await Self.exchange(phone, mac, at: Self.at(300))
+        for c in ids {
+            #expect(await mac.ask.live(c)?.messages.count == 2)
+            #expect(await phone.ask.live(c)?.messages.count == 2)
+        }
+        #expect(await Self.same(phone, mac))
+        await Self.sameStamps(phone, mac, for: ids)
+        try await Self.settles(phone, mac, at: Self.at(400))
     }
 
     /// A start-over keeps Ask's stamps dated as returns, and only those, for the next look: there a value still as it

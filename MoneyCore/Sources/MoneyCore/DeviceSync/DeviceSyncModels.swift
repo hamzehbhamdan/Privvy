@@ -238,7 +238,7 @@ public struct DeviceSyncState: Codable, Sendable {
         let away = (unknownAtLastLook ?? []).intersection(EditKeys.yieldOnReturn)
         fresh.unknownAtLastLook = away.isEmpty ? nil : away
         // So is what such a folder held when it came back: a value dated as a return still yields after the start-over,
-        // until a real stamp takes its place (an edit or delete on either device, or a real stamp taken from the other
+        // until another stamp takes its place (an edit or delete on either device, or a stamp taken from the other
         // one). Otherwise the next look would stamp it as a baseline, and a delete made here while the folder was away
         // would then take the place of the copy the other device keeps back (an Ask conversation older than 90 days).
         var returned = returnStamps ?? [:]
