@@ -215,6 +215,11 @@ extension Questions {
                     ? done("Total spending \(p.words)", "You didn't spend anything \(p.words), and got \(money(back)) back in refunds.", [back])
                     : done("Total spending \(p.words)", "You didn't spend anything \(p.words).", [])
             }
+            // Refunds more than the purchases: say what came back, not "You spent -$…" or where a total below zero went.
+            if total < 0 {
+                return done("Total spending \(p.words)",
+                            "You got back \(money(-total)) more than you spent \(p.words): refunds were more than your \(purchases(n)).", [-total])
+            }
             let top = s.spendingByCategory(range: p.range).filter { $0.value > 0 }.sorted { $0.value > $1.value }.prefix(3)
             var t = "You spent \(money(total)) \(p.words), across \(purchases(n))."
             if !top.isEmpty { t += " Most went to " + top.map { "\(ins.category($0.key).name) (\(money($0.value)))" }.joined(separator: ", ") + "." }
@@ -264,17 +269,25 @@ extension Questions {
             let cats = all.filter { $0.value > 0 }.sorted { $0.value > $1.value }
             // A category that refunds took below zero isn't listed, but its refunds are in the total.
             let negative = all.filter { $0.value < 0 }.sorted { $0.value < $1.value }
-            // No category to list: nothing spent, or only refunds, which are said instead of "By category: ."
-            if cats.isEmpty {
-                guard !negative.isEmpty else { return done("Spending by category \(p.words)", "You didn't spend anything \(p.words).", []) }
-                let back = negative.reduce(Cents(0)) { $0 - $1.value }
-                return done("Spending by category \(p.words)",
-                            "Refunds were more than spending \(p.words): you got back \(money(back)) more than you spent, in "
-                                + k.andList(negative.map { ins.category($0.key).name }) + ".", [back])
+            let what = "Spending by category \(p.words)"
+            let refunded = k.andList(negative.map { ins.category($0.key).name })
+            // No purchases (n counts charges, not refunds): nothing was spent, and any refunds are said with where they came back.
+            let n = s.spending(on: .all, in: p.range).count
+            if n == 0 {
+                guard total < 0 else { return done(what, "You didn't spend anything \(p.words).", []) }
+                return done(what, "You didn't spend anything \(p.words), and got \(money(-total)) back in refunds in \(refunded).", [-total])
             }
-            var t = "You spent \(money(total)) \(p.words). By category: "
-                + cats.map { "\(ins.category($0.key).name) \(money($0.value)) (\(k.pct($0.value, of: total)))" }.joined(separator: ", ") + "."
-            var figs = [total] + cats.map(\.value)
+            // No category left above zero to list: refunds took every one to zero or below. Said instead of "By category: ."
+            if cats.isEmpty {
+                guard total < 0 else { return done(what, "You spent \(money(0)) \(p.words): refunds cancelled out your \(purchases(n)).", [0]) }
+                return done(what, "Refunds were more than spending \(p.words): you got back \(money(-total)) more than you spent, in \(refunded).", [-total])
+            }
+            // Below zero, what came back leads, not "You spent -$…"; and a category is a share only of a total above zero.
+            let lead = total < 0 ? "You got back \(money(-total)) more than you spent \(p.words)." : "You spent \(money(total)) \(p.words)."
+            func share(_ c: Cents) -> String { total > 0 ? k.pct(c, of: total) : "" }
+            var t = lead + " By category: "
+                + cats.map { "\(ins.category($0.key).name) \(money($0.value))" + (total > 0 ? " (\(share($0.value)))" : "") }.joined(separator: ", ") + "."
+            var figs = [abs(total)] + cats.map(\.value)
             var refunds = ""
             if !negative.isEmpty {
                 let back = negative.reduce(Cents(0)) { $0 - $1.value }
@@ -282,8 +295,8 @@ extension Questions {
                 t += " " + refunds
                 figs.append(back)
             }
-            let rows = cats.map { AnswerRow(label: ins.category($0.key).name, cents: $0.value, detail: k.pct($0.value, of: total)) }
-            return done("Spending by category \(p.words)", t, figs, list: listed("You spent \(money(total)) \(p.words). By category:", rows, after: refunds))
+            let rows = cats.map { AnswerRow(label: ins.category($0.key).name, cents: $0.value, detail: share($0.value)) }
+            return done(what, t, figs, list: listed(lead + " By category:", rows, after: refunds))
 
         case "topStores":
             let p = d.period ?? Period(range: k.thisYear, words: "this year")

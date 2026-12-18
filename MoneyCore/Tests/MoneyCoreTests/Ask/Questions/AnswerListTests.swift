@@ -174,12 +174,48 @@ import Foundation
         #expect(a.list == nil)
     }
 
-    @Test func spendByCategoryWithOnlyRefundsSaysTheyWereMoreThanSpending() async throws {
-        // A refund and no purchases: the category nets below zero and none is left to list.
+    /// A November purchase on the Granite Card.
+    static func novemberPurchase(_ id: String, _ cents: Cents, _ merchant: String, _ category: CategoryID, _ pfc: String) -> Transaction {
+        Transaction(id: id, accountID: "acc_granite", day: DayKey(2026, 11, 8), amountCents: cents, name: merchant, merchantName: merchant,
+                    pfcPrimary: pfc, categoryID: category, categorySource: .rule)
+    }
+    static let groceries10 = novemberPurchase("tx_nov_groceries", 1_000, "Green Basket", "groceries", "FOOD_AND_DRINK")
+    static let shopping5 = novemberPurchase("tx_nov_shopping", 500, "Paper Lane", "shopping", "GENERAL_MERCHANDISE")
+    static func theater(_ cents: Cents) -> Transaction { novemberPurchase("tx_nov_theater", cents, "Lakeside Theater", "entertainment", "ENTERTAINMENT") }
+
+    @Test func spendByCategoryWithRefundsAndNoPurchasesSaysNothingWasSpent() async throws {
+        // A refund and no purchases: nothing was spent, and the refund is said with where it came back.
         let a = try await Self.inNovember("spendByCategory", [Self.novemberRefund])
-        #expect(a.text == "Refunds were more than spending in November: you got back $250.00 more than you spent, in Entertainment.")
+        #expect(a.text == "You didn't spend anything in November, and got $250.00 back in refunds in Entertainment.")
         #expect(a.list == nil)
         #expect(a.figures == [25_000])
+    }
+
+    @Test func spendByCategoryWithRefundsBiggerThanTheOnlyPurchasesSaysTheyWereMoreThanSpending() async throws {
+        // A $20 purchase and a $250 refund in one category: it nets below zero and no category is left to list.
+        let a = try await Self.inNovember("spendByCategory", [Self.theater(2_000), Self.novemberRefund])
+        #expect(a.text == "Refunds were more than spending in November: you got back $230.00 more than you spent, in Entertainment.")
+        #expect(a.list == nil)
+        #expect(a.figures == [23_000])
+    }
+
+    @Test func spendByCategoryWhenRefundsCancelOutThePurchasesSaysSo() async throws {
+        // A purchase refunded in full: $0.00 spent, but not "You didn't spend anything".
+        let a = try await Self.inNovember("spendByCategory", [Self.theater(25_000), Self.novemberRefund])
+        #expect(a.text == "You spent $0.00 in November: refunds cancelled out your 1 purchase.")
+        #expect(a.list == nil)
+    }
+
+    @Test func spendByCategoryWhenRefundsTakeTheTotalBelowZeroSaysWhatCameBack() async throws {
+        // $15 spent in two categories and $250 back in a third: not "You spent -$235.00", and no share of a total below zero.
+        let a = try await Self.inNovember("spendByCategory", [Self.groceries10, Self.shopping5, Self.novemberRefund])
+        let refunds = "Less $250.00 in refunds in Entertainment, where refunds were more than spending."
+        #expect(a.text == "You got back $235.00 more than you spent in November. By category: Groceries $10.00, Shopping $5.00. " + refunds)
+        let list = try #require(a.list)
+        #expect(list.lead == "You got back $235.00 more than you spent in November. By category:")
+        #expect(list.rows == [AnswerRow(label: "Groceries", cents: 1_000), AnswerRow(label: "Shopping", cents: 500)])
+        #expect(list.after == refunds)
+        #expect(a.figures == [23_500, 1_000, 500, 25_000])
     }
 
     @Test func spendTotalInAMonthWithNothingSpentSaysSo() async throws {
@@ -195,6 +231,14 @@ import Foundation
         #expect(a.text == "You didn't spend anything in November, and got $250.00 back in refunds.")
         #expect(a.list == nil)
         #expect(a.figures == [25_000])
+    }
+
+    @Test func spendTotalWhenRefundsTakeTheTotalBelowZeroSaysWhatCameBack() async throws {
+        // $15 across two purchases and $250 back: not "You spent -$235.00 in November, across 2 purchases. Most went to …".
+        let a = try await Self.inNovember("spendTotal", [Self.groceries10, Self.shopping5, Self.novemberRefund])
+        #expect(a.text == "You got back $235.00 more than you spent in November: refunds were more than your 2 purchases.")
+        #expect(a.list == nil)
+        #expect(a.figures == [23_500])
     }
 
     @Test func twoBillsNamedTogetherAreRowsWithWhatTheyComeTo() async throws {
