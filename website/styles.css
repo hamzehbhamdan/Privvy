@@ -121,13 +121,6 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 .afan .f2{width:240px;right:0;top:0;transform:rotate(4deg)}
 .afan .f3{position:relative;width:270px;margin-top:80px;z-index:2}
 @media (max-width:640px){.afan{min-height:470px}.afan .f1{width:150px;left:-2%;top:30px}.afan .f2{width:156px;right:-2%;top:6px}.afan .f3{width:200px;margin-top:70px}}
-.acfan{position:relative;width:100%;height:470px;margin-top:32px}
-.acfan .phone{position:absolute;left:50%}
-.acfan .l{width:236px;top:56px;transform:translateX(-104%) rotate(-5deg);opacity:.9}
-.acfan .r{width:236px;top:56px;transform:translateX(4%) rotate(5deg);opacity:.9}
-.acfan .c{width:280px;top:0;transform:translateX(-50%);z-index:2}
-@media (max-width:640px){.acfan{height:340px;margin-top:24px}.acfan .l,.acfan .r{width:150px;top:48px}.acfan .l{transform:translateX(-96%) rotate(-5deg)}.acfan .r{transform:translateX(-4%) rotate(5deg)}.acfan .c{width:190px}}
-#ask-c .more{align-self:center}
 .ae3{position:relative;flex:1 1 440px;aspect-ratio:560/610}
 .ae3 img{position:absolute;display:block;height:auto;border-radius:22px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 40px 80px -30px rgba(0,0,0,.85)}
 .ae3 .b1{left:0;top:0;width:56%;filter:brightness(.9)}
