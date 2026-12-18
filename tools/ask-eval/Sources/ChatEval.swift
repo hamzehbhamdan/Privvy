@@ -272,7 +272,7 @@ enum ChatEval {
                 var path = "none"
                 if env.typed.fixedReply(text) == nil, let above = state.above {
                     let best = await env.typed.ranked(text).first
-                    switch await env.qs.followUp(nq, after: above.kind, above.reading, best: best, floor: AskChat.guessFloor) {
+                    switch await env.qs.followUp(nq, after: above.kind, above.reading, best: best, floor: AskChat.ownQuestionSure) {
                     case .followUp: path = "followUp"
                     case .confirm: path = "confirm"
                     case .newQuestion: path = "newQuestion"

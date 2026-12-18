@@ -1,0 +1,6217 @@
+[
+ {
+  "id": "fud1-period-01",
+  "group": "period",
+  "turns": [
+   "How much did I spend on groceries in November?",
+   "and October?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-10"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Same category, month changes."
+ },
+ {
+  "id": "fud1-period-02",
+  "group": "period",
+  "turns": [
+   "what did I spend last month in total",
+   "how about this month so far"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendTotal",
+    "figures": [
+     "total:this_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Same total, last month becomes this month."
+ },
+ {
+  "id": "fud1-period-03",
+  "group": "period",
+  "turns": [
+   "How much did I spend at Corner Bean Coffee in October?",
+   "November?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Corner Bean Coffee:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Corner Bean Coffee:2026-11"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Same store, month changes."
+ },
+ {
+  "id": "fud1-period-04",
+  "group": "period",
+  "turns": [
+   "How much money came in during November?",
+   "ok and October"
+  ],
+  "expect": [
+   {
+    "kind": "incomeIn",
+    "figures": [
+     "income:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeIn",
+    "figures": [
+     "income:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Income, month changes."
+ },
+ {
+  "id": "fud1-period-05",
+  "group": "period",
+  "turns": [
+   "What did I spend on dining last month?",
+   "same for this month"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:this_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Dining, last month to this month."
+ },
+ {
+  "id": "fud1-period-06",
+  "group": "period",
+  "turns": [
+   "how many times did I go to Greenleaf Market in November",
+   "and in October?"
+  ],
+  "expect": [
+   {
+    "kind": "purchaseCount",
+    "figures": []
+   },
+   {
+    "follow": "yes",
+    "kind": "purchaseCount",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Purchase count at one store, month changes; counts not gradable."
+ },
+ {
+  "id": "fud1-period-07",
+  "group": "period",
+  "turns": [
+   "Any purchases over 200 dollars in November?",
+   "what about October?"
+  ],
+  "expect": [
+   {
+    "kind": "bigPurchases",
+    "figures": [
+     "find:200:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "bigPurchases",
+    "figures": [
+     "find:200:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Same threshold, month changes."
+ },
+ {
+  "id": "fud1-period-08",
+  "group": "period",
+  "turns": [
+   "how much was left after spending in October",
+   "nov?"
+  ],
+  "expect": [
+   {
+    "kind": "cashFlow",
+    "figures": [
+     "net:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "cashFlow",
+    "figures": [
+     "net:2026-11"
+    ]
+   }
+  ],
+  "style": "slang",
+  "note": "Left over, month changes."
+ },
+ {
+  "id": "fud1-period-09",
+  "group": "period",
+  "turns": [
+   "Did I spend more on dining or shopping in November?",
+   "and in September"
+  ],
+  "expect": [
+   {
+    "kind": "spendCompare",
+    "figures": [
+     "cat:dining:2026-11",
+     "cat:shopping:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendCompare",
+    "figures": [
+     "cat:dining:2026-09",
+     "cat:shopping:2026-09"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Same two categories, month changes."
+ },
+ {
+  "id": "fud1-period-10",
+  "group": "period",
+  "turns": [
+   "How has my net worth changed over the past year?",
+   "just the last month"
+  ],
+  "expect": [
+   {
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:1Y"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:1M"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Span changes from a year to a month."
+ },
+ {
+  "id": "fud1-period-11",
+  "group": "period",
+  "turns": [
+   "What's the highest my net worth has been this year?",
+   "what about the past month?"
+  ],
+  "expect": [
+   {
+    "kind": "netWorthHigh",
+    "figures": [
+     "nw.high:1Y"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "netWorthHigh",
+    "figures": [
+     "nw.high:1M"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Highest net worth, span changes."
+ },
+ {
+  "id": "fud1-period-12",
+  "group": "period",
+  "turns": [
+   "What's due in the next 7 days?",
+   "and the next 30?"
+  ],
+  "expect": [
+   {
+    "kind": "upcoming",
+    "figures": [
+     "upcoming:7"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "upcoming",
+    "figures": [
+     "upcoming:30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Window of days changes."
+ },
+ {
+  "id": "fud1-period-13",
+  "group": "period",
+  "turns": [
+   "How much did I spend on shopping this week?",
+   "last 30 days?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:this_week"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:last_30"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Shopping, week to last 30 days."
+ },
+ {
+  "id": "fud1-period-14",
+  "group": "period",
+  "turns": [
+   "Did I spend more in November than in October?",
+   "and October versus September?"
+  ],
+  "expect": [
+   {
+    "kind": "monthCompare",
+    "figures": [
+     "total:2026-11",
+     "total:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "monthCompare",
+    "figures": [
+     "total:2026-10",
+     "total:2026-09"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Month pair shifts back one."
+ },
+ {
+  "id": "fud1-period-15",
+  "group": "period",
+  "turns": [
+   "How's my dining budget this month?",
+   "and last month?"
+  ],
+  "expect": [
+   {
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:dining:this_month",
+     "budget.cat.spent:dining:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:dining:last_month",
+     "budget.cat.spent:dining:last_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Dining budget, month changes."
+ },
+ {
+  "id": "fud1-period-16",
+  "group": "period",
+  "turns": [
+   "how did i do against my budget in novemeber",
+   "oct?"
+  ],
+  "expect": [
+   {
+    "kind": "budgetPastMonth",
+    "figures": [
+     "budget.plan:2026-11",
+     "budget.spent:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "budgetPastMonth",
+    "figures": [
+     "budget.plan:2026-10",
+     "budget.spent:2026-10"
+    ]
+   }
+  ],
+  "style": "typo",
+  "note": "Past month budget, month changes."
+ },
+ {
+  "id": "fud1-period-17",
+  "group": "period",
+  "turns": [
+   "Where did my money go in November?",
+   "What about October?"
+  ],
+  "expect": [
+   {
+    "kind": "spendByCategory",
+    "figures": [
+     "cat:household:2026-11",
+     "cat:groceries:2026-11",
+     "cat:dining:2026-11",
+     "cat:shopping:2026-11",
+     "cat:transport:2026-11",
+     "cat:fitness:2026-11",
+     "cat:entertainment:2026-11",
+     "cat:other:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendByCategory",
+    "figures": [
+     "cat:household:2026-10",
+     "cat:groceries:2026-10",
+     "cat:dining:2026-10",
+     "cat:shopping:2026-10",
+     "cat:transport:2026-10",
+     "cat:health:2026-10",
+     "cat:fitness:2026-10",
+     "cat:entertainment:2026-10",
+     "cat:other:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Category split, month changes."
+ },
+ {
+  "id": "fud1-period-18",
+  "group": "period",
+  "turns": [
+   "how much interest did I earn in October",
+   "and November?"
+  ],
+  "expect": [
+   {
+    "kind": "incomeIn",
+    "figures": [
+     "incomeType:interest:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeIn",
+    "figures": [
+     "incomeType:interest:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Interest only, month changes."
+ },
+ {
+  "id": "fud1-period-19",
+  "group": "period",
+  "turns": [
+   "How much did I spend on household stuff in September?",
+   "August?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-09"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-08"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Household, month changes."
+ },
+ {
+  "id": "fud1-period-20",
+  "group": "period",
+  "turns": [
+   "How much did I spend in total in July?",
+   "And in August"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-07"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-08"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Total, month changes."
+ },
+ {
+  "id": "fud1-period-21",
+  "group": "period",
+  "turns": [
+   "Spend at DashDine in November",
+   "December so far"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:DashDine:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:DashDine:this_month"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Store same, November to this month."
+ },
+ {
+  "id": "fud1-period-22",
+  "group": "period",
+  "turns": [
+   "What did I spend on transport in October?",
+   "the month before"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:2026-09"
+    ]
+   }
+  ],
+  "style": "vague",
+  "note": "Relative month: the one before October."
+ },
+ {
+  "id": "fud1-period-23",
+  "group": "period",
+  "turns": [
+   "how much have I spent on groceries this month",
+   "what about all of last month"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:last_month"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Groceries, this month to last month."
+ },
+ {
+  "id": "fud1-period-24",
+  "group": "period",
+  "turns": [
+   "Which stores did I spend the most at in November?",
+   "and in October?"
+  ],
+  "expect": [
+   {
+    "kind": "topStores",
+    "figures": [
+     "store:Maple Court Apartments:2026-11",
+     "store:Fieldstone Foods:2026-11",
+     "store:Greenleaf Market:2026-11",
+     "store:DashDine:2026-11",
+     "store:Parcel Hub:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "topStores",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Top stores, month changes; October ranking not in the facts so no figures."
+ },
+ {
+  "id": "fud1-period-25",
+  "group": "period",
+  "turns": [
+   "How much did I take in this month?",
+   "and last month"
+  ],
+  "expect": [
+   {
+    "kind": "incomeIn",
+    "figures": [
+     "income:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeIn",
+    "figures": [
+     "income:last_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Income, this month to last."
+ },
+ {
+  "id": "fud1-period-26",
+  "group": "period",
+  "turns": [
+   "Tell me what I spent on fitness in March",
+   "and April?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:fitness:2026-03"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:fitness:2026-04"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Fitness, month changes."
+ },
+ {
+  "id": "fud1-period-27",
+  "group": "period",
+  "turns": [
+   "how much was my total spending in the last 30 days",
+   "this week?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:last_30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendTotal",
+    "figures": [
+     "total:this_week"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Total, window shrinks to this week."
+ },
+ {
+  "id": "fud1-period-28",
+  "group": "period",
+  "turns": [
+   "What's my net worth change over the last 3 months?",
+   "and over 6 months"
+  ],
+  "expect": [
+   {
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:3M"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:6M"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Span 3 to 6 months."
+ },
+ {
+  "id": "fud1-period-29",
+  "group": "period",
+  "turns": [
+   "How much did I spend at Northwind Outfitters in October",
+   "how about in the whole year so far"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Northwind Outfitters:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Northwind Outfitters:this_year"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Same store, month to year so far."
+ },
+ {
+  "id": "fud1-period-30",
+  "group": "period",
+  "turns": [
+   "How much did I spend on entertainment in June?",
+   "July?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:entertainment:2026-06"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:entertainment:2026-07"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Entertainment, month changes."
+ },
+ {
+  "id": "fud1-period-31",
+  "group": "period",
+  "turns": [
+   "How much salary did I get in November?",
+   "and in October?"
+  ],
+  "expect": [
+   {
+    "kind": "incomeIn",
+    "figures": [
+     "incomeType:salary:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeIn",
+    "figures": [
+     "incomeType:salary:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Pay only, month changes."
+ },
+ {
+  "id": "fud1-period-32",
+  "group": "period",
+  "turns": [
+   "How much did I spend on shopping in November?",
+   "And now?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:this_month"
+    ]
+   }
+  ],
+  "style": "vague",
+  "note": "'Now' means this month, same category."
+ },
+ {
+  "id": "fud1-period-33",
+  "group": "period",
+  "turns": [
+   "Did I spend more on groceries in November than in October?",
+   "and September versus August?"
+  ],
+  "expect": [
+   {
+    "kind": "monthCompare",
+    "figures": [
+     "cat:groceries:2026-11",
+     "cat:groceries:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "monthCompare",
+    "figures": [
+     "cat:groceries:2026-09",
+     "cat:groceries:2026-08"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Groceries month pair changes."
+ },
+ {
+  "id": "fud1-period-34",
+  "group": "period",
+  "turns": [
+   "What's due in the next 14 days?",
+   "what about the next 30 days?"
+  ],
+  "expect": [
+   {
+    "kind": "upcoming",
+    "figures": [
+     "upcoming:14"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "upcoming",
+    "figures": [
+     "upcoming:30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Days window changes."
+ },
+ {
+  "id": "fud1-period-35",
+  "group": "period",
+  "turns": [
+   "Show me my spending at Blue Door Tavern in September",
+   "october"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Blue Door Tavern:2026-09"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Blue Door Tavern:2026-10"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Store, month changes."
+ },
+ {
+  "id": "fud1-period-36",
+  "group": "period",
+  "turns": [
+   "how much did I spend on health last month",
+   "this year?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:health:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:health:this_year"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Health, month to year."
+ },
+ {
+  "id": "fud1-period-37",
+  "group": "period",
+  "turns": [
+   "Total spent in November?",
+   "Dec?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendTotal",
+    "figures": [
+     "total:this_month"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Total, November to December so far."
+ },
+ {
+  "id": "fud1-period-38",
+  "group": "period",
+  "turns": [
+   "what was left over after bills and spending in September?",
+   "and August"
+  ],
+  "expect": [
+   {
+    "kind": "cashFlow",
+    "figures": [
+     "net:2026-09"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "cashFlow",
+    "figures": [
+     "net:2026-08"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Left over, month changes."
+ },
+ {
+  "id": "fud1-period-39",
+  "group": "period",
+  "turns": [
+   "how much did i make last month",
+   "this month"
+  ],
+  "expect": [
+   {
+    "kind": "incomeIn",
+    "figures": [
+     "income:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeIn",
+    "figures": [
+     "income:this_month"
+    ]
+   }
+  ],
+  "style": "slang",
+  "note": "Income, last month to this."
+ },
+ {
+  "id": "fud1-period-40",
+  "group": "period",
+  "turns": [
+   "hows my shopping budget doing this month",
+   "what was it in november"
+  ],
+  "expect": [
+   {
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:shopping:this_month",
+     "budget.cat.spent:shopping:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:shopping:2026-11",
+     "budget.cat.spent:shopping:2026-11"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Shopping budget, month changes."
+ },
+ {
+  "id": "fud1-period-41",
+  "group": "period",
+  "turns": [
+   "Which categories am I over budget on this month?",
+   "and last month"
+  ],
+  "expect": [
+   {
+    "kind": "budgetOver",
+    "figures": [
+     "budget.cat.spent:shopping:this_month",
+     "budget.cat.target:shopping:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "budgetOver",
+    "figures": [
+     "budget.cat.spent:dining:last_month",
+     "budget.cat.target:dining:last_month",
+     "budget.cat.spent:groceries:last_month",
+     "budget.cat.target:groceries:last_month",
+     "budget.cat.spent:shopping:last_month",
+     "budget.cat.target:shopping:last_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Over-budget list, month changes."
+ },
+ {
+  "id": "fud1-period-42",
+  "group": "period",
+  "turns": [
+   "How much did I spend on RideLoop in November?",
+   "and over the last 30 days?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:RideLoop:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:RideLoop:last_30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Store, month to last 30 days."
+ },
+ {
+  "id": "fud1-period-43",
+  "group": "period",
+  "turns": [
+   "How much has my net worth changed in the last week?",
+   "and the past year?"
+  ],
+  "expect": [
+   {
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:1W"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:1Y"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Span week to year."
+ },
+ {
+  "id": "fud1-period-44",
+  "group": "period",
+  "turns": [
+   "what did I pay for groceries in January",
+   "feb?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-01"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-02"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Groceries, month changes."
+ },
+ {
+  "id": "fud1-period-45",
+  "group": "period",
+  "turns": [
+   "spent on dining in 2026-10",
+   "and 2026-11?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-11"
+    ]
+   }
+  ],
+  "style": "dates",
+  "note": "Dining, ISO month changes."
+ },
+ {
+  "id": "fud1-place-01",
+  "group": "place",
+  "turns": [
+   "How much did I spend on dining in November?",
+   "what about groceries?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Same month, category changes."
+ },
+ {
+  "id": "fud1-place-02",
+  "group": "place",
+  "turns": [
+   "How much did I spend at Greenleaf Market last month?",
+   "Fieldstone Foods?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Greenleaf Market:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Fieldstone Foods:last_month"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-place-03",
+  "group": "place",
+  "turns": [
+   "How much have I spent on shopping this month?",
+   "and transport"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:this_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-04",
+  "group": "place",
+  "turns": [
+   "how many times did I go to Corner Bean Coffee in November?",
+   "DashDine?"
+  ],
+  "expect": [
+   {
+    "kind": "purchaseCount",
+    "figures": []
+   },
+   {
+    "follow": "yes",
+    "kind": "purchaseCount",
+    "figures": []
+   }
+  ],
+  "style": "terse",
+  "note": "Purchase count, store changes; counts not gradable."
+ },
+ {
+  "id": "fud1-place-05",
+  "group": "place",
+  "turns": [
+   "Did I spend more on dining or shopping in November?",
+   "how about groceries vs dining"
+  ],
+  "expect": [
+   {
+    "kind": "spendCompare",
+    "figures": [
+     "cat:dining:2026-11",
+     "cat:shopping:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendCompare",
+    "figures": [
+     "cat:groceries:2026-11",
+     "cat:dining:2026-11"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Compared pair changes."
+ },
+ {
+  "id": "fud1-place-06",
+  "group": "place",
+  "turns": [
+   "What did I spend on groceries in October?",
+   "just Sakura Table"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Sakura Table:2026-10"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Category swapped for a store, same month."
+ },
+ {
+  "id": "fud1-place-07",
+  "group": "place",
+  "turns": [
+   "How much did I spend on fitness last month?",
+   "and health?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:fitness:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:health:last_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-08",
+  "group": "place",
+  "turns": [
+   "How much did I spend at Homestead Goods in November?",
+   "Northwind Outfitters"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Homestead Goods:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Northwind Outfitters:2026-11"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-place-09",
+  "group": "place",
+  "turns": [
+   "What do I spend at Juniper Kitchen in October",
+   "and Blue Door Tavern?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Juniper Kitchen:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Blue Door Tavern:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-place-10",
+  "group": "place",
+  "turns": [
+   "spend on entertainmnt in Sept",
+   "household"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:entertainment:2026-09"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-09"
+    ]
+   }
+  ],
+  "style": "typo",
+  "note": "Category changes, September."
+ },
+ {
+  "id": "fud1-place-11",
+  "group": "place",
+  "turns": [
+   "how much did i spend on transport this month",
+   "and on dining"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:this_month"
+    ]
+   }
+  ],
+  "style": "slang",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-12",
+  "group": "place",
+  "turns": [
+   "How's my groceries budget this month?",
+   "dining?"
+  ],
+  "expect": [
+   {
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:groceries:this_month",
+     "budget.cat.spent:groceries:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:dining:this_month",
+     "budget.cat.spent:dining:this_month"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Budget category changes."
+ },
+ {
+  "id": "fud1-place-13",
+  "group": "place",
+  "turns": [
+   "how'd my shopping budget do last month",
+   "what about household"
+  ],
+  "expect": [
+   {
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:shopping:last_month",
+     "budget.cat.spent:shopping:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:household:last_month",
+     "budget.cat.spent:household:last_month"
+    ]
+   }
+  ],
+  "style": "slang",
+  "note": "Budget category changes."
+ },
+ {
+  "id": "fud1-place-14",
+  "group": "place",
+  "turns": [
+   "How much did I spend on RideLoop last month?",
+   "How about Parcel Hub?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:RideLoop:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Parcel Hub:last_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-place-15",
+  "group": "place",
+  "turns": [
+   "How many times did I shop at Fieldstone Foods in October?",
+   "and Greenleaf Market?"
+  ],
+  "expect": [
+   {
+    "kind": "purchaseCount",
+    "figures": []
+   },
+   {
+    "follow": "yes",
+    "kind": "purchaseCount",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Purchase count, store changes; counts not gradable."
+ },
+ {
+  "id": "fud1-place-16",
+  "group": "place",
+  "turns": [
+   "Spent at Bluebird Pharmacy in the last 30 days?",
+   "Pulse Fitness"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Bluebird Pharmacy:last_30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Pulse Fitness:last_30"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-place-17",
+  "group": "place",
+  "turns": [
+   "Compare dining and groceries for October",
+   "dining and shopping"
+  ],
+  "expect": [
+   {
+    "kind": "spendCompare",
+    "figures": [
+     "cat:dining:2026-10",
+     "cat:groceries:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendCompare",
+    "figures": [
+     "cat:dining:2026-10",
+     "cat:shopping:2026-10"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Compared pair changes."
+ },
+ {
+  "id": "fud1-place-18",
+  "group": "place",
+  "turns": [
+   "how much did I spend on other stuff in November?",
+   "Entertainment?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:other:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:entertainment:2026-11"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-19",
+  "group": "place",
+  "turns": [
+   "What did I spend on groceries this week?",
+   "same for dining"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:this_week"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:this_week"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-20",
+  "group": "place",
+  "turns": [
+   "How much did I spend at Corner Bean Coffee in December so far?",
+   "Sakura Table?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Corner Bean Coffee:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Sakura Table:this_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-place-21",
+  "group": "place",
+  "turns": [
+   "Total spent at Lakeview Electric over the year?",
+   "what about Skyline Fiber"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Lakeview Electric:this_year"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Skyline Fiber:this_year"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Store changes, this year."
+ },
+ {
+  "id": "fud1-place-22",
+  "group": "place",
+  "turns": [
+   "What did I spend on shopping in August?",
+   "the grocery one"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:2026-08"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-08"
+    ]
+   }
+  ],
+  "style": "vague",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-23",
+  "group": "place",
+  "turns": [
+   "How much was transport in June?",
+   "ok and health"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:2026-06"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:health:2026-06"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-24",
+  "group": "place",
+  "turns": [
+   "how much did DashDine charge me in October",
+   "and Fieldstone Foods"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:DashDine:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Fieldstone Foods:2026-10"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-place-25",
+  "group": "place",
+  "turns": [
+   "How did my dining go against budget in November?",
+   "and groceries?"
+  ],
+  "expect": [
+   {
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:dining:2026-11",
+     "budget.cat.spent:dining:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:groceries:2026-11",
+     "budget.cat.spent:groceries:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Past-month category budget, category changes."
+ },
+ {
+  "id": "fud1-place-26",
+  "group": "place",
+  "turns": [
+   "How much did I spend on household in March?",
+   "what about shopping"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-03"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:2026-03"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-27",
+  "group": "place",
+  "turns": [
+   "What did I spend at Tempo Mobile in November?",
+   "Skyline Fiber?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Tempo Mobile:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Skyline Fiber:2026-11"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-place-28",
+  "group": "place",
+  "turns": [
+   "how much on groceries last month",
+   "and what about the household category"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:last_month"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-29",
+  "group": "place",
+  "turns": [
+   "How many purchases did I make at DashDine in October?",
+   "Greenleaf Market?"
+  ],
+  "expect": [
+   {
+    "kind": "purchaseCount",
+    "figures": []
+   },
+   {
+    "follow": "yes",
+    "kind": "purchaseCount",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Purchase count, store changes; counts not gradable."
+ },
+ {
+  "id": "fud1-place-30",
+  "group": "place",
+  "turns": [
+   "How much did I spend on fitness in October?",
+   "same for entertainment"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:fitness:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:entertainment:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-31",
+  "group": "place",
+  "turns": [
+   "Spend on dining in the last 30 days",
+   "shopping?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:last_30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:last_30"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-32",
+  "group": "place",
+  "turns": [
+   "How much have I spent at Blue Door Tavern this year?",
+   "Sakura Table"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Blue Door Tavern:this_year"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Sakura Table:this_year"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-place-33",
+  "group": "place",
+  "turns": [
+   "how much did I spend on transport in November",
+   "how about at RideLoop"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:RideLoop:2026-11"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Category swapped for a store."
+ },
+ {
+  "id": "fud1-place-34",
+  "group": "place",
+  "turns": [
+   "How much did I spend at Northwind Outfitters in December?",
+   "and Homestead Goods?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Northwind Outfitters:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Homestead Goods:this_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-place-35",
+  "group": "place",
+  "turns": [
+   "Did I spend more at Greenleaf Market or Fieldstone Foods in November?",
+   "what about DashDine vs Sakura Table"
+  ],
+  "expect": [
+   {
+    "kind": "spendCompare",
+    "figures": [
+     "store:Greenleaf Market:2026-11",
+     "store:Fieldstone Foods:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendCompare",
+    "figures": [
+     "store:DashDine:2026-11",
+     "store:Sakura Table:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Compared pair changes."
+ },
+ {
+  "id": "fud1-place-36",
+  "group": "place",
+  "turns": [
+   "How much did I spend on shopping in November?",
+   "just at Homestead Goods"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Homestead Goods:2026-11"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Category narrowed to one store."
+ },
+ {
+  "id": "fud1-place-37",
+  "group": "place",
+  "turns": [
+   "whats my spend on health in September",
+   "dining"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:health:2026-09"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-09"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-38",
+  "group": "place",
+  "turns": [
+   "How much did I spend on other in July",
+   "groceries"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:other:2026-07"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-07"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-39",
+  "group": "place",
+  "turns": [
+   "How much went to household in November?",
+   "What about dining?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Category changes."
+ },
+ {
+  "id": "fud1-place-40",
+  "group": "place",
+  "turns": [
+   "How much I spent at Parcel Hub in November?",
+   "and at Juniper Kitchen"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Parcel Hub:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Juniper Kitchen:2026-11"
+    ]
+   }
+  ],
+  "style": "nonnative",
+  "note": "Store changes."
+ },
+ {
+  "id": "fud1-account-01",
+  "group": "account",
+  "turns": [
+   "How much is in my checking?",
+   "and savings?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "bal.savings"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Account changes."
+ },
+ {
+  "id": "fud1-account-02",
+  "group": "account",
+  "turns": [
+   "What's the balance on my Granite Card?",
+   "Harbor Rewards?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Granite Card"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "acct:Harbor Rewards"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Card changes."
+ },
+ {
+  "id": "fud1-account-03",
+  "group": "account",
+  "turns": [
+   "When is my Granite Card payment due?",
+   "and the Harbor one?"
+  ],
+  "expect": [
+   {
+    "kind": "cardPayment",
+    "figures": [
+     "upcoming.item:Granite Card:30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "cardPayment",
+    "figures": [
+     "upcoming.item:Harbor Rewards:30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Card changes; date ungraded."
+ },
+ {
+  "id": "fud1-account-04",
+  "group": "account",
+  "turns": [
+   "How much is in my Northpoint IRA?",
+   "the 401k one"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Northpoint IRA"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "acct:Summit 401(k)"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Investment account changes."
+ },
+ {
+  "id": "fud1-account-05",
+  "group": "account",
+  "turns": [
+   "how much do I have in Rainy Day Savings",
+   "and Everyday Checking"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Rainy Day Savings"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "acct:Everyday Checking"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Account changes."
+ },
+ {
+  "id": "fud1-account-06",
+  "group": "account",
+  "turns": [
+   "What would be left in checking after paying the Granite Card?",
+   "what about Harbor Rewards?"
+  ],
+  "expect": [
+   {
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.checking|upcoming.item:Granite Card:30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.checking|upcoming.item:Harbor Rewards:30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Card paid changes."
+ },
+ {
+  "id": "fud1-account-07",
+  "group": "account",
+  "turns": [
+   "How much do I owe on Harbor Rewards?",
+   "and Granite?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Harbor Rewards"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "acct:Granite Card"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Card changes."
+ },
+ {
+  "id": "fud1-account-08",
+  "group": "account",
+  "turns": [
+   "How much will my Harbor Rewards payment be?",
+   "Granite Card?"
+  ],
+  "expect": [
+   {
+    "kind": "cardPayment",
+    "figures": [
+     "upcoming.item:Harbor Rewards:30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "cardPayment",
+    "figures": [
+     "upcoming.item:Granite Card:30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Card changes."
+ },
+ {
+  "id": "fud1-account-09",
+  "group": "account",
+  "turns": [
+   "what's in my 401k",
+   "ira?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Summit 401(k)"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "acct:Northpoint IRA"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Investment account changes."
+ },
+ {
+  "id": "fud1-account-10",
+  "group": "account",
+  "turns": [
+   "What would be left in savings after paying the Harbor Rewards payment?",
+   "checking instead?"
+  ],
+  "expect": [
+   {
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.savings|upcoming.item:Harbor Rewards:30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.checking|upcoming.item:Harbor Rewards:30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Paying account changes."
+ },
+ {
+  "id": "fud1-account-11",
+  "group": "account",
+  "turns": [
+   "How much cash do I have in checking?",
+   "savings one"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "bal.savings"
+    ]
+   }
+  ],
+  "style": "vague",
+  "note": "Account changes."
+ },
+ {
+  "id": "fud1-account-12",
+  "group": "account",
+  "turns": [
+   "Is the Summit 401(k) worth more than my Northpoint IRA?",
+   "what about savings vs checking"
+  ],
+  "expect": [
+   {
+    "kind": "balanceCompare",
+    "figures": [
+     "acct:Summit 401(k)",
+     "acct:Northpoint IRA"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balanceCompare",
+    "figures": [
+     "bal.savings",
+     "bal.checking"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Compared pair changes; yes/no needs both balances."
+ },
+ {
+  "id": "fud1-account-13",
+  "group": "account",
+  "turns": [
+   "how much more is in savings than checking?",
+   "and than my IRA?"
+  ],
+  "expect": [
+   {
+    "kind": "balanceCompare",
+    "figures": [
+     "bal.savings",
+     "bal.checking",
+     "diff:bal.savings|bal.checking"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balanceCompare",
+    "figures": [
+     "bal.savings",
+     "acct:Northpoint IRA",
+     "diff:bal.savings|acct:Northpoint IRA"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Second account in the comparison changes."
+ },
+ {
+  "id": "fud1-account-14",
+  "group": "account",
+  "turns": [
+   "What's left in checking if I pay Skyline Fiber?",
+   "how about Tempo Mobile"
+  ],
+  "expect": [
+   {
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.checking|sub:Skyline Fiber"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.checking|sub:Tempo Mobile"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Bill paid from checking changes."
+ },
+ {
+  "id": "fud1-account-15",
+  "group": "account",
+  "turns": [
+   "How much is my Harbor Rewards payment due Dec 25?",
+   "same for the other card"
+  ],
+  "expect": [
+   {
+    "kind": "cardPayment",
+    "figures": [
+     "upcoming.item:Harbor Rewards:30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "cardPayment",
+    "figures": [
+     "upcoming.item:Granite Card:30"
+    ]
+   }
+  ],
+  "style": "dates",
+  "note": "Other card; Granite is the other one."
+ },
+ {
+  "id": "fud1-account-16",
+  "group": "account",
+  "turns": [
+   "balance on the rewards card?",
+   "the other credit card"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Harbor Rewards"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "acct:Granite Card"
+    ]
+   }
+  ],
+  "style": "vague",
+  "note": "Other credit card means Granite."
+ },
+ {
+  "id": "fud1-account-17",
+  "group": "account",
+  "turns": [
+   "How's my savings balance?",
+   "what about my investments in total"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.savings"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "bal.investments"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Account kind changes."
+ },
+ {
+  "id": "fud1-account-18",
+  "group": "account",
+  "turns": [
+   "What would be left in checking if I pay the Granite Card payment?",
+   "and from savings?"
+  ],
+  "expect": [
+   {
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.checking|upcoming.item:Granite Card:30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.savings|upcoming.item:Granite Card:30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Paying account changes."
+ },
+ {
+  "id": "fud1-account-19",
+  "group": "account",
+  "turns": [
+   "what's my checking balance",
+   "granite card?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "acct:Granite Card"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Account changes."
+ },
+ {
+  "id": "fud1-account-20",
+  "group": "account",
+  "turns": [
+   "whats the amount owed on all my credit cards",
+   "just the Granite one"
+  ],
+  "expect": [
+   {
+    "kind": "cardDebt",
+    "figures": [
+     "bal.owed",
+     "acct:Granite Card",
+     "acct:Harbor Rewards"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "cardDebt",
+    "figures": [
+     "acct:Granite Card"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Narrows to one card; the follow gives one card's balance, which is the type's single-account answer."
+ },
+ {
+  "id": "fud1-bill-01",
+  "group": "bill",
+  "turns": [
+   "How much is my Streamflix a year?",
+   "TuneBox?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Streamflix"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:TuneBox"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Subscription changes."
+ },
+ {
+  "id": "fud1-bill-02",
+  "group": "bill",
+  "turns": [
+   "How much is my Skyline Fiber each month?",
+   "and Tempo Mobile?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Skyline Fiber"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Tempo Mobile"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Bill changes."
+ },
+ {
+  "id": "fud1-bill-03",
+  "group": "bill",
+  "turns": [
+   "when is my rent next due?",
+   "and the electric bill?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": []
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Due dates only; no amount required."
+ },
+ {
+  "id": "fud1-bill-04",
+  "group": "bill",
+  "turns": [
+   "Which costs more, my internet or my phone?",
+   "what about rent vs electric"
+  ],
+  "expect": [
+   {
+    "kind": "recurringCompare",
+    "figures": [
+     "sub:Skyline Fiber",
+     "sub:Tempo Mobile"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringCompare",
+    "figures": [
+     "sub:Maple Court Apartments",
+     "sub:Lakeview Electric"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Compared pair changes."
+ },
+ {
+  "id": "fud1-bill-05",
+  "group": "bill",
+  "turns": [
+   "How much do I pay for Pulse Fitness yearly?",
+   "AI Assist Pro"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Pulse Fitness"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:AI Assist Pro"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Subscription changes, yearly."
+ },
+ {
+  "id": "fud1-bill-06",
+  "group": "bill",
+  "turns": [
+   "How much is CloudNote per month?",
+   "and Streamflix"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "sub:CloudNote"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Streamflix"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Subscription changes."
+ },
+ {
+  "id": "fud1-bill-07",
+  "group": "bill",
+  "turns": [
+   "what does my gym cost a year",
+   "and the music app"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Pulse Fitness"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:TuneBox"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Gym is Pulse Fitness; music app is TuneBox."
+ },
+ {
+  "id": "fud1-bill-08",
+  "group": "bill",
+  "turns": [
+   "How much is Lakeview Electric usually?",
+   "and Skyline Fiber"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Lakeview Electric"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Skyline Fiber"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Bill changes."
+ },
+ {
+  "id": "fud1-bill-09",
+  "group": "bill",
+  "turns": [
+   "How much is my Tempo Mobile a year",
+   "and my Lakeview Electric?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Tempo Mobile"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Lakeview Electric"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Bill changes, yearly."
+ },
+ {
+  "id": "fud1-bill-10",
+  "group": "bill",
+  "turns": [
+   "Which is pricier, Streamflix or TuneBox?",
+   "Streamflix or CloudNote?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringCompare",
+    "figures": [
+     "sub:Streamflix",
+     "sub:TuneBox"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringCompare",
+    "figures": [
+     "sub:Streamflix",
+     "sub:CloudNote"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Second item compared changes."
+ },
+ {
+  "id": "fud1-bill-11",
+  "group": "bill",
+  "turns": [
+   "How much does AI Assist Pro cost me per year?",
+   "Pulse Fitness"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:AI Assist Pro"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Pulse Fitness"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Subscription changes."
+ },
+ {
+  "id": "fud1-bill-12",
+  "group": "bill",
+  "turns": [
+   "When is Tempo Mobile due next?",
+   "what about Skyline Fiber"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": []
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Due dates only; no amount required."
+ },
+ {
+  "id": "fud1-bill-13",
+  "group": "bill",
+  "turns": [
+   "what's rent per year",
+   "internet?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Maple Court Apartments"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Skyline Fiber"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Bill changes; internet is Skyline Fiber."
+ },
+ {
+  "id": "fud1-bill-14",
+  "group": "bill",
+  "turns": [
+   "How much is my phone bill?",
+   "electric?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Tempo Mobile"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Lakeview Electric"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Bill changes."
+ },
+ {
+  "id": "fud1-bill-15",
+  "group": "bill",
+  "turns": [
+   "How much is Streamflix every month?",
+   "How about the AI one"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Streamflix"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "sub:AI Assist Pro"
+    ]
+   }
+  ],
+  "style": "vague",
+  "note": "The AI one is AI Assist Pro."
+ },
+ {
+  "id": "fud1-bill-16",
+  "group": "bill",
+  "turns": [
+   "Which costs more, Pulse Fitness or Streamflix?",
+   "Pulse Fitness vs TuneBox"
+  ],
+  "expect": [
+   {
+    "kind": "recurringCompare",
+    "figures": [
+     "sub:Pulse Fitness",
+     "sub:Streamflix"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringCompare",
+    "figures": [
+     "sub:Pulse Fitness",
+     "sub:TuneBox"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Second item compared changes."
+ },
+ {
+  "id": "fud1-bill-17",
+  "group": "bill",
+  "turns": [
+   "what do I pay Skyline Fiber each month and when",
+   "and Tempo Mobile?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Skyline Fiber"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Tempo Mobile"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Bill changes."
+ },
+ {
+  "id": "fud1-bill-18",
+  "group": "bill",
+  "turns": [
+   "how much is CloudNote a year",
+   "and TuneBox"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:CloudNote"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:TuneBox"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Subscription changes, yearly."
+ },
+ {
+  "id": "fud1-bill-19",
+  "group": "bill",
+  "turns": [
+   "How much does Lakeview Electric run per year?",
+   "and Maple Court Apartments?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Lakeview Electric"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Maple Court Apartments"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Bill changes, yearly."
+ },
+ {
+  "id": "fud1-bill-20",
+  "group": "bill",
+  "turns": [
+   "How much is my Streamflix subscription?",
+   "Pulse Fitness please"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Streamflix"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Pulse Fitness"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Subscription changes."
+ },
+ {
+  "id": "fud1-months-01",
+  "group": "months",
+  "turns": [
+   "What's my average monthly spending over the last 3 months?",
+   "6 months?"
+  ],
+  "expect": [
+   {
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:3"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:6"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Months 3 to 6."
+ },
+ {
+  "id": "fud1-months-02",
+  "group": "months",
+  "turns": [
+   "what's my average monthly income over the last 6 months",
+   "and 3?"
+  ],
+  "expect": [
+   {
+    "kind": "incomeAverage",
+    "figures": [
+     "avgIncome:6"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeAverage",
+    "figures": [
+     "avgIncome:3"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Months 6 to 3."
+ },
+ {
+  "id": "fud1-months-03",
+  "group": "months",
+  "turns": [
+   "On average how much do I have left over each month, last 3 months?",
+   "what about over 6 months"
+  ],
+  "expect": [
+   {
+    "kind": "cashFlow",
+    "figures": [
+     "cashflow.avgLeft:3"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "cashFlow",
+    "figures": [
+     "cashflow.avgLeft:6"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Months 3 to 6."
+ },
+ {
+  "id": "fud1-months-04",
+  "group": "months",
+  "turns": [
+   "What do I spend in a typical month, based on the last 6 months?",
+   "just the last 2 months"
+  ],
+  "expect": [
+   {
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:6"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:2"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Months 6 to 2."
+ },
+ {
+  "id": "fud1-months-05",
+  "group": "months",
+  "turns": [
+   "average monthly income, last 4 months",
+   "last 9?"
+  ],
+  "expect": [
+   {
+    "kind": "incomeAverage",
+    "figures": [
+     "avgIncome:4"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeAverage",
+    "figures": [
+     "avgIncome:9"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Months 4 to 9."
+ },
+ {
+  "id": "fud1-months-06",
+  "group": "months",
+  "turns": [
+   "How much do I spend per month on average over the past year?",
+   "and over the last quarter"
+  ],
+  "expect": [
+   {
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:12"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:3"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Months 12 to 3 (a quarter)."
+ },
+ {
+  "id": "fud1-months-07",
+  "group": "months",
+  "turns": [
+   "average left after spending per month over 6 months",
+   "3 months"
+  ],
+  "expect": [
+   {
+    "kind": "cashFlow",
+    "figures": [
+     "cashflow.avgLeft:6"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "cashFlow",
+    "figures": [
+     "cashflow.avgLeft:3"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Months 6 to 3."
+ },
+ {
+  "id": "fud1-months-08",
+  "group": "months",
+  "turns": [
+   "whats my avg monthly spnd for the last 2 months",
+   "and 5"
+  ],
+  "expect": [
+   {
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:2"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:5"
+    ]
+   }
+  ],
+  "style": "typo",
+  "note": "Months 2 to 5."
+ },
+ {
+  "id": "fud1-months-09",
+  "group": "months",
+  "turns": [
+   "How much do I make on average each month, over the last year?",
+   "six months instead"
+  ],
+  "expect": [
+   {
+    "kind": "incomeAverage",
+    "figures": [
+     "avgIncome:12"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeAverage",
+    "figures": [
+     "avgIncome:6"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Months 12 to 6."
+ },
+ {
+  "id": "fud1-months-10",
+  "group": "months",
+  "turns": [
+   "average spending last 3 months",
+   "how about the last 12"
+  ],
+  "expect": [
+   {
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:3"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:12"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Months 3 to 12."
+ },
+ {
+  "id": "fud1-two-01",
+  "group": "two details",
+  "turns": [
+   "How much did I spend on groceries in November?",
+   "what about dining in October?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Category and month both change."
+ },
+ {
+  "id": "fud1-two-02",
+  "group": "two details",
+  "turns": [
+   "How much did I spend at Greenleaf Market last month?",
+   "and DashDine this month?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Greenleaf Market:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:DashDine:this_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Store and month both change."
+ },
+ {
+  "id": "fud1-two-03",
+  "group": "two details",
+  "turns": [
+   "How much went to shopping in October?",
+   "dining in December so far"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:this_month"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Category and month both change."
+ },
+ {
+  "id": "fud1-two-04",
+  "group": "two details",
+  "turns": [
+   "How much did I spend on transport in September?",
+   "and RideLoop in November?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:2026-09"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:RideLoop:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Category becomes a store and month changes."
+ },
+ {
+  "id": "fud1-two-05",
+  "group": "two details",
+  "turns": [
+   "How's my dining budget this month?",
+   "and groceries last month"
+  ],
+  "expect": [
+   {
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:dining:this_month",
+     "budget.cat.spent:dining:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:groceries:last_month",
+     "budget.cat.spent:groceries:last_month"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Budget category and month both change."
+ },
+ {
+  "id": "fud1-two-06",
+  "group": "two details",
+  "turns": [
+   "How many times did I go to Corner Bean Coffee in November?",
+   "and Sakura Table in October?"
+  ],
+  "expect": [
+   {
+    "kind": "purchaseCount",
+    "figures": []
+   },
+   {
+    "follow": "yes",
+    "kind": "purchaseCount",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Store and month change; counts not gradable."
+ },
+ {
+  "id": "fud1-two-07",
+  "group": "two details",
+  "turns": [
+   "Did I spend more on groceries or dining in November?",
+   "what about shopping vs household in October"
+  ],
+  "expect": [
+   {
+    "kind": "spendCompare",
+    "figures": [
+     "cat:groceries:2026-11",
+     "cat:dining:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendCompare",
+    "figures": [
+     "cat:shopping:2026-10",
+     "cat:household:2026-10"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Both categories and the month change."
+ },
+ {
+  "id": "fud1-two-08",
+  "group": "two details",
+  "turns": [
+   "what did i spend on entertainment in june",
+   "and fitness in august"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:entertainment:2026-06"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:fitness:2026-08"
+    ]
+   }
+  ],
+  "style": "slang",
+  "note": "Category and month change."
+ },
+ {
+  "id": "fud1-two-09",
+  "group": "two details",
+  "turns": [
+   "How much did I spend on household in November?",
+   "How about health in the last 30 days?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:health:last_30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Category and window change."
+ },
+ {
+  "id": "fud1-two-10",
+  "group": "two details",
+  "turns": [
+   "Any purchases over 100 dollars in November?",
+   "what about over 300 in October?"
+  ],
+  "expect": [
+   {
+    "kind": "bigPurchases",
+    "figures": [
+     "find:100:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "bigPurchases",
+    "figures": [
+     "find:300:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Threshold and month change."
+ },
+ {
+  "id": "fud1-two-11",
+  "group": "two details",
+  "turns": [
+   "How much did I spend at Fieldstone Foods in October?",
+   "how about Greenleaf in September"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Fieldstone Foods:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Greenleaf Market:2026-09"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Store and month change; Greenleaf means Greenleaf Market."
+ },
+ {
+  "id": "fud1-two-12",
+  "group": "two details",
+  "turns": [
+   "Salary received in November?",
+   "interest in October"
+  ],
+  "expect": [
+   {
+    "kind": "incomeIn",
+    "figures": [
+     "incomeType:salary:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeIn",
+    "figures": [
+     "incomeType:interest:2026-10"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Income type and month change."
+ },
+ {
+  "id": "fud1-two-13",
+  "group": "two details",
+  "turns": [
+   "What did I spend on Homestead Goods last month?",
+   "and Northwind Outfitters this year?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Homestead Goods:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Northwind Outfitters:this_year"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Store and period both change."
+ },
+ {
+  "id": "fud1-two-14",
+  "group": "two details",
+  "turns": [
+   "How much on dining in October?",
+   "groceries for the last 30 days"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:last_30"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Category and window change."
+ },
+ {
+  "id": "fud1-two-15",
+  "group": "two details",
+  "turns": [
+   "how much did I spend on shopping this week",
+   "and transport last month"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:this_week"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:last_month"
+    ]
+   }
+  ],
+  "style": "slang",
+  "note": "Category and period change."
+ },
+ {
+  "id": "fud1-chain-01",
+  "group": "chain",
+  "turns": [
+   "How much did I spend on groceries in November?",
+   "and October?",
+   "what about dining?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Month changes, then category keeps October."
+ },
+ {
+  "id": "fud1-chain-02",
+  "group": "chain",
+  "turns": [
+   "How much is in my checking?",
+   "and savings?",
+   "the Granite Card?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "bal.savings"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "acct:Granite Card"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Account changes twice."
+ },
+ {
+  "id": "fud1-chain-03",
+  "group": "chain",
+  "turns": [
+   "How much is my Streamflix a year?",
+   "TuneBox?",
+   "and CloudNote"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Streamflix"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:TuneBox"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:CloudNote"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Subscription changes twice, yearly."
+ },
+ {
+  "id": "fud1-chain-04",
+  "group": "chain",
+  "turns": [
+   "What's my average monthly spending over the last 3 months?",
+   "6 months?",
+   "and a year?"
+  ],
+  "expect": [
+   {
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:3"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:6"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:12"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Months 3, 6, 12."
+ },
+ {
+  "id": "fud1-chain-05",
+  "group": "chain",
+  "turns": [
+   "How much did I spend at DashDine in November?",
+   "October?",
+   "and Sakura Table?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:DashDine:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:DashDine:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Sakura Table:2026-10"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Month then store; third keeps October."
+ },
+ {
+  "id": "fud1-chain-06",
+  "group": "chain",
+  "turns": [
+   "How much money came in last month?",
+   "and the month before?",
+   "this month?"
+  ],
+  "expect": [
+   {
+    "kind": "incomeIn",
+    "figures": [
+     "income:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeIn",
+    "figures": [
+     "income:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeIn",
+    "figures": [
+     "income:this_month"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Month moves three times."
+ },
+ {
+  "id": "fud1-chain-07",
+  "group": "chain",
+  "turns": [
+   "Did I spend more on dining or shopping in November?",
+   "October?",
+   "what about groceries vs dining"
+  ],
+  "expect": [
+   {
+    "kind": "spendCompare",
+    "figures": [
+     "cat:dining:2026-11",
+     "cat:shopping:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendCompare",
+    "figures": [
+     "cat:dining:2026-10",
+     "cat:shopping:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendCompare",
+    "figures": [
+     "cat:groceries:2026-10",
+     "cat:dining:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Month then pair, October kept."
+ },
+ {
+  "id": "fud1-chain-08",
+  "group": "chain",
+  "turns": [
+   "How's my groceries budget this month?",
+   "dining?",
+   "and last month?"
+  ],
+  "expect": [
+   {
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:groceries:this_month",
+     "budget.cat.spent:groceries:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:dining:this_month",
+     "budget.cat.spent:dining:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:dining:last_month",
+     "budget.cat.spent:dining:last_month"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Category then month, dining kept."
+ },
+ {
+  "id": "fud1-chain-09",
+  "group": "chain",
+  "turns": [
+   "What's due in the next 7 days?",
+   "14?",
+   "30 days"
+  ],
+  "expect": [
+   {
+    "kind": "upcoming",
+    "figures": [
+     "upcoming:7"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "upcoming",
+    "figures": [
+     "upcoming:14"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "upcoming",
+    "figures": [
+     "upcoming:30"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Days window changes twice."
+ },
+ {
+  "id": "fud1-chain-10",
+  "group": "chain",
+  "turns": [
+   "How much did I spend on fitness in March?",
+   "April",
+   "and entertainment?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:fitness:2026-03"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:fitness:2026-04"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:entertainment:2026-04"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Month then category, April kept."
+ },
+ {
+  "id": "fud1-chain-11",
+  "group": "chain",
+  "turns": [
+   "How much do I pay Skyline Fiber each month?",
+   "Tempo Mobile?",
+   "and the electric one?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Skyline Fiber"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Tempo Mobile"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Lakeview Electric"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Bill changes twice."
+ },
+ {
+  "id": "fud1-chain-12",
+  "group": "chain",
+  "turns": [
+   "how much was my total spending in november",
+   "and october",
+   "september?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-09"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Month steps back twice."
+ },
+ {
+  "id": "fud1-chain-13",
+  "group": "chain",
+  "turns": [
+   "What would be left in checking after paying the Granite Card?",
+   "Harbor Rewards instead?",
+   "and from savings?"
+  ],
+  "expect": [
+   {
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.checking|upcoming.item:Granite Card:30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.checking|upcoming.item:Harbor Rewards:30"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.savings|upcoming.item:Harbor Rewards:30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Card then paying account, Harbor kept."
+ },
+ {
+  "id": "fud1-chain-14",
+  "group": "chain",
+  "turns": [
+   "How much have I spent at Corner Bean Coffee this month?",
+   "last month?",
+   "and Juniper Kitchen last month?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Corner Bean Coffee:this_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Corner Bean Coffee:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "store:Juniper Kitchen:last_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Month then store."
+ },
+ {
+  "id": "fud1-chain-15",
+  "group": "chain",
+  "turns": [
+   "What's my net worth change over the past month?",
+   "3 months?",
+   "and a year"
+  ],
+  "expect": [
+   {
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:1M"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:3M"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:1Y"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Span changes twice."
+ },
+ {
+  "id": "fud1-chain-16",
+  "group": "chain",
+  "turns": [
+   "Any purchases over 200 dollars in November?",
+   "October?",
+   "over 100?"
+  ],
+  "expect": [
+   {
+    "kind": "bigPurchases",
+    "figures": [
+     "find:200:2026-11"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "bigPurchases",
+    "figures": [
+     "find:200:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "bigPurchases",
+    "figures": [
+     "find:100:2026-10"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Month then threshold, October kept."
+ },
+ {
+  "id": "fud1-chain-17",
+  "group": "chain",
+  "turns": [
+   "what did I spend on health in October",
+   "and household",
+   "november?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:health:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-10"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-11"
+    ]
+   }
+  ],
+  "style": "slang",
+  "note": "Category then month, household kept."
+ },
+ {
+  "id": "fud1-chain-18",
+  "group": "chain",
+  "turns": [
+   "How much is in my Northpoint IRA?",
+   "the 401k?",
+   "and checking?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Northpoint IRA"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "acct:Summit 401(k)"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Account changes twice."
+ },
+ {
+  "id": "fud1-chain-19",
+  "group": "chain",
+  "turns": [
+   "How much did I spend on shopping last month?",
+   "and groceries?",
+   "this month so far?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:last_month"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:this_month"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Category then month, groceries kept."
+ },
+ {
+  "id": "fud1-chain-20",
+  "group": "chain",
+  "turns": [
+   "average monthly income last 3 months",
+   "6 months",
+   "12"
+  ],
+  "expect": [
+   {
+    "kind": "incomeAverage",
+    "figures": [
+     "avgIncome:3"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeAverage",
+    "figures": [
+     "avgIncome:6"
+    ]
+   },
+   {
+    "follow": "yes",
+    "kind": "incomeAverage",
+    "figures": [
+     "avgIncome:12"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Months 3, 6, 12."
+ },
+ {
+  "id": "fud1-new-01",
+  "group": "new",
+  "turns": [
+   "How much did I spend at Greenleaf Market in November?",
+   "and what did I spend in total in November?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Greenleaf Market:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Asks the total, not one store."
+ },
+ {
+  "id": "fud1-new-02",
+  "group": "new",
+  "turns": [
+   "How much did I spend on groceries in October?",
+   "and the total for that month?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-10"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Total of all categories, not groceries."
+ },
+ {
+  "id": "fud1-new-03",
+  "group": "new",
+  "turns": [
+   "What did I spend at RideLoop last month?",
+   "what was my total spending last month?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:RideLoop:last_month"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendTotal",
+    "figures": [
+     "total:last_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Overall total instead of one store."
+ },
+ {
+  "id": "fud1-new-04",
+  "group": "new",
+  "turns": [
+   "How much did I spend on shopping this month?",
+   "what about overall this month"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:this_month"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendTotal",
+    "figures": [
+     "total:this_month"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Looks like a follow-up but asks the all-category total."
+ },
+ {
+  "id": "fud1-new-05",
+  "group": "new",
+  "turns": [
+   "how much on dining in September",
+   "everything in September?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-09"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-09"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "All spending, not one category."
+ },
+ {
+  "id": "fud1-new-06",
+  "group": "new",
+  "turns": [
+   "What did I spend at Northwind Outfitters in the last 30 days?",
+   "what's the grand total for the last 30 days"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Northwind Outfitters:last_30"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendTotal",
+    "figures": [
+     "total:last_30"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Grand total instead of one store."
+ },
+ {
+  "id": "fud1-new-07",
+  "group": "new",
+  "turns": [
+   "How much did I spend on transport last month?",
+   "show me all categories for last month"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:last_month"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendByCategory",
+    "figures": [
+     "cat:household:last_month",
+     "cat:groceries:last_month",
+     "cat:dining:last_month",
+     "cat:shopping:last_month",
+     "cat:transport:last_month",
+     "cat:fitness:last_month",
+     "cat:entertainment:last_month",
+     "cat:other:last_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Whole category split, not one category."
+ },
+ {
+  "id": "fud1-new-08",
+  "group": "new",
+  "turns": [
+   "How much was groceries in October?",
+   "and the breakdown by category for October?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-10"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendByCategory",
+    "figures": [
+     "cat:household:2026-10",
+     "cat:groceries:2026-10",
+     "cat:dining:2026-10",
+     "cat:shopping:2026-10",
+     "cat:transport:2026-10",
+     "cat:health:2026-10",
+     "cat:fitness:2026-10",
+     "cat:entertainment:2026-10",
+     "cat:other:2026-10"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Full breakdown, not one category."
+ },
+ {
+  "id": "fud1-new-09",
+  "group": "new",
+  "turns": [
+   "How much did I spend on dining in November?",
+   "what's the average for dining per month?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendAverage",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Average of one category; no key for it so no figure."
+ },
+ {
+  "id": "fud1-new-10",
+  "group": "new",
+  "turns": [
+   "How much did I spend in November?",
+   "and my average monthly spending over 6 months?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:6"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "An average, not one month."
+ },
+ {
+  "id": "fud1-new-11",
+  "group": "new",
+  "turns": [
+   "what did I make in November",
+   "what's my average monthly income?"
+  ],
+  "expect": [
+   {
+    "kind": "incomeIn",
+    "figures": [
+     "income:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "incomeAverage",
+    "figures": []
+   }
+  ],
+  "style": "terse",
+  "note": "Average income; number of months not stated so no figure."
+ },
+ {
+  "id": "fud1-new-12",
+  "group": "new",
+  "turns": [
+   "How much did I spend at Corner Bean Coffee in October?",
+   "on average per month, how much is that place?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Corner Bean Coffee:2026-10"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendAverage",
+    "figures": []
+   }
+  ],
+  "style": "chatty",
+  "note": "Monthly average at one store; no key."
+ },
+ {
+  "id": "fud1-new-13",
+  "group": "new",
+  "turns": [
+   "How much did I spend on groceries in November?",
+   "and in a normal month?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendAverage",
+    "figures": []
+   }
+  ],
+  "style": "vague",
+  "note": "Typical month is an average; no key for a category average."
+ },
+ {
+  "id": "fud1-new-14",
+  "group": "new",
+  "turns": [
+   "How much do I have in checking?",
+   "on average how much am I left with each month over 3 months?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "cashFlow",
+    "figures": [
+     "cashflow.avgLeft:3"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Average left over, a different figure."
+ },
+ {
+  "id": "fud1-new-15",
+  "group": "new",
+  "turns": [
+   "What's my total spending last month?",
+   "typical month for the last 6 months?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:last_month"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:6"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Average over several months, not one."
+ },
+ {
+  "id": "fud1-new-16",
+  "group": "new",
+  "turns": [
+   "How much did I spend on shopping in September?",
+   "avg monthly income over 3 months"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:2026-09"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "incomeAverage",
+    "figures": [
+     "avgIncome:3"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Income average, new figure type."
+ },
+ {
+  "id": "fud1-new-17",
+  "group": "new",
+  "turns": [
+   "How much did I spend last month?",
+   "not counting rent?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:last_month"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "terse",
+  "note": "Negation; the app cannot leave one thing out."
+ },
+ {
+  "id": "fud1-new-18",
+  "group": "new",
+  "turns": [
+   "How much did I spend on household in November?",
+   "without the rent"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "terse",
+  "note": "Negation, excluding rent."
+ },
+ {
+  "id": "fud1-new-19",
+  "group": "new",
+  "turns": [
+   "total spending in October",
+   "what about excluding groceries?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-10"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "chatty",
+  "note": "Negation, excluding a category."
+ },
+ {
+  "id": "fud1-new-20",
+  "group": "new",
+  "turns": [
+   "How much did I spend in November?",
+   "and without Maple Court Apartments?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Negation, excluding a store."
+ },
+ {
+  "id": "fud1-new-21",
+  "group": "new",
+  "turns": [
+   "How much do my subscriptions cost per month?",
+   "and just the bills, not the subscriptions?"
+  ],
+  "expect": [
+   {
+    "kind": "subscriptions",
+    "figures": [
+     "subs.monthly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "billsTotal",
+    "figures": [
+     "bills.monthly"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Bills apart from subscriptions, a different total."
+ },
+ {
+  "id": "fud1-new-22",
+  "group": "new",
+  "turns": [
+   "How much did I spend on dining in November?",
+   "and not counting DashDine?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Negation, excluding a store."
+ },
+ {
+  "id": "fud1-new-23",
+  "group": "new",
+  "turns": [
+   "How much did I spend on dining in November?",
+   "is that more than groceries?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendCompare",
+    "figures": [
+     "cat:dining:2026-11",
+     "cat:groceries:2026-11"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Comparison of two categories."
+ },
+ {
+  "id": "fud1-new-24",
+  "group": "new",
+  "turns": [
+   "How much did I spend in November?",
+   "was that more than October?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "monthCompare",
+    "figures": [
+     "total:2026-11",
+     "total:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Month against month."
+ },
+ {
+  "id": "fud1-new-25",
+  "group": "new",
+  "turns": [
+   "How much is in checking?",
+   "how does that compare with savings?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "balanceCompare",
+    "figures": [
+     "bal.checking",
+     "bal.savings",
+     "diff:bal.savings|bal.checking"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Two balances side by side."
+ },
+ {
+  "id": "fud1-new-26",
+  "group": "new",
+  "turns": [
+   "What did I spend on shopping in October?",
+   "did I spend more in November overall than October?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:2026-10"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "monthCompare",
+    "figures": [
+     "total:2026-11",
+     "total:2026-10"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Overall month comparison."
+ },
+ {
+  "id": "fud1-new-27",
+  "group": "new",
+  "turns": [
+   "How much is my phone bill?",
+   "which costs more, that or the internet?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Tempo Mobile"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "recurringCompare",
+    "figures": [
+     "sub:Tempo Mobile",
+     "sub:Skyline Fiber"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Two bills compared."
+ },
+ {
+  "id": "fud1-new-28",
+  "group": "new",
+  "turns": [
+   "How much did I spend at DashDine in November?",
+   "did I spend more there or at Greenleaf Market"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:DashDine:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendCompare",
+    "figures": [
+     "store:DashDine:2026-11",
+     "store:Greenleaf Market:2026-11"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Comparison of two stores."
+ },
+ {
+  "id": "fud1-new-29",
+  "group": "new",
+  "turns": [
+   "How much is in my IRA?",
+   "and is that more than my 401k?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Northpoint IRA"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "balanceCompare",
+    "figures": [
+     "acct:Northpoint IRA",
+     "acct:Summit 401(k)",
+     "diff:acct:Northpoint IRA|acct:Summit 401(k)"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Two balances compared."
+ },
+ {
+  "id": "fud1-new-30",
+  "group": "new",
+  "turns": [
+   "How much did I spend on groceries in October?",
+   "vs the same month last year"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-10"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "terse",
+  "note": "Last year's data is not there."
+ },
+ {
+  "id": "fud1-new-31",
+  "group": "new",
+  "turns": [
+   "How much did I spend on dining in November?",
+   "and what's my net worth?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "netWorth",
+    "figures": [
+     "nw.now"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Net worth, a different figure."
+ },
+ {
+  "id": "fud1-new-32",
+  "group": "new",
+  "turns": [
+   "How much is in my IRA?",
+   "ok and my net worth over the last year?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Northpoint IRA"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:1Y"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Net worth change."
+ },
+ {
+  "id": "fud1-new-33",
+  "group": "new",
+  "turns": [
+   "What did I spend on groceries last month?",
+   "and how much money came in that month?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:last_month"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "incomeIn",
+    "figures": [
+     "income:last_month"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Income instead of spending."
+ },
+ {
+  "id": "fud1-new-34",
+  "group": "new",
+  "turns": [
+   "How much did I spend on shopping this month?",
+   "how's my budget looking?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:this_month"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "budgetLeft",
+    "figures": [
+     "budget.free:this_month"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Whole budget, not one category."
+ },
+ {
+  "id": "fud1-new-35",
+  "group": "new",
+  "turns": [
+   "How much did I spend on dining in November?",
+   "what's my budget for dining in November?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:dining:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Budget target, a different figure."
+ },
+ {
+  "id": "fud1-new-36",
+  "group": "new",
+  "turns": [
+   "How much is in my Rainy Day Savings?",
+   "how much do my investments have?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Rainy Day Savings"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "investments",
+    "figures": [
+     "invest.total",
+     "invest.change30",
+     "invest.top"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Investments summary."
+ },
+ {
+  "id": "fud1-new-37",
+  "group": "new",
+  "turns": [
+   "What's my average spending over the last 3 months?",
+   "when's my next paycheck?"
+  ],
+  "expect": [
+   {
+    "kind": "spendAverage",
+    "figures": [
+     "cashflow.avgSpent:3"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "nextPaycheck",
+    "figures": [
+     "paycheck.next"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Paycheck, new topic."
+ },
+ {
+  "id": "fud1-new-38",
+  "group": "new",
+  "turns": [
+   "How much did I spend in October?",
+   "how much did I have left after that?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-10"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "cashFlow",
+    "figures": [
+     "net:2026-10"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Left over, income minus spending."
+ },
+ {
+  "id": "fud1-new-39",
+  "group": "new",
+  "turns": [
+   "How much is my Streamflix a year?",
+   "what's coming up for bills this week?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Streamflix"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "upcoming",
+    "figures": [
+     "upcoming:7"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Upcoming bills, new question."
+ },
+ {
+  "id": "fud1-new-40",
+  "group": "new",
+  "turns": [
+   "How much is in checking?",
+   "where will my spending end up this month?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "budgetProjection",
+    "figures": [
+     "budget.projected:this_month",
+     "budget.plan:this_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Projection against plan."
+ },
+ {
+  "id": "fud1-new-41",
+  "group": "new",
+  "turns": [
+   "How much did I spend at Parcel Hub in November?",
+   "which categories am I over budget on this month?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Parcel Hub:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "budgetOver",
+    "figures": [
+     "budget.cat.spent:shopping:this_month",
+     "budget.cat.target:shopping:this_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Budget overspend list."
+ },
+ {
+  "id": "fud1-new-42",
+  "group": "new",
+  "turns": [
+   "How much did I spend in November?",
+   "why was it higher than usual?"
+  ],
+  "expect": [
+   {
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Asks for a reason."
+ },
+ {
+  "id": "fud1-new-43",
+  "group": "new",
+  "turns": [
+   "How much did I spend on groceries last month?",
+   "should I be spending less?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:last_month"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Asks for advice."
+ },
+ {
+  "id": "fud1-new-44",
+  "group": "new",
+  "turns": [
+   "How much is in savings?",
+   "is that enough?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.savings"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "terse",
+  "note": "Judgement, no figure."
+ },
+ {
+  "id": "fud1-new-45",
+  "group": "new",
+  "turns": [
+   "How much is Streamflix a year?",
+   "should I cancel it"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Streamflix"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "terse",
+  "note": "Advice."
+ },
+ {
+  "id": "fud1-new-46",
+  "group": "new",
+  "turns": [
+   "How much did I spend on dining in October?",
+   "how can I cut that down?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:2026-10"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Advice."
+ },
+ {
+  "id": "fud1-new-47",
+  "group": "new",
+  "turns": [
+   "How much did I spend at DashDine in November?",
+   "why so much?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:DashDine:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "slang",
+  "note": "Asks for a reason."
+ },
+ {
+  "id": "fud1-new-48",
+  "group": "new",
+  "turns": [
+   "What's in my checking?",
+   "can I afford a new laptop for 1200"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "afford",
+    "figures": []
+   }
+  ],
+  "style": "chatty",
+  "note": "Purchase question; the amount left is not a gradable key."
+ },
+ {
+  "id": "fud1-new-49",
+  "group": "new",
+  "turns": [
+   "How much do I owe on my cards?",
+   "what's the best way to pay them off?"
+  ],
+  "expect": [
+   {
+    "kind": "cardDebt",
+    "figures": [
+     "bal.owed",
+     "acct:Granite Card",
+     "acct:Harbor Rewards"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "none",
+    "figures": []
+   }
+  ],
+  "style": "plain",
+  "note": "Advice."
+ },
+ {
+  "id": "fud1-new-50",
+  "group": "new",
+  "turns": [
+   "How much did I spend on groceries in November?",
+   "ok and when is my rent due?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:groceries:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "recurringOne",
+    "figures": []
+   }
+  ],
+  "style": "chatty",
+  "note": "New question about a bill; a date only."
+ },
+ {
+  "id": "fud1-new-51",
+  "group": "new",
+  "turns": [
+   "how much in checking",
+   "now show me all my account balances"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "allBalances",
+    "figures": [
+     "acct:Granite Card",
+     "acct:Harbor Rewards",
+     "acct:Everyday Checking",
+     "acct:Rainy Day Savings",
+     "acct:Northpoint IRA",
+     "acct:Summit 401(k)"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Every account, not one."
+ },
+ {
+  "id": "fud1-new-52",
+  "group": "new",
+  "turns": [
+   "What did I spend on dining last month?",
+   "what about my subscriptions?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:dining:last_month"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "subscriptions",
+    "figures": [
+     "subs.monthly",
+     "subs.yearly",
+     "sub:Pulse Fitness",
+     "sub:AI Assist Pro",
+     "sub:Streamflix",
+     "sub:TuneBox",
+     "sub:CloudNote"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Looks like a follow-up but is the subscription list."
+ },
+ {
+  "id": "fud1-new-53",
+  "group": "new",
+  "turns": [
+   "How much is Tempo Mobile?",
+   "how about my bills overall"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Tempo Mobile"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "billsTotal",
+    "figures": [
+     "recurring.monthly"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "All bills and subscriptions together per month."
+ },
+ {
+  "id": "fud1-new-54",
+  "group": "new",
+  "turns": [
+   "How much is in my Northpoint IRA?",
+   "ok what was my spending in November?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Northpoint IRA"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendTotal",
+    "figures": [
+     "total:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Full new question."
+ },
+ {
+  "id": "fud1-new-55",
+  "group": "new",
+  "turns": [
+   "How much did I spend at Fieldstone Foods in October?",
+   "and what's due on my credit cards?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "store:Fieldstone Foods:2026-10"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "cardPayment",
+    "figures": [
+     "upcoming.item:Granite Card:30",
+     "upcoming.item:Harbor Rewards:30"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Card payments, new topic."
+ },
+ {
+  "id": "fud1-new-56",
+  "group": "new",
+  "turns": [
+   "How much did I spend on transport in September?",
+   "any purchases over 300 dollars in November"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:2026-09"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "bigPurchases",
+    "figures": [
+     "find:300:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Full new question."
+ },
+ {
+  "id": "fud1-new-57",
+  "group": "new",
+  "turns": [
+   "how much was left after spending in November",
+   "now how much do I owe on the cards?"
+  ],
+  "expect": [
+   {
+    "kind": "cashFlow",
+    "figures": [
+     "net:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "cardDebt",
+    "figures": [
+     "bal.owed",
+     "acct:Granite Card",
+     "acct:Harbor Rewards"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Card debt, new topic."
+ },
+ {
+  "id": "fud1-new-58",
+  "group": "new",
+  "turns": [
+   "How much is my Pulse Fitness a year?",
+   "what did I spend on shopping in November?"
+  ],
+  "expect": [
+   {
+    "kind": "recurringOne",
+    "figures": [
+     "x12:sub:Pulse Fitness"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendOn",
+    "figures": [
+     "cat:shopping:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Full new question."
+ },
+ {
+  "id": "fud1-new-59",
+  "group": "new",
+  "turns": [
+   "how many times did I go to DashDine in November",
+   "how much is in my savings?"
+  ],
+  "expect": [
+   {
+    "kind": "purchaseCount",
+    "figures": []
+   },
+   {
+    "follow": "new",
+    "kind": "balance",
+    "figures": [
+     "bal.savings"
+    ]
+   }
+  ],
+  "style": "terse",
+  "note": "Balance, unrelated."
+ },
+ {
+  "id": "fud1-new-60",
+  "group": "new",
+  "turns": [
+   "How much did I spend on household in March?",
+   "and how has my net worth changed in the last 6 months"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-03"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "netWorthChange",
+    "figures": [
+     "nw.delta:6M"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Net worth change, unrelated."
+ },
+ {
+  "id": "fud1-new-61",
+  "group": "new",
+  "turns": [
+   "How much is left in my budget this month?",
+   "just curious, what's the highest my net worth has been over the last 6 months"
+  ],
+  "expect": [
+   {
+    "kind": "budgetLeft",
+    "figures": [
+     "budget.free:this_month"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "netWorthHigh",
+    "figures": [
+     "nw.high:6M"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Net worth high, unrelated."
+ },
+ {
+  "id": "fud1-new-62",
+  "group": "new",
+  "turns": [
+   "What's my checking balance?",
+   "ok and how much did I take in this month?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "incomeIn",
+    "figures": [
+     "income:this_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Income, a different figure."
+ },
+ {
+  "id": "fud1-new-63",
+  "group": "new",
+  "turns": [
+   "How much interest did I earn in November?",
+   "what did I spend on fitness in december so far"
+  ],
+  "expect": [
+   {
+    "kind": "incomeIn",
+    "figures": [
+     "incomeType:interest:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendOn",
+    "figures": [
+     "cat:fitness:this_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Spending question after an income one."
+ },
+ {
+  "id": "fud1-new-64",
+  "group": "new",
+  "turns": [
+   "What's due in the next 14 days?",
+   "now what's my total spending this year?"
+  ],
+  "expect": [
+   {
+    "kind": "upcoming",
+    "figures": [
+     "upcoming:14"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendTotal",
+    "figures": [
+     "total:this_year"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Full new question."
+ },
+ {
+  "id": "fud1-new-65",
+  "group": "new",
+  "turns": [
+   "How much did I spend on transport in June?",
+   "now how much is my Skyline Fiber each month"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:transport:2026-06"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "recurringOne",
+    "figures": [
+     "sub:Skyline Fiber"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Bill question, unrelated."
+ },
+ {
+  "id": "fud1-new-66",
+  "group": "new",
+  "turns": [
+   "How much is in checking?",
+   "hows my dining budget this month?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "bal.checking"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "budgetCategory",
+    "figures": [
+     "budget.cat.target:dining:this_month",
+     "budget.cat.spent:dining:this_month"
+    ]
+   }
+  ],
+  "style": "slang",
+  "note": "Budget question, unrelated."
+ },
+ {
+  "id": "fud1-new-67",
+  "group": "new",
+  "turns": [
+   "Where do I spend the most?",
+   "and how much salary did I get last month?"
+  ],
+  "expect": [
+   {
+    "kind": "topStores",
+    "figures": []
+   },
+   {
+    "follow": "new",
+    "kind": "incomeIn",
+    "figures": [
+     "incomeType:salary:last_month"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Income question; first question has no period so no figures."
+ },
+ {
+  "id": "fud1-new-68",
+  "group": "new",
+  "turns": [
+   "What's my balance on Harbor Rewards?",
+   "how much did I spend on RideLoop in November?"
+  ],
+  "expect": [
+   {
+    "kind": "balance",
+    "figures": [
+     "acct:Harbor Rewards"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "spendOn",
+    "figures": [
+     "store:RideLoop:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Full new question."
+ },
+ {
+  "id": "fud1-new-69",
+  "group": "new",
+  "turns": [
+   "How much did I spend on entertainment in October?",
+   "ok what would be left in checking after paying rent?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:entertainment:2026-10"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "payFrom",
+    "figures": [
+     "diff:bal.checking|sub:Maple Court Apartments"
+    ]
+   }
+  ],
+  "style": "chatty",
+  "note": "Pay-from question."
+ },
+ {
+  "id": "fud1-new-70",
+  "group": "new",
+  "turns": [
+   "How much did I spend on household in November?",
+   "ok what were my top stores in November?"
+  ],
+  "expect": [
+   {
+    "kind": "spendOn",
+    "figures": [
+     "cat:household:2026-11"
+    ]
+   },
+   {
+    "follow": "new",
+    "kind": "topStores",
+    "figures": [
+     "store:Maple Court Apartments:2026-11",
+     "store:Fieldstone Foods:2026-11",
+     "store:Greenleaf Market:2026-11",
+     "store:DashDine:2026-11",
+     "store:Parcel Hub:2026-11"
+    ]
+   }
+  ],
+  "style": "plain",
+  "note": "Ranking of stores, not one category."
+ }
+]

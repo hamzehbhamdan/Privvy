@@ -56,3 +56,20 @@ the only difference).
 - Kept: 96.7% (58/60); dropped 2 (both for a new name or figure word in the line); none late (2 s deadline), none empty
 - By turn: can't answer 100% (35/35), guesses 92.0% (23/25)
 - Time per line: median 0.44 s, p95 0.54 s
+
+## Follow-ups after the fix (followups-dev1, dev set: 240 conversations, written fresh for tuning)
+
+- Conversations: turn 1 answered right in 212; skipped 28. Later turns measured: 231
+- Right overall: before 48.9% (113/231), after the floor fix 69.7% (161/231), after the word rules 97.8% (226/231)
+- Yes turns: before 31.4% (54/172), after 97.1% (167/172). Path taken, before: follow-up 52, confirm 2, new question 104, none 14;
+  after: follow-up 76, confirm 91, new question 5, none 0
+- New turns: before 100% (59/59), after 100% (59/59) took the new-question path
+- By group (right), before to after: account 12.5% to 93.8% (15/16), bill 33.3% to 83.3% (15/18), chain 10.5% to 100% (38/38),
+  months 50% to 100% (10/10), period 51.2% to 100% (41/41), place 28.6% to 100% (35/35), two details 42.9% to 92.9% (13/14), new 100% to 100%
+- Steps: the guess floor (a guess of 10% or more no longer made a word-less message a question of its own) 48.9% to 69.7%;
+  a classifier that is sure but only sees details ("October") no longer vetoes (the reply is asked first) 69.7% to 79.7%;
+  shorthand spelled out, "one" and "than / versus" words, days that are not an account or money, a card after "paying" 79.7% to 97.8%
+- Time per chat turn: median 0.02 s, p95 0.04 s
+- Gate (dev set): right overall >= 95% pass; new turns >= 95% pass. A second unseen set is the final measure.
+- chat, dev6 (461 settled): answered at once 52.3% (241/461), guesses 20.4% (94/461), right of shown 95.0% (229/241): unchanged
+- chat, dev5 (353 settled): answered at once 69.1% (244/353), guesses 11.0% (39/353), right of shown 93.9% (229/244): unchanged

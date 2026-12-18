@@ -7,9 +7,12 @@ public struct AskChat: Sendable {
     let typed: TypedAsk
     let learned: LearnedWordings
 
-    /// How sure the classifier must be of a kind for it to be offered as a guess (and for a message with no opener to
-    /// count as a question of its own).
+    /// How sure the classifier must be of a kind for it to be offered as a guess.
     public static let guessFloor = 0.1
+    /// How sure the classifier must be of a kind for a message with no joining word to count as a question of its own:
+    /// the level typed Ask answers at once. A middling guess is what a bare "last month" looks like, so below this the
+    /// chat asks "Same question for ...?" first.
+    public static let ownQuestionSure = Questions.followUpSure
 
     public init(typed: TypedAsk, learned: LearnedWordings) {
         self.typed = typed
@@ -130,7 +133,7 @@ public struct AskChat: Sendable {
         // A change to the question above.
         if !skipFollowUp, let above = state.above {
             let best = await typed.ranked(text).first
-            switch await qs.followUp(nq, after: above.kind, above.reading, best: best, floor: Self.guessFloor) {
+            switch await qs.followUp(nq, after: above.kind, above.reading, best: best, floor: Self.ownQuestionSure) {
             case .followUp(let r):
                 if let lead = qs.beforeData(above.kind, r, nq) { return finish(.cantAnswer(lead: lead, suggested: qs.declineParts(above.kind)), state: state, pending: nil) }
                 if let a = await qs.answer(above.kind, r) { return finish(.answer(above.kind, r, a), state: state, pending: nil) }

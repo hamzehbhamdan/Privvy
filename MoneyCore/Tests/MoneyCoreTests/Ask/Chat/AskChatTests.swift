@@ -155,6 +155,20 @@ import Foundation
         #expect(state.open == nil && state.pending == nil)
     }
 
+    /// A message with no joining word is a question of its own only when the classifier is sure of it (the level typed
+    /// Ask answers at once); a middling guess is what the word-less follow-ups look like, so the chat asks first.
+    @Test func middlingGuessWithoutAnOpenerStillAsksFirst() async throws {
+        let first = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.95)])
+        let above = await Self.stateAbove(first)
+        let chat = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.45), KindGuess(id: "spendOn", confidence: 0.3)])
+        let (turn, _, _) = await chat.reply(to: Self.words("last month"), state: above)
+        guard case .confirmFollowUp = turn else { Issue.record("no check: \(turn)"); return }
+        // A whole question the classifier is sure of is that question, not a follow-up.
+        let sure = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.9)])
+        let (turn2, _, _) = await sure.reply(to: Self.words("how much did i spend last month"), state: above)
+        if case .confirmFollowUp = turn2 { Issue.record("a sure question of its own was taken as a follow-up") }
+    }
+
     @Test func noToConfirmAsksAsNew() async throws {
         // The classifier is sure "last month" is spendTotal when asked as a new question.
         let chat = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.05)])
