@@ -444,6 +444,17 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
         #expect(k2.id == "balance")
     }
 
+    @Test func belowTheUnsureBandNoNeighbourStandsIn() async throws {
+        // The top type is at 0.4, under the 0.6 band: the pick shows nothing here, so no neighbour is shown either,
+        // even one that reads the card and would pass both of Apple's checks.
+        let (o, m) = try await ranked([("spendTotal", 0.4), ("balance", 0.35), ("netWorth", 0.1)], words: Self.cardWords)
+        guard case .didYouMean(let k, _) = o else { Issue.record("\(o)"); return }
+        #expect(k.id == "spendTotal"); #expect(m.calls == 0)
+        // At the band's edge the stand-in still works.
+        let (o2, _) = try await ranked([("spendTotal", 0.6), ("balance", 0.3)], words: Self.cardWords)
+        #expect(Self.isUnsure(o2) == true)
+    }
+
     @Test func withoutAppleTheStandInIsOfferedNotShown() async throws {
         let (o, m) = try await ranked([("spendTotal", 0.9), ("balance", 0.08)], words: Self.cardWords, mode: .classifierCutoff(0.8))
         guard case .didYouMean(let k, _) = o else { Issue.record("\(o)"); return }

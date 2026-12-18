@@ -56,15 +56,22 @@ extension Questions {
         // By name, with every word of the name said: one word of "Rainy Day Savings" ("day") is not the account.
         let said = " " + MerchantMatch.key(nq) + " "
         n.accounts = k.accountsNamed(nq).contains { a in
-            let lowered = a.name.lowercased()
-            if lowered.contains("401") || lowered.contains("ira") { return true }
-            let words = MerchantMatch.key(a.name).split(separator: " ").map(String.init)
+            let tokens = MerchantMatch.key(a.name).split(separator: " ").map(String.init)
+            // A retirement account is named by its token ("401k", "IRA"), not by letters inside another word ("Mirage").
+            if tokens.contains(where: { ["401", "401k", "ira"].contains($0) }) { return true }
+            let words = tokens
                 .filter { $0.count >= 3 && !["card", "account", "the", "rewards", "checking", "savings"].contains($0) }
             return words.allSatisfy { said.contains(" \($0) ") }
         }
         n.bills = !k.streamsNamed(nq).isEmpty
         let l = " " + k.lower(nq) + " "
-        n.usual = ["than usual", "than normal", "than typical", "than average", "typical", "normal", "average"].contains { l.contains($0) }
+        // On word boundaries ("abnormal" and "atypical" are not cues). A bill or subscription named with no span is
+        // answered by its usual monthly figure, so a bare usual-word is not a detail there; "than usual" and the like
+        // (the comparison) stay.
+        let comparison = l.range(of: #"\bthan (usual|normal|typical|average)\b"#, options: .regularExpression) != nil
+        let bare = l.range(of: #"\b(typical|typically|normal|normally|average)\b"#, options: .regularExpression) != nil
+        let spanNamed = k.periodNamed(nq) != nil || k.monthsSpan(nq) != nil
+        n.usual = comparison || (bare && !(n.bills && !spanNamed))
         // A comparison word, then "than", then a time ago ("higher than it was three months ago").
         n.past = l.range(of: #"\b(higher|lower|more|less|bigger|smaller|greater|up|down|better|worse)\b.*\bthan\b.*\bago\b"#,
                          options: .regularExpression) != nil

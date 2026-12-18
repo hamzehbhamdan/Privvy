@@ -211,6 +211,8 @@ public struct TypedAsk: Sendable {
         // The gate, code only, before any Apple call: something named that the shown type ignores (a store or
         // category, an account, a bill, "than usual", "higher than … ago"). A neighbour type may stand in.
         if gate, await qs.named(nq).ignored(by: kind, reading: graded) {
+            // Layered: below the unsure band the pick never shows an answer, so no neighbour is shown either.
+            if case .layered(let unsure, _) = mode, (guess?.confidence ?? 0) < unsure { return .didYouMean(kind, reading) }
             return await standIn(for: kind, ranking: ranking, text, normalized: nq)
                 ?? .didYouMean(kind, reading)
         }

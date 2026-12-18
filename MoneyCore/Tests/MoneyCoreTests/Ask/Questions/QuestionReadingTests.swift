@@ -156,4 +156,55 @@ import Foundation
         #expect(!d.ignored(by: try #require(QuestionKind.named("monthRank")), reading: r))
         #expect(!d.ignored(by: try #require(QuestionKind.named("cashFlow")), reading: r))
     }
+
+    // MARK: Final review: usual-words and retirement names
+
+    @Test func aBareUsualWordWithANamedBillAndNoSpanIsNotADetail() async throws {
+        let qs = try await Self.questions()
+        func named(_ words: String) async -> NamedDetails { await qs.named(words) }
+        let one = try #require(QuestionKind.named("recurringOne"))
+        for words in ["what's my typical streamflix bill", "my normal streamflix charge", "what does streamflix normally cost me"] {
+            let n = await named(words)
+            #expect(n.bills && !n.usual, "\(words)")
+            var r = Reading()
+            r.streams = qs.k.streamsNamed("streamflix")
+            #expect(!n.ignored(by: one, reading: r), "\(words)")
+        }
+        // The comparison sense stays, and so does a bare word with no bill named.
+        #expect(await named("is my streamflix bill higher than usual").usual)
+        #expect(await named("is my streamflix bill higher than typical").usual)
+        #expect(await named("what is my typical dining spending").usual)
+        // d6h5-078's shape: a bill, a span, "on average": the average type answers it as before.
+        let shape = await named("what is streamflix costing me per month this year, on average")
+        let avg = try #require(QuestionKind.named("spendAverage"))
+        #expect(shape.usual, "\(shape)")
+        var read = Reading()
+        read.streams = qs.k.streamsNamed("streamflix")
+        #expect(!shape.ignored(by: avg, reading: read), "\(shape)")
+        #expect(!shape.perMonth)
+    }
+
+    @Test func abnormalAndAtypicalAreNotUsualWords() async throws {
+        let qs = try await Self.questions()
+        for words in ["was there anything abnormal in my dining spending", "my atypical spending in november", "an abnormally big week"] {
+            #expect(!(await qs.named(words)).usual, "\(words)")
+        }
+    }
+
+    @Test func aRetirementAccountIsNamedByItsTokenNotByLettersInAWord() async throws {
+        let base = try await AskWorld.insights()
+        var ledger = base.ledger
+        ledger.accounts.append(Account(id: "acc_mirage", itemID: "item_x", name: "Mirage Horizon Fund", kind: .investment, currentCents: 1_000))
+        ledger.accounts.append(Account(id: "acc_k", itemID: "item_x", name: "Northpoint 401k Plan", kind: .investment, currentCents: 1_000))
+        let qs = Questions(data: AskData(insights: Insights(ledger: ledger, netWorthDays: base.netWorthDays, today: AskWorld.today)))
+        #expect(!(await qs.named("what is my mirage balance")).accounts)
+        #expect(!(await qs.named("how is my admiral spiral doing")).accounts)
+        #expect((await qs.named("what's in my 401k")).accounts)
+    }
+
+    @Test func aBillsYearlyFigureTogetherIsOneSum() async throws {
+        let qs = try await Self.questions()
+        let both = try await AnswerFeaturesTests.ask(qs, "recurringCompare", "streamflix and my gym membership together, per year")
+        #expect(both.reading.yearly && both.answer.text.contains("Together") && !both.answer.text.contains("A year:"), "\(both.answer.text)")
+    }
 }
