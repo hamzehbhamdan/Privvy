@@ -199,6 +199,19 @@ extension Questions {
     }
 
     func purchases(_ n: Int) -> String { n == 1 ? "1 purchase" : "\(n) purchases" }
+
+    /// What was spent, for an amount that refunds can take below zero: "spent $12.00", or "got back $5.00 more than you spent".
+    func spentOrBack(_ c: Cents) -> String { c < 0 ? "got back \(money(-c)) more than you spent" : "spent \(money(c))" }
+
+    /// The same, short, beside another amount: "$12.00", or "$5.00 more back than spent".
+    func amountOrBack(_ c: Cents) -> String { c < 0 ? "\(money(-c)) more back than spent" : money(c) }
+
+    /// Spending that refunds took below zero, said as what came back rather than "You spent -$…". `on` is " on Groceries",
+    /// " at Corner Bean" or "" for all spending; `n` counts the purchases, not the refunds.
+    func cameBack(_ back: Cents, _ on: String, _ words: String, purchases n: Int) -> String {
+        n == 0 ? "You didn't spend anything\(on) \(words), and got \(money(back)) back in refunds."
+            : "You got back \(money(back)) more than you spent\(on) \(words): refunds were more than your \(purchases(n))."
+    }
     func monthLabel(_ m: MonthKey) -> String { m == today.monthKey ? "\(k.monthName(m)) so far" : k.monthName(m) }
     var thisMonth: Period { Period(range: k.monthRange(today.monthKey), words: "this month") }
 
@@ -208,6 +221,10 @@ extension Questions {
         case "spendTotal":
             let p = d.period ?? thisMonth
             let total = s.totalSpending(range: p.range), n = s.spending(on: .all, in: p.range).count
+            // No purchases (n counts charges, not refunds): nothing was spent, so no "$0.00, across 0 purchases".
+            if n == 0, total == 0 { return done("Total spending \(p.words)", "You didn't spend anything \(p.words).", []) }
+            // Refunds more than the purchases: say what came back, not "You spent -$…" or where a total below zero went.
+            if total < 0 { return done("Total spending \(p.words)", cameBack(-total, "", p.words, purchases: n), [-total]) }
             let top = s.spendingByCategory(range: p.range).filter { $0.value > 0 }.sorted { $0.value > $1.value }.prefix(3)
             var t = "You spent \(money(total)) \(p.words), across \(purchases(n))."
             if !top.isEmpty { t += " Most went to " + top.map { "\(ins.category($0.key).name) (\(money($0.value)))" }.joined(separator: ", ") + "." }
@@ -219,9 +236,15 @@ extension Questions {
             let t0 = d.things[0]
             if let p = d.period {
                 let x = spent(t0, p.range)
+                if x.cents < 0 { return done("Spending \(k.onThing(t0)) \(p.words)", cameBack(-x.cents, " " + k.onThing(t0), p.words, purchases: x.count), [-x.cents]) }
                 return done("Spending \(k.onThing(t0)) \(p.words)", "You spent \(money(x.cents)) \(k.onThing(t0)) \(p.words), across \(purchases(x.count)).", [x.cents])
             }
             let m = spent(t0, thisMonth.range), y = spent(t0, k.thisYear)
+            if m.cents < 0 || y.cents < 0 {
+                return done("Spending \(k.onThing(t0)) this month and this year",
+                            "You \(spentOrBack(m.cents)) \(k.onThing(t0)) this month and \(spentOrBack(y.cents)) this year (\(purchases(y.count))).",
+                            [abs(m.cents), abs(y.cents)])
+            }
             return done("Spending \(k.onThing(t0)) this month and this year",
                         "You spent \(money(m.cents)) \(k.onThing(t0)) this month and \(money(y.cents)) this year (\(purchases(y.count))).", [m.cents, y.cents])
 
@@ -236,6 +259,19 @@ extension Questions {
             let sum = rows.reduce(Cents(0)) { $0 + $1.1 }
             // Purchases counted in both things are counted twice: no sum then.
             let shared = overlap(d.things, in: [p.range]).sentence
+            let title = "Spending " + rows.map { k.onThing($0.0) }.joined(separator: " and ") + " \(p.words), side by side"
+            // A thing that refunds took below zero: each is said as what was spent or came back, with no total and no gap,
+            // which would count its refunds as spending on the others ("-$105.47 together", "by $363.55").
+            if rows.contains(where: { $0.1 < 0 }) {
+                let top = rows.max { $0.1 < $1.1 }!
+                let most = top.1 > 0 ? "\(k.capitalized(k.name(top.0))) is where you spent more." : ""
+                let end = [shared ?? "", most].filter { !$0.isEmpty }.joined(separator: " ")
+                let said = "You " + k.andList(rows.map { "\(spentOrBack($0.1)) \(k.onThing($0.0))" }) + " \(p.words)."
+                let list = rows.count >= 3 ? listed(k.capitalized(p.words) + ":", rows.map {
+                    AnswerRow(label: k.capitalized(k.name($0.0)), cents: abs($0.1), detail: $0.1 < 0 ? "more back than spent" : "")
+                }, after: end) : nil
+                return done(title, end.isEmpty ? said : said + " " + end, rows.map { abs($0.1) }, list: list)
+            }
             var t = "You spent " + rows.map { "\(money($0.1)) \(k.onThing($0.0))" }.joined(separator: " and ") + " \(p.words)"
                 + (shared.map { ". " + $0 } ?? ", \(money(sum)) together.")
             t += k.biggest(rows.map { (k.name($0.0), $0.1) }, "is where you spent more")
@@ -246,8 +282,7 @@ extension Questions {
                 let end = (shared ?? "\(money(sum)) together.") + k.biggest(rows.map { (k.name($0.0), $0.1) }, "is where you spent more")
                 list = listed("You spent \(p.words):", rows.map { AnswerRow(label: k.capitalized(k.name($0.0)), cents: $0.1) }, after: end)
             }
-            return done("Spending " + rows.map { k.onThing($0.0) }.joined(separator: " and ") + " \(p.words), side by side", t,
-                        rows.map(\.1) + (shared != nil ? [] : [sum]) + [sorted[0] - sorted[1]], list: list)
+            return done(title, t, rows.map(\.1) + (shared != nil ? [] : [sum]) + [sorted[0] - sorted[1]], list: list)
 
         case "spendByCategory":
             // No period: where the money goes, so this year rather than ten days of this month; "a month" is this month.
@@ -257,17 +292,25 @@ extension Questions {
             let cats = all.filter { $0.value > 0 }.sorted { $0.value > $1.value }
             // A category that refunds took below zero isn't listed, but its refunds are in the total.
             let negative = all.filter { $0.value < 0 }.sorted { $0.value < $1.value }
-            // No category to list: nothing spent, or only refunds, which are said instead of "By category: ."
-            if cats.isEmpty {
-                guard !negative.isEmpty else { return done("Spending by category \(p.words)", "You didn't spend anything \(p.words).", []) }
-                let back = negative.reduce(Cents(0)) { $0 - $1.value }
-                return done("Spending by category \(p.words)",
-                            "Refunds were more than spending \(p.words): you got back \(money(back)) more than you spent, in "
-                                + k.andList(negative.map { ins.category($0.key).name }) + ".", [back])
+            let what = "Spending by category \(p.words)"
+            let refunded = k.andList(negative.map { ins.category($0.key).name })
+            // No purchases (n counts charges, not refunds): nothing was spent, and any refunds are said with where they came back.
+            let n = s.spending(on: .all, in: p.range).count
+            if n == 0 {
+                guard total < 0 else { return done(what, "You didn't spend anything \(p.words).", []) }
+                return done(what, "You didn't spend anything \(p.words), and got \(money(-total)) back in refunds in \(refunded).", [-total])
             }
-            var t = "You spent \(money(total)) \(p.words). By category: "
-                + cats.map { "\(ins.category($0.key).name) \(money($0.value)) (\(k.pct($0.value, of: total)))" }.joined(separator: ", ") + "."
-            var figs = [total] + cats.map(\.value)
+            // No category left above zero to list: refunds took every one to zero or below. Said instead of "By category: ."
+            if cats.isEmpty {
+                guard total < 0 else { return done(what, "You spent \(money(0)) \(p.words): refunds cancelled out your \(purchases(n)).", [0]) }
+                return done(what, "Refunds were more than spending \(p.words): you got back \(money(-total)) more than you spent, in \(refunded).", [-total])
+            }
+            // Below zero, what came back leads, not "You spent -$…"; and a category is a share only of a total above zero.
+            let lead = total < 0 ? "You got back \(money(-total)) more than you spent \(p.words)." : "You spent \(money(total)) \(p.words)."
+            func share(_ c: Cents) -> String { total > 0 ? k.pct(c, of: total) : "" }
+            var t = lead + " By category: "
+                + cats.map { "\(ins.category($0.key).name) \(money($0.value))" + (total > 0 ? " (\(share($0.value)))" : "") }.joined(separator: ", ") + "."
+            var figs = [abs(total)] + cats.map(\.value)
             var refunds = ""
             if !negative.isEmpty {
                 let back = negative.reduce(Cents(0)) { $0 - $1.value }
@@ -275,8 +318,8 @@ extension Questions {
                 t += " " + refunds
                 figs.append(back)
             }
-            let rows = cats.map { AnswerRow(label: ins.category($0.key).name, cents: $0.value, detail: k.pct($0.value, of: total)) }
-            return done("Spending by category \(p.words)", t, figs, list: listed("You spent \(money(total)) \(p.words). By category:", rows, after: refunds))
+            let rows = cats.map { AnswerRow(label: ins.category($0.key).name, cents: $0.value, detail: share($0.value)) }
+            return done(what, t, figs, list: listed(lead + " By category:", rows, after: refunds))
 
         case "topStores":
             let p = d.period ?? Period(range: k.thisYear, words: "this year")
@@ -299,6 +342,13 @@ extension Questions {
         case "purchaseCount":
             let p = d.period ?? thisMonth
             let x = spent(d.things[0], p.range)
+            // Refunds more than the purchases: what came back, not "-$… in all".
+            if x.cents < 0 {
+                let on = k.onThing(d.things[0])
+                return done("How many purchases \(on) \(p.words)",
+                            x.count == 0 ? "You made no purchases \(on) \(p.words), and got \(money(-x.cents)) back in refunds."
+                                : "You made \(purchases(x.count)) \(on) \(p.words), but refunds were \(money(-x.cents)) more than you spent.", [-x.cents])
+            }
             return done("How many purchases \(k.onThing(d.things[0])) \(p.words)",
                         "You made \(purchases(x.count)) \(k.onThing(d.things[0])) \(p.words), \(money(x.cents)) in all.", [x.cents])
 
@@ -326,36 +376,40 @@ extension Questions {
             let things = d.things
             func tot(_ r: DayRange) -> Cents { things.isEmpty ? s.totalSpending(range: r) : things.reduce(Cents(0)) { $0 + spent($1, r).cents } }
             let on = things.isEmpty ? "" : " " + (things.count == 1 ? k.onThing(things[0]) : "on " + things.map(k.name).joined(separator: " and "))
+            // A month that refunds took below zero is said as what came back ("$5.00 more back than spent"), not "-$5.00".
+            func against(_ name: String, _ x: Cents, _ y: Cents) -> AnswerRow {
+                AnswerRow(label: name, cents: abs(x), detail: (x < 0 ? "more back than spent, " : "") + "against \(amountOrBack(y)) in \(monthLabel(b))")
+            }
+            func pair(_ name: String, _ x: Cents, _ y: Cents) -> String { "\(name) \(amountOrBack(x)) against \(amountOrBack(y))" }
             // Things that share a purchase are counted in both, so no total for them.
             if things.count >= 2, let shared = overlap(things, in: [ra, rb]).sentence {
                 let t = "In \(monthLabel(a)) against \(monthLabel(b)): "
-                    + things.map { x in "\(k.name(x)) \(money(spent(x, ra).cents)) against \(money(spent(x, rb).cents))" }.joined(separator: "; ")
+                    + things.map { x in pair(k.name(x), spent(x, ra).cents, spent(x, rb).cents) }.joined(separator: "; ")
                     + ". " + shared
-                let rows = things.map { x in
-                    AnswerRow(label: k.capitalized(k.name(x)), cents: spent(x, ra).cents, detail: "against \(money(spent(x, rb).cents)) in \(monthLabel(b))")
-                }
+                let rows = things.map { x in against(k.capitalized(k.name(x)), spent(x, ra).cents, spent(x, rb).cents) }
                 return done("Spending\(on) in \(monthLabel(a)) against \(monthLabel(b))", t,
-                            things.flatMap { [spent($0, ra).cents, spent($0, rb).cents] },
+                            things.flatMap { [abs(spent($0, ra).cents), abs(spent($0, rb).cents)] },
                             list: listed("In \(monthLabel(a)) against \(monthLabel(b)):", rows, after: shared))
             }
             let ta = tot(ra), tb = tot(rb), diff = ta - tb
-            let head = "You spent \(money(ta))\(on) in \(monthLabel(a)) and \(money(tb)) in \(monthLabel(b)): \(money(abs(diff))) \(diff >= 0 ? "more" : "less")."
+            // Either month below zero: each said as what was spent or came back, with no "more" or "less", which would
+            // count the refunds as a drop in spending.
+            let below = ta < 0 || tb < 0
+            let head = below ? "You \(spentOrBack(ta))\(on) in \(monthLabel(a)) and \(spentOrBack(tb)) in \(monthLabel(b))."
+                : "You spent \(money(ta))\(on) in \(monthLabel(a)) and \(money(tb)) in \(monthLabel(b)): \(money(abs(diff))) \(diff >= 0 ? "more" : "less")."
             var t = head
-            var figs = [ta, tb, abs(diff)]
+            var figs = below ? [abs(ta), abs(tb)] : [ta, tb, abs(diff)]
             var list: AnswerList?
-            func against(_ name: String, _ x: Cents, _ y: Cents) -> AnswerRow {
-                AnswerRow(label: name, cents: x, detail: "against \(money(y)) in \(monthLabel(b))")
-            }
             if things.count >= 2 {
-                t += " " + things.map { x in "\(k.name(x)) \(money(spent(x, ra).cents)) against \(money(spent(x, rb).cents))" }.joined(separator: "; ") + "."
-                figs += things.flatMap { [spent($0, ra).cents, spent($0, rb).cents] }
+                t += " " + things.map { x in pair(k.name(x), spent(x, ra).cents, spent(x, rb).cents) }.joined(separator: "; ") + "."
+                figs += things.flatMap { [abs(spent($0, ra).cents), abs(spent($0, rb).cents)] }
                 list = listed(head + " By thing:", things.map { against(k.capitalized(k.name($0)), spent($0, ra).cents, spent($0, rb).cents) })
             } else if things.isEmpty {
                 let ca = s.spendingByCategory(range: ra), cb = s.spendingByCategory(range: rb)
                 let changes = Set(ca.keys).union(cb.keys).map { ($0, (ca[$0] ?? 0) - (cb[$0] ?? 0)) }.sorted { abs($0.1) > abs($1.1) }.prefix(3)
                 if !changes.isEmpty {
-                    t += " The biggest changes: " + changes.map { id, _ in "\(ins.category(id).name) \(money(ca[id] ?? 0)) against \(money(cb[id] ?? 0))" }.joined(separator: "; ") + "."
-                    figs += changes.flatMap { [ca[$0.0] ?? 0, cb[$0.0] ?? 0, abs($0.1)] }
+                    t += " The biggest changes: " + changes.map { id, _ in pair(ins.category(id).name, ca[id] ?? 0, cb[id] ?? 0) }.joined(separator: "; ") + "."
+                    figs += changes.flatMap { [abs(ca[$0.0] ?? 0), abs(cb[$0.0] ?? 0), abs($0.1)] }
                     list = listed(head + " The biggest changes:", changes.map { id, _ in against(ins.category(id).name, ca[id] ?? 0, cb[id] ?? 0) })
                 }
             }

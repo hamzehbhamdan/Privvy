@@ -664,6 +664,71 @@ import Foundation
         #expect(!nov.text.contains("Less"))
     }
 
+    // In December the $250 theater refund is more than Entertainment's one purchase (Streamflix, $15.49): the category
+    // is $234.51 below zero this month and $181.55 below this year. Lakeside Theater has the refund and no purchase.
+    static let entertainment = Thing.category("entertainment")
+    static let theater = Thing.store("Lakeside Theater")
+    static let thisMonth = Period(range: december, words: "this month")
+
+    @Test func spendOnAThingRefundsTookBelowZeroSaysWhatCameBack() async throws {
+        let qs = try await Self.questions()
+        let month = try await Self.answer(qs, "spendOn") { $0.things = [Self.entertainment]; $0.period = Self.thisMonth }
+        #expect(month.text == "You got back $234.51 more than you spent on Entertainment this month: refunds were more than your 1 purchase.")
+        #expect(month.figures == [23_451])
+        // No period: this month and this year, each said as what came back.
+        let both = try await Self.answer(qs, "spendOn") { $0.things = [Self.entertainment]; $0.period = nil }
+        #expect(both.text == "You got back $234.51 more than you spent on Entertainment this month and got back $181.55 more than you spent this year (5 purchases).")
+        #expect(both.figures == [23_451, 18_155])
+        // A refund and no purchase: nothing was spent there.
+        let store = try await Self.answer(qs, "spendOn") { $0.things = [Self.theater]; $0.period = Self.thisMonth }
+        #expect(store.text == "You didn't spend anything at Lakeside Theater this month, and got $250.00 back in refunds.")
+        #expect(store.figures == [25_000])
+    }
+
+    @Test func purchaseCountForAThingRefundsTookBelowZeroSaysWhatCameBack() async throws {
+        let qs = try await Self.questions()
+        let ent = try await Self.answer(qs, "purchaseCount") { $0.things = [Self.entertainment]; $0.period = Self.thisMonth }
+        #expect(ent.text == "You made 1 purchase on Entertainment this month, but refunds were $234.51 more than you spent.")
+        #expect(ent.figures == [23_451])
+        let store = try await Self.answer(qs, "purchaseCount") { $0.things = [Self.theater]; $0.period = Self.thisMonth }
+        #expect(store.text == "You made no purchases at Lakeside Theater this month, and got $250.00 back in refunds.")
+        #expect(store.figures == [25_000])
+    }
+
+    @Test func spendCompareWithAThingBelowZeroHasNoTotalOrGap() async throws {
+        let qs = try await Self.questions()
+        // Not "-$105.47 together", and not "by $363.55", a gap that counts the refund as dining spending.
+        let two = try await Self.answer(qs, "spendCompare") { $0.things = [Self.entertainment, .category("dining")]; $0.period = Self.thisMonth }
+        #expect(two.text == "You got back $234.51 more than you spent on Entertainment and spent $129.04 on Drinks & dining this month. Drinks & dining is where you spent more.")
+        #expect(two.figures == [23_451, 12_904])
+        #expect(two.list == nil)
+        let three = try await Self.answer(qs, "spendCompare") { $0.things = [Self.entertainment, .category("dining"), .category("shopping")]; $0.period = Self.thisMonth }
+        #expect(three.text == "You got back $234.51 more than you spent on Entertainment, spent $129.04 on Drinks & dining and spent $407.82 on Shopping this month. Shopping is where you spent more.")
+        let list = try #require(three.list)
+        #expect(list.lead == "This month:")
+        #expect(list.rows == [AnswerRow(label: "Entertainment", cents: 23_451, detail: "more back than spent"),
+                              AnswerRow(label: "Drinks & dining", cents: 12_904), AnswerRow(label: "Shopping", cents: 40_782)])
+        #expect(list.after == "Shopping is where you spent more.")
+        #expect(AnswerListTests.amounts(list) == AnswerCheck.amounts(in: three.text).sorted())
+    }
+
+    @Test func monthCompareWithAMonthBelowZeroSaysWhatCameBack() async throws {
+        let qs = try await Self.questions()
+        let months = [MonthKey(year: 2026, month: 12), MonthKey(year: 2026, month: 11)]
+        // Not "You spent -$234.51 ...: $260.99 less."
+        let one = try await Self.answer(qs, "monthCompare") { $0.things = [Self.entertainment]; $0.months = months }
+        #expect(one.text == "You got back $234.51 more than you spent on Entertainment in December so far and spent $26.48 in November.")
+        #expect(one.figures == [23_451, 2_648])
+        let two = try await Self.answer(qs, "monthCompare") { $0.things = [Self.entertainment, .category("dining")]; $0.months = months }
+        let head = "You got back $105.47 more than you spent on Entertainment and Drinks & dining in December so far and spent $640.34 in November."
+        #expect(two.text == head + " Entertainment $234.51 more back than spent against $26.48; Drinks & dining $129.04 against $613.86.")
+        let list = try #require(two.list)
+        #expect(list.lead == head + " By thing:")
+        #expect(list.rows == [AnswerRow(label: "Entertainment", cents: 23_451, detail: "more back than spent, against $26.48 in November"),
+                              AnswerRow(label: "Drinks & dining", cents: 12_904, detail: "against $613.86 in November")])
+        #expect(AnswerListTests.amounts(list) == AnswerCheck.amounts(in: two.text).sorted())
+    }
+
     // MARK: m10, m14: how places were picked
 
     @Test func placesSayHowTheyWerePickedAndWhoCanChangeThem() async throws {
