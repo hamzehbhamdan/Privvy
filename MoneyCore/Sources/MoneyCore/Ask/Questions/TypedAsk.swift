@@ -181,8 +181,9 @@ public struct TypedAsk: Sendable {
         let mode = self.mode
         var appleID: String?
         if mode.asksApple { appleID = await model.kind(of: text, instructions: Self.kindInstructions, ids: ids) }
-        var guess: KindGuess?
-        if mode != .apple { guess = await classifier?.kinds(of: text).first }
+        var ranking: [KindGuess] = []
+        if mode != .apple { ranking = await classifier?.kinds(of: text) ?? [] }
+        let guess = ranking.first
         guard let id = mode.asksApple ? appleID : guess?.id, let picked = QuestionKind.named(id) else {
             return qs.declined(Self.generalDecline, nil)
         }
@@ -206,14 +207,11 @@ public struct TypedAsk: Sendable {
         }
         // What `StrategyEval.grade` sends and gates on: for an ask-back, the first choice's reading and answer.
         let (graded, gradedAnswer) = back?.choices.first.map { ($0.reading, $0.answer) } ?? (reading, answer)
-        // The gate, code only, before any Apple call: a named category or store the shown type ignores.
-        // The cheap checks first; spendOn is read (as `grade(spendOn, ...)` does) only when they pass, and not at all
-        // when the shown type is spendOn itself (it reads the store it names).
-        if gate, kind.id != Self.spendOn.id,
-           graded.things.isEmpty, graded.streams.isEmpty, graded.accounts.isEmpty,
-           qs.stopsUnknowable(nq, Self.spendOn) == nil,
-           !(await qs.read(nq, for: Self.spendOn, fill: nil).things.isEmpty) {
-            return .didYouMean(kind, reading)
+        // The gate, code only, before any Apple call: something named that the shown type ignores (a store or
+        // category, an account, a bill, "than usual", "higher than … ago"). A neighbour type may stand in.
+        if gate, await qs.named(nq).ignored(by: kind, reading: graded) {
+            return await standIn(for: kind, ranking: ranking, text, normalized: nq)
+                ?? .didYouMean(kind, reading)
         }
         switch mode {
         case .classifier:

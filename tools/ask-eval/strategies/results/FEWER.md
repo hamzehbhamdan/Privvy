@@ -101,3 +101,33 @@ and no longer names charges or payments. The payment-status rule leaves out ques
 came in. "What did I get from/in/for" no longer reads as what was bought, and any money-in word (paid, refunds,
 interest, income, salary, deposits, earnings) stops the bought rule. The numbers in the table above did not change:
 right lost 0 on all three sets, and d5h2-072 and b7h2-016 stay removed.
+
+## 3. Guard B: neighbour types stand in
+
+The gate now reads more than a store or category. `Questions.named` reads what the question names: a store or category
+(as before), an account by name (every word of its name said, so "day" is not Rainy Day Savings), a bill, "than
+usual / typical / normal / average", and "higher / lower / more / less than ... ago". `NamedDetails.ignored(by:reading:)`
+says whether the shown type leaves any of it out. When it does, the classifier's 2nd and 3rd types (each at 0.05 or
+more) are tried in order; the first that is showable (answers or asks back, not stopped as unknowable) and ignores
+nothing stands in. With Apple's checks (layered mode) it is shown only when the restatement check says "same" and the
+answer check says "yes", at any confidence; with any other verdict, or in a mode without Apple's checks, its sentence
+is offered (`didYouMean`). With no stand-in, the top type is offered, as the gate did. A question naming nothing the top
+type leaves out takes the same path and makes the same Apple calls as before. The cue table sits in `NamedDetails.swift`.
+
+The first version cost 11 right answers on dev6 and 4 on dev5. Causes, each narrowed by type or by reading, not by
+question: runway and card-payment types read the savings account or card they are asked about, so they now count as
+covering a named account; runway also answers "normal spending" and plain net worth answers "a year ago" in a net worth
+question; and one word of an account's name matched ("day" in "next 30 days"). The numbers below are from the final
+version, on all three sets run again, through the app's code path, against section 2's final runs.
+
+| set | shown | right | wrong | right lost | wrong removed | stand-ins shown |
+|---|---|---|---|---|---|---|
+| dev6 | 256 (was 256) | 249 (was 249) | 7 (was 7) | 0 | 0 | 0 |
+| dev5 | 255 (was 255) | 246 (was 246) | 9 (was 9) | 0 | 0 | 0 |
+| blind7 | 157 (was 159) | 144 (was 144) | 13 (was 15) | 0 | 2 (b7h1-024, b7h2-067) | 0 |
+
+Right of shown: dev6 97.3%, dev5 96.5%, blind7 91.7% (was 90.6%). Shown of supported: blind7 65.0% (was 65.4%).
+No stand-in was shown on any set: the two blind7 answers removed were "than usual" questions asked of the month
+comparison type, with no showable average type in the classifier's top three, so they are offered, not shown. One
+question changed type with no change in what is shown (d6h2-062, offered as spendOn rather than spendTotal; b7h2-019
+likewise to monthCompare). So the shown stand-ins are measured at 0 of 0 and rest on the unit tests.
