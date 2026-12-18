@@ -188,6 +188,8 @@ final class DeviceSyncController {
     @ObservationIgnored var observers: [NSObjectProtocol] = []
     /// The three shared settings as last seen, so a change to one of them (and nothing else) is sent.
     @ObservationIgnored var settingsSeen = DeviceSyncExtras.sharedSettings()
+    /// This device's "Sync Ask conversations" as last seen (`defaultsChanged`): turned on, Ask goes with the next send.
+    @ObservationIgnored var askSyncSeen = AskChatStore.syncIsOn
 
     var role: DeviceRole { Device.isMac ? .mac : .phone }
     var otherDevice: String { Device.isMac ? "iPhone" : "Mac" }
@@ -240,6 +242,8 @@ final class DeviceSyncController {
             await store.setOnSave(saved)
             await matcher.setOnListsChanged(listsChanged)
         }
+        // And whatever is said, learned or deleted in Ask (`AskChatStore.applySynced`, sync's own write, doesn't tell).
+        app.askChats.onChange = { [weak self] in self?.noteLocalChange() }
         // With sync off nothing below runs, but an undo that didn't finish can still be tried again.
         refreshUndo()
         if app.isDemo { paused = true; return }
@@ -338,15 +342,17 @@ final class DeviceSyncController {
         cycles.request { $0.exchange = true; $0.merge = true }
     }
 
-    /// One of the three shared settings changed here (any other default is ignored). Compared once the code that
-    /// changed it is done, so sync's own write of all three, which leaves them as `settingsSeen` says
-    /// (`writeExtras`), isn't taken for a change made here.
+    /// One of the three shared settings changed here, or this device's "Sync Ask conversations" (any other default is
+    /// ignored). Compared once the code that changed it is done, so sync's own write of all three, which leaves them as
+    /// `settingsSeen` says (`writeExtras`), isn't taken for a change made here.
     private func defaultsChanged() {
         Task { @MainActor [weak self] in
             guard let self else { return }
             let now = DeviceSyncExtras.sharedSettings()
-            guard now != settingsSeen else { return }
+            let ask = AskChatStore.syncIsOn
+            guard now != settingsSeen || ask != askSyncSeen else { return }
             settingsSeen = now
+            askSyncSeen = ask
             noteLocalChange()
         }
     }

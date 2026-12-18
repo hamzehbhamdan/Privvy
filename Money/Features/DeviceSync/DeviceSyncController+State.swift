@@ -59,9 +59,11 @@ extension DeviceSyncController: DeviceSyncStorage, DeviceSyncScreen {
         }
     }
 
+    /// Undo first sync's copy, or a restore's values. Ask's are added to what's here, never put in its place: nothing
+    /// said since is lost, and nothing here is taken for deleted.
     func putBackExtras(_ extras: SyncExtras) async throws {
         guard let app else { throw ControllerError.notReady }
-        try await writeExtras(extras, app: app)
+        try await writeExtras(extras, app: app, puttingBack: true)
     }
 
     func stateWasLoaded() {

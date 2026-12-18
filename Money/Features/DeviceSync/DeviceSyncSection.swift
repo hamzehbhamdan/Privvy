@@ -25,6 +25,7 @@ enum DeviceSyncID {
     static let removeDevice = "deviceSync.removeDevice"
     static let recoveryRow = "deviceSync.recoveryRow"
     static let restoreRow = "deviceSync.restoreRow"
+    static let askSync = "deviceSync.askSync"
 }
 
 /// The three ways to sync, in Settings' words.
@@ -179,6 +180,8 @@ struct DeviceSyncSection: View {
     @State private var recovering = false
     @State private var restoring = false
     @State private var confirmOff = false
+    /// This iPhone's own "Sync Ask conversations": never synced.
+    @AppStorage(AskChatStore.syncKey) private var syncAsk = true
 
     /// The card's info. With the recovery key on, the bank sign-ins also go to iCloud, sealed to it (design §8).
     static func info(recoveryOn: Bool) -> String {
@@ -248,6 +251,17 @@ struct DeviceSyncSection: View {
                     Text(DeviceSyncWording.Keys.encryptedNote(recoveryOn: sync.isRecoveryOn))
                         .font(Typography.tiny).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                if sync.isOn {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle(AskConversationsNote.syncTitle, isOn: $syncAsk)
+                            .font(Typography.body).tint(Theme.accent)
+                            .accessibilityIdentifier(DeviceSyncID.askSync)
+                        Text(AskConversationsNote.syncNote(other: sync.otherDevice))
+                            .font(Typography.tiny).foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .disabled(app.isDemo)
                 }
                 if sync.canOfferRestore {
                     Button(DeviceSyncWording.Keys.restoreTitle) { restoring = true }

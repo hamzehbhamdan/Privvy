@@ -7,7 +7,11 @@ import UIKit
 
 /// Ask's conversations and learned wordings on this device, in one protected file beside the store. Kept until the
 /// person deletes them (a conversation's own delete, or Settings). Deletions are kept as tombstones (`deleted`, messages
-/// emptied) so sync can carry them later. The demo's store is in memory only: nothing it says is kept.
+/// emptied) so sync carries them. The demo's store is in memory only: nothing it says is kept.
+///
+/// With device sync on and this device's "Sync Ask conversations" switch on (`syncIsOn`), sync reads and writes it
+/// (`syncRead`, `applySynced`): conversations from the last 90 days, at most 100, the learned wordings and the
+/// rejections, in sync's encrypted bundles and nowhere else.
 @MainActor @Observable
 final class AskChatStore {
     private(set) var data: AskConversations
@@ -19,6 +23,10 @@ final class AskChatStore {
     /// read it yet: it's read again once the iPhone unlocks, and nothing is saved over it until then.
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var unlockObserver: NSObjectProtocol?
+    /// Told after a change made here is saved (never after sync's own writes), so sync sends it.
+    @ObservationIgnored var onChange: (() -> Void)?
+    /// The Ask values sync's last read handed over (`syncRead`): its write keeps what changed here since.
+    @ObservationIgnored private var syncCollected: [String: Data]?
 
     init(file: URL?) {
         self.file = file
@@ -62,6 +70,8 @@ final class AskChatStore {
             } else {
                 try? FileManager.default.moveItem(at: file, to: aside)
             }
+            // What sync held of it isn't here: unknown to sync until it lets go (`syncRead`).
+            AppProfile.defaults.removeObject(forKey: Self.syncLetGoKey)
         }
     }
 
@@ -97,13 +107,13 @@ final class AskChatStore {
     /// conversation was deleted, or after everything was, is dropped.
     func append(_ m: AskChatMessage, to id: UUID) {
         loadIfNeeded()
-        if data.append(m, to: id) { save() }
+        if data.append(m, to: id) { saveChange() }
     }
 
     /// Changes a stored message in place (a friendly line arriving, a green word changed on an answer).
     func update(_ messageID: UUID, in id: UUID, _ change: (inout AskChatMessage) -> Void) {
         loadIfNeeded()
-        if data.update(messageID, in: id, change) { save() }
+        if data.update(messageID, in: id, change) { saveChange() }
     }
 
     /// A guess the person picked: these exact words (typos fixed) ask that question next time, while conversation `id`
@@ -112,7 +122,7 @@ final class AskChatStore {
         loadIfNeeded()
         guard data.live(id) != nil else { return }
         data.learn(normalized, kind: kind, in: id, at: at)
-        save()
+        saveChange()
     }
 
     /// The person said these words are not this question ("How did I do?" answered No): never answered at once as it.
@@ -120,33 +130,41 @@ final class AskChatStore {
         loadIfNeeded()
         guard data.live(id) != nil else { return }
         data.reject(normalized, kind: kind, in: id, at: at)
-        save()
+        saveChange()
     }
 
     /// Leaves a tombstone: the id, the dates and `deleted`; nothing the person wrote.
     func delete(_ id: UUID, at: Date = Date()) {
         loadIfNeeded()
         data.delete(id, at: at)
-        save()
+        saveChange()
     }
 
+    /// A tombstone for every conversation: with sync on, they go from the other device too.
     func deleteAll(at: Date = Date()) {
         loadIfNeeded()
         data.deleteAll(at: at)
-        save()
+        saveChange()
         removeAside()
         generation += 1
     }
 
+    /// Every learned wording and rejection goes: with sync on, each is a deletion on the other device too.
     func forgetWordings() {
         loadIfNeeded()
         data.learned = LearnedWordings()
-        save()
+        saveChange()
     }
 
     private func save() {
         guard loaded, let file, let encoded = try? JSONEncoder().encode(data) else { return }
         try? encoded.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// A change made here: saved, and sync told.
+    private func saveChange() {
+        save()
+        if loaded, file != nil { onChange?() }
     }
 }
 
@@ -156,13 +174,16 @@ extension AskChatStore {
         data.all.contains { $0.id == id && $0.deleted }
     }
 
-    /// Delete everything: the file goes, with every conversation and learned wording in it.
+    /// Delete everything: the file goes, with every conversation and learned wording in it. Like the other values sync
+    /// carries outside the store, nothing is marked deleted for the other device: Delete everything turns sync off
+    /// first, and the other device keeps its copies.
     func wipe() {
         data = AskConversations(all: [], learned: LearnedWordings())
         if let file { try? FileManager.default.removeItem(at: file) }
         removeAside()
         loaded = true
         stopWaiting()
+        syncCollected = nil
         generation += 1
     }
 
@@ -181,12 +202,106 @@ extension AskChatStore {
     /// An unreadable copy holds conversations too: deleting them deletes it.
     private func removeAside() {
         if let file { try? FileManager.default.removeItem(at: Self.aside(file)) }
+        AppProfile.defaults.removeObject(forKey: Self.syncLetGoKey)
+    }
+}
+
+// MARK: - Sync
+
+extension AskChatStore {
+    /// This device's "Sync Ask conversations" switch (Settings › Sync). On unless turned off. Each device's own: it never
+    /// syncs.
+    nonisolated static let syncKey = "ask.syncConversations"
+    /// Set once sync let go of what it held from a conversations file that was set aside (`letSyncGoOfAside`).
+    static let syncLetGoKey = "ask.syncLetGoOfAside"
+
+    nonisolated static var syncIsOn: Bool {
+        AppProfile.defaults.object(forKey: syncKey) as? Bool ?? true
+    }
+
+    /// How sync reads Ask here (`DeviceSyncExtras.collect`).
+    enum SyncRead {
+        /// The switch is off here, or this is the demo's store: Ask is unknown to sync.
+        case off
+        /// The file couldn't be read yet (an iPhone not unlocked since it started).
+        case notYet
+        /// A file this build couldn't read was set aside, and sync hasn't let go of what it held of it.
+        case unreadable
+        /// The values sync carries (every conversation's: those it doesn't send are `keptBack`).
+        case ready([String: Data], keptBack: Set<String>)
+    }
+
+    func syncRead(now: Date = Date()) -> SyncRead {
+        guard file != nil, Self.syncIsOn else { return .off }
+        loadIfNeeded()
+        guard loaded else { return .notYet }
+        if hasUnreadableCopy, !AppProfile.defaults.bool(forKey: Self.syncLetGoKey) { return .unreadable }
+        let values = DeviceSyncExtrasCodec.encode(.init(ask: data))
+        syncCollected = values
+        return .ready(values, keptBack: DeviceSyncExtrasCodec.askKeptBack(data, now: now))
+    }
+
+    /// Whether sync can write here now: on, and the file read.
+    var syncCanWrite: Bool {
+        loadIfNeeded()
+        return file != nil && loaded && Self.syncIsOn
+    }
+
+    /// Sync's write after a merge: the Ask values it settled (`DeviceSyncExtrasCodec.askApplied`). Anything said here
+    /// since sync read it stays. Not a change made here: sync isn't told.
+    func applySynced(_ extras: [String: Data]) {
+        let next = DeviceSyncExtrasCodec.askApplied(extras, collected: syncCollected, to: data)
+        guard next != data else { return }
+        data = next
+        save()
+    }
+
+    /// Ask values put back from Undo first sync's copy, or a restore: added to what's here, never in its place.
+    func putBackSynced(_ extras: [String: Data]) {
+        let next = DeviceSyncExtrasCodec.askPutBack(extras, to: data)
+        guard next != data else { return }
+        data = next
+        save()
+    }
+
+    /// Sync no longer holds anything from the conversations file that was set aside (`SyncExtras.mayLetGo`): from now
+    /// on what's here syncs, and the other device's conversations come back. The set-aside file stays until Delete all
+    /// conversations. True if it let go now.
+    func letSyncGoOfAside() -> Bool {
+        guard hasUnreadableCopy, !AppProfile.defaults.bool(forKey: Self.syncLetGoKey) else { return false }
+        AppProfile.defaults.set(true, forKey: Self.syncLetGoKey)
+        return true
     }
 }
 
 /// What Settings says about what Ask keeps.
 enum AskConversationsNote {
-    static var text: String {
-        "Ask keeps your conversations on this \(Device.model) until you delete them. When you pick one of its guesses, it remembers those words for next time. Nothing leaves this \(Device.model)."
+    /// `syncing`: device sync is on and so is this device's "Sync Ask conversations".
+    static func text(syncing: Bool, other: String) -> String {
+        let kept = "Ask keeps your conversations on this \(Device.model) until you delete them. When you pick one of its guesses, it remembers those words for next time."
+        guard syncing else { return kept + " Nothing leaves this \(Device.model)." }
+        return kept + " Conversations from the last 90 days and the words it learned sync with your \(other), encrypted, and go nowhere else."
+    }
+
+    /// The switch's name in Settings › Sync.
+    static let syncTitle = "Sync Ask conversations"
+
+    /// Under the switch.
+    static func syncNote(other: String) -> String {
+        "Your Ask conversations from the last 90 days (up to 100), the words Ask learned and the answers you said were wrong sync with your \(other). Off, nothing of Ask goes to or comes from this \(Device.model). Conversations you delete and words you have Ask forget while it's off come back from your \(other) when you turn it on again."
+    }
+
+    /// What Delete all conversations says it does.
+    static func deleteAllMessage(syncing: Bool, other: String) -> String {
+        let here = "Every Ask conversation on this \(Device.model) is deleted"
+        guard syncing else { return here + ". This can't be undone. The wordings Ask learned stay until you forget them." }
+        return here + ", and on your \(other) when they sync. This can't be undone. The wordings Ask learned stay until you forget them."
+    }
+
+    /// What Forget learned wordings says it does.
+    static func forgetMessage(syncing: Bool, other: String) -> String {
+        let here = "Ask forgets the wordings it learned from the guesses you picked, and the answers you said were wrong"
+        guard syncing else { return here + ". Your conversations stay." }
+        return here + ", on this \(Device.model) and on your \(other) when they sync. Your conversations stay."
     }
 }

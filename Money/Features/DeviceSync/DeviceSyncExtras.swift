@@ -5,16 +5,19 @@ import UIKit
 #endif
 
 /// Reads and writes the synced values kept outside the store: three shared settings, dismissed rule suggestions, the
-/// person's reviewed place lists and saved statement formats. All encoding is `DeviceSyncExtrasCodec`'s (tested in
-/// MoneyCore), so `collect` right after `apply` gives the same bytes. Always the real stores, never the demo's.
+/// person's reviewed place lists, saved statement formats, and Ask's conversations and learned wordings while this
+/// device's "Sync Ask conversations" is on. All encoding is `DeviceSyncExtrasCodec`'s (tested in MoneyCore), so
+/// `collect` right after `apply` gives the same bytes. Always the real stores, never the demo's.
 @MainActor
 enum DeviceSyncExtras {
     /// The place lists' folder, as sync names it.
     static let placeLists = DeviceSyncExtrasCodec.placeListPrefix
     /// The saved statement formats' folder (templates and layouts), as sync names it.
     static let importFormats = DeviceSyncExtrasCodec.importFormatPrefix
+    /// Ask's conversations, learned wordings and rejections, as sync names them.
+    static let ask = DeviceSyncExtrasCodec.askPrefix
     /// The folders whose files may be unreadable here.
-    static let folders = [placeLists, importFormats]
+    static let folders = [placeLists, importFormats, ask]
 
     /// iPhone: the files the place lists and statement formats are kept in (complete protection) can't be opened, or
     /// saved, while the phone is locked. Never on the Mac.
@@ -61,20 +64,52 @@ enum DeviceSyncExtras {
         case .unknown:
             unknown.insert(importFormats)
         }
-        return SyncExtras(DeviceSyncExtrasCodec.encode(v), unknownFolders: unknown, lockedFolders: locked)
+
+        var values = DeviceSyncExtrasCodec.encode(v)
+        var keptBack = Set<String>()
+        // Ask: the switch off here is unknown, so nothing of it is sent, taken or marked deleted. Its file is readable
+        // once the iPhone has been unlocked since it started; before that it's locked like the others.
+        switch app.askChats.syncRead() {
+        case .off, .unreadable:
+            unknown.insert(ask)
+        case .notYet:
+            if fileLock || filesLocked { locked.insert(ask) } else { unknown.insert(ask) }
+        case .ready(let askValues, let back):
+            values.merge(askValues) { _, theirs in theirs }
+            keptBack = back
+        }
+        return SyncExtras(values, unknownFolders: unknown, lockedFolders: locked, keptBack: keptBack)
     }
 
     /// Makes the stores hold exactly these values. A key that's missing is removed here too, except in a folder named
     /// unknown or locked (it couldn't be read when these values were worked out): that's left as it is, so a list the
     /// person reviewed meanwhile stays. A folder that was read then and can't be written now (the phone locked since)
     /// throws `filesUnavailable`, so the apply's journal settles it after the unlock.
-    static func apply(_ extras: SyncExtras, app: AppModel) async throws {
-        let v = DeviceSyncExtrasCodec.decode(extras.values)
+    ///
+    /// Ask's values are settled against what the last read handed over (`AskChatStore.applySynced`), so a reply that
+    /// landed meanwhile stays. `puttingBack` (Undo first sync, a restore): they're added to what's here instead.
+    static func apply(_ extras: SyncExtras, app: AppModel, puttingBack: Bool = false) async throws {
+        let v = DeviceSyncExtrasCodec.decode(extras.values.filter { !$0.key.hasPrefix(ask) })
         let d = AppProfile.defaults
         set(v.settings.backfillPrices, forKey: SyncedSetting.backfillPrices.rawValue, in: d)
         set(v.settings.compareSP500, forKey: SyncedSetting.compareSP500.rawValue, in: d)
         set(v.settings.monthsBack, forKey: SyncedSetting.monthsBack.rawValue, in: d)
         app.replaceDismissedSuggestions(v.dismissed)
+
+        // Before the folders below, the last of which may end the apply early.
+        if !extras.unknownFolders.contains(ask) {
+            let askValues = extras.values.filter { $0.key.hasPrefix(ask) }
+            let store = app.askChats
+            if puttingBack {
+                if store.syncCanWrite { store.putBackSynced(askValues) }
+            } else if store.syncCanWrite {
+                store.applySynced(askValues)
+            } else if AskChatStore.syncIsOn {
+                // Not read yet (an iPhone not unlocked since it started): the journal settles it later.
+                throw DeviceSyncError.filesUnavailable
+            }
+            // Turned off since it was read: nothing is written, and its stamps are forgotten at the next look.
+        }
 
         let matcher = app.syncedMerchantMatcher
         if !extras.unknownFolders.contains(placeLists) {

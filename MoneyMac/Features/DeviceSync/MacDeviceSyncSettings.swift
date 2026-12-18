@@ -12,6 +12,8 @@ struct MacDeviceSyncSettings: View {
     @State private var error: String?
     /// The pane's height: the Settings window fits it, so the pairing sheet is never made taller than this.
     @State private var paneHeight: CGFloat = MacPairingCodeSheet.idealHeight
+    /// This Mac's own "Sync Ask conversations": never synced.
+    @AppStorage(AskChatStore.syncKey) private var syncAsk = true
 
     var body: some View {
         let sync = app.deviceSync
@@ -77,6 +79,16 @@ struct MacDeviceSyncSettings: View {
                 } footer: {
                     Text(DeviceSyncWording.Keys.encryptedNote(recoveryOn: sync.isRecoveryOn)).settingsFooter()
                 }
+            }
+
+            if sync.isOn {
+                Section {
+                    Toggle(AskConversationsNote.syncTitle, isOn: $syncAsk)
+                        .accessibilityIdentifier(DeviceSyncID.askSync)
+                } footer: {
+                    Text(AskConversationsNote.syncNote(other: sync.otherDevice)).settingsFooter()
+                }
+                .disabled(app.isDemo)
             }
         }
         .formStyle(.grouped)

@@ -9,6 +9,11 @@ struct MacIntelligenceSettings: View {
     @State private var confirmDeleteOldChats = false
     @State private var confirmDeleteConversations = false
     @State private var confirmForgetWordings = false
+    /// This Mac's "Sync Ask conversations" (Settings › Sync): what deleting and forgetting reach.
+    @AppStorage(AskChatStore.syncKey) private var syncAsk = true
+
+    /// Device sync is on, and so is Ask's switch here.
+    private var askSyncing: Bool { app.deviceSync.isOn && syncAsk }
 
     var body: some View {
         @Bindable var ollama = app.ollama
@@ -26,7 +31,7 @@ struct MacIntelligenceSettings: View {
                 } header: {
                     Text("Ask")
                 } footer: {
-                    Text(AskConversationsNote.text).settingsFooter()
+                    Text(AskConversationsNote.text(syncing: askSyncing, other: app.deviceSync.otherDevice)).settingsFooter()
                 }
             }
 
@@ -101,12 +106,12 @@ struct MacIntelligenceSettings: View {
         .confirmationDialog("Delete all conversations?", isPresented: $confirmDeleteConversations, titleVisibility: .visible) {
             Button("Delete All Conversations", role: .destructive) { app.askChats.deleteAll() }
         } message: {
-            Text("Every Ask conversation on this Mac is deleted. This can't be undone.")
+            Text(AskConversationsNote.deleteAllMessage(syncing: askSyncing, other: app.deviceSync.otherDevice))
         }
         .confirmationDialog("Forget learned wordings?", isPresented: $confirmForgetWordings, titleVisibility: .visible) {
             Button("Forget Wordings", role: .destructive) { app.askChats.forgetWordings() }
         } message: {
-            Text("Ask forgets the wordings it learned from the guesses you picked. Your conversations stay.")
+            Text(AskConversationsNote.forgetMessage(syncing: askSyncing, other: app.deviceSync.otherDevice))
         }
         .confirmationDialog("Delete old chats?", isPresented: $confirmDeleteOldChats, titleVisibility: .visible) {
             Button("Delete Old Chats", role: .destructive) { app.oldChats.delete() }

@@ -116,10 +116,10 @@ extension DeviceSyncController {
 
     /// Sync's own write of the values kept outside the store (`DeviceSyncExtras.apply`), which isn't a change made
     /// here: the shared settings it writes are what `defaultsChanged` compares with from now on, and the place lists'
-    /// writes don't tell (`notify: false`).
-    func writeExtras(_ extras: SyncExtras, app: AppModel) async throws {
-        settingsSeen = DeviceSyncExtrasCodec.decode(extras.values).settings
-        try await DeviceSyncExtras.apply(extras, app: app)
+    /// and Ask's writes don't tell (`notify: false`, `AskChatStore.applySynced`).
+    func writeExtras(_ extras: SyncExtras, app: AppModel, puttingBack: Bool = false) async throws {
+        settingsSeen = DeviceSyncExtrasCodec.decodeSettings(extras.values)
+        try await DeviceSyncExtras.apply(extras, app: app, puttingBack: puttingBack)
     }
 
     // MARK: Deliveries
@@ -138,17 +138,20 @@ extension DeviceSyncController {
     var unreadableMessage: String? { DeviceSyncWording.unreadable(unreadableFolders, device: Device.model) }
 
     /// The extras were read: say so while a folder can't be, and stop saying so once it can. A locked one (an iPhone)
-    /// says nothing either way. Any other problem showing stays.
+    /// says nothing either way, and neither does Ask with its switch off here (it isn't meant to sync). Any other
+    /// problem showing stays.
     func noteReadable(_ read: SyncExtras) {
         let shown = unreadableMessage
-        unreadableFolders = unreadableFolders.intersection(read.lockedFolders).union(read.unreadableFolders)
+        var unreadable = read.unreadableFolders
+        if !AskChatStore.syncIsOn { unreadable.remove(DeviceSyncExtras.ask) }
+        unreadableFolders = unreadableFolders.intersection(read.lockedFolders).union(unreadable)
         if lastProblem == shown { setProblem(unreadableMessage) }
     }
 
-    /// Damaged place lists (`MerchantMatchFile`) and a set-aside statement-format library (`ImportLibraryFile`) are
-    /// unknown to sync until the state on disk (`saved`) holds no stamp in their folder (`SyncExtras.mayLetGo`). Then
-    /// none is left to mark deleted: the damage or set-aside ends, what's there now (anything saved meanwhile) is read
-    /// again and sent, and the other device's come back.
+    /// Damaged place lists (`MerchantMatchFile`), a set-aside statement-format library (`ImportLibraryFile`) and a
+    /// set-aside Ask conversations file (`AskChatStore`) are unknown to sync until the state on disk (`saved`) holds no
+    /// stamp in their folder (`SyncExtras.mayLetGo`). Then none is left to mark deleted: the damage or set-aside ends,
+    /// what's there now (anything saved meanwhile) is read again and sent, and the other device's come back.
     func letGoOfUnreadableFolders(after saved: DeviceSyncState) async {
         var letGo = false
         let mayLetGo = { (folder: String) in SyncExtras.mayLetGo(folder, after: saved) }
@@ -160,6 +163,11 @@ extension DeviceSyncController {
         if unreadableFolders.contains(DeviceSyncExtras.placeLists), mayLetGo(DeviceSyncExtras.placeLists), let app,
            await app.syncedMerchantMatcher.endDamage() {
             log.notice("place lists damaged: sync let go of them")
+            letGo = true
+        }
+        if unreadableFolders.contains(DeviceSyncExtras.ask), mayLetGo(DeviceSyncExtras.ask), let app,
+           app.askChats.letSyncGoOfAside() {
+            log.notice("Ask conversations set aside: sync let go of them")
             letGo = true
         }
         if letGo { cycles.request { $0.send = true } }

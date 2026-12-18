@@ -17,7 +17,12 @@ struct SettingsView: View {
     @State private var confirmDeleteOldChats = false
     @State private var confirmDeleteConversations = false
     @State private var confirmForgetWordings = false
+    /// This device's "Sync Ask conversations" (Settings › Sync with Mac): what deleting and forgetting reach.
+    @AppStorage(AskChatStore.syncKey) private var syncAsk = true
     @AppStorage(SyncedSetting.backfillPrices.rawValue) private var backfillPrices = false
+
+    /// Device sync is on, and so is Ask's switch here.
+    private var askSyncing: Bool { app.deviceSync.isOn && syncAsk }
 
     var body: some View {
         @Bindable var lock = lock
@@ -97,7 +102,7 @@ struct SettingsView: View {
                 EmptyView()
             } content: {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(AskConversationsNote.text)
+                    Text(AskConversationsNote.text(syncing: askSyncing, other: app.deviceSync.otherDevice))
                         .font(Typography.sub).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     if app.typingAvailable { LanguageAssetSettingsRow() }
@@ -118,12 +123,12 @@ struct SettingsView: View {
             .confirmationDialog("Delete all conversations?", isPresented: $confirmDeleteConversations, titleVisibility: .visible) {
                 Button("Delete All Conversations", role: .destructive) { app.askChats.deleteAll() }
             } message: {
-                Text("Every Ask conversation on this phone is deleted. This can't be undone. The wordings Ask learned stay until you forget them.")
+                Text(AskConversationsNote.deleteAllMessage(syncing: askSyncing, other: app.deviceSync.otherDevice))
             }
             .confirmationDialog("Forget learned wordings?", isPresented: $confirmForgetWordings, titleVisibility: .visible) {
                 Button("Forget Wordings", role: .destructive) { app.askChats.forgetWordings() }
             } message: {
-                Text("Ask forgets the wordings it learned from the guesses you picked. Your conversations stay.")
+                Text(AskConversationsNote.forgetMessage(syncing: askSyncing, other: app.deviceSync.otherDevice))
             }
             .confirmationDialog("Delete old chats?", isPresented: $confirmDeleteOldChats, titleVisibility: .visible) {
                 Button("Delete Old Chats", role: .destructive) { app.oldChats.delete() }

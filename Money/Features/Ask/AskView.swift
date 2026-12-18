@@ -116,6 +116,9 @@ struct AskView: View {
         }
         // Every conversation went at once (Settings): nothing on screen builds on one of them.
         .onChange(of: store.generation) { open(UUID()) }
+        // The open one was deleted on the other device (sync): anything said next starts a new one, never into a
+        // conversation that's gone.
+        .onChange(of: store.isDeleted(conversationID)) { _, gone in if gone { open(UUID()) } }
     }
 
     /// A message the topics show under: one that matched nothing, or a reply that offers them ("What can you do?").
