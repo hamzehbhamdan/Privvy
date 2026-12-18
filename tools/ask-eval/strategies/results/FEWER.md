@@ -63,6 +63,8 @@ answer check) from 0.7 up; from 0.6 to 0.7 the restatement check, and the answer
 
 ### Typed seconds (typed Ask alone, Apple live, this Mac)
 
+Provisional: these were timed while other heavy runs shared this Mac, so they are likely slower than a quiet machine gives.
+
 | set | median | 90th percentile | slowest |
 |---|---|---|---|
 | dev6 | 1.00 s | 1.71 s | 15.2 s |
@@ -169,16 +171,28 @@ wording; for these four questions the words are identical, so the sets were not 
 An answer shown while the reader was unsure gets a small Yes/No row: an answer from the unsure band (0.6 to under 0.7,
 passed by both of Apple's checks) or a Guard B stand-in. `TypedOutcome.answered` carries `unsure`; the chat turn
 carries `asksHowDidIDo`. Sure answers, classifier-mode answers, follow-ups, learned wordings, picked guesses and fixed
-replies never ask. Run through the app's code path (`ask-eval chat`, which now writes `asksHowDidIDo` per line), dev6
-and dev5 each once, against the Task 7 final runs.
+replies never ask. Run through the app's code path (`ask-eval chat`, which writes `asksHowDidIDo` per line).
 
-| set | questions | row would show | of those right | shown / right / wrong |
+The first count here (0 of 480 and 0 of 416) was taken with a broken instrument: `ChatEval` declared the flag false and
+dropped the engine's value, so every row read false. Bound now (final review fix wave), and measured again on every
+set the app runs, with Task 8's two custom files:
+
+| set | questions | row shows | of those right | ids that ask |
 |---|---|---|---|---|
-| dev6 | 480 (461 settled) | 0 of 480, 0.0% | n/a | identical to Task 7 on every line |
-| dev5 | 416 (353 settled) | 0 of 416, 0.0% | n/a | identical to Task 7 on every line |
+| dev6 | 480 | 2 (0.4%) | 2 of 2 | d6h4-063, d6h5-078 |
+| dev5 | 416 | 2 (0.5%) | 2 of 2 | d5g1-afford-01, d5g2-cardDebt-03 |
+| blind7 | 320 | 0 (0.0%) | n/a | none |
+| t8 mine (custom) | 30 | 0 | n/a | none |
+| t8 mine2 (custom) | 30 | 0 | n/a | none |
+| all | 1,276 | 4 (0.3%) | 4 of 4 | |
 
-Far under the 10% line. It is 0 because the unsure band is almost empty with the pick (section 1: two questions per
-set make two Apple calls, and both were hidden) and no stand-in is shown on either set (section 3). So the row is
-measured at 0 and its behaviour rests on the unit tests, not on a dev-set case. Every field of the chat run (turn,
-shown, right, kinds, typed outcome, guesses) matches Task 7's dev6 and dev5 files line for line, so adding the flag
-moved no eval number.
+Far under the 10% line. So few answers fall in the unsure band (section 1) or take a Guard B stand-in (section 3). All four askers were answered right, so the row costs the reader a glance on answers
+that were fine; it earns its keep only on the rare unsure answer that is wrong. Its behaviour for the wrong ones rests
+on the unit tests, not on a measured case.
+
+Final review fix wave: the chat run on dev6, dev5 and the two custom files matches Task 8's, line for line (turn, shown,
+right, kinds, typed outcome). On blind7 one line differs against Task 7's run: b7h2-019 ("am i eating out more than i was
+last yr", labelled none, guesses either way, not shown either way): its did-you-mean offer is now the top type
+(cashFlow) with no Apple call, where a neighbour (monthCompare) was tried after one. That is the below-the-band rule
+(the pick shows nothing under 0.6, so no stand-in is tried there). Shown, right and wrong are unchanged on all three sets
+(dev6 269/262/7, dev5 296/268/28, blind7 167/153/14, chat shown/right/wrong).
