@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The finances command: Finances for developers</title>
+<meta name="description" content="finances is a read-only command-line tool inside Finances for Mac. It asks the running app over a local socket, so terminals, scripts and AI agents see the same numbers as the screens.">
+<link rel="icon" href="images/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div id="top" class="page lt">
+
+<section class="dhero">
+<header class="wrap nav">
+<a href="index.html" aria-label="Finances home" style="display:flex;align-items:center;gap:10px;color:#ECEFEA;text-decoration:none;margin-right:auto;min-height:44px">
+<img src="images/icon.png" alt="" style="width:34px;height:34px;border-radius:8px;display:block">
+<span class="serif" style="font-size:25px;letter-spacing:-.01em">Finances</span>
+</a>
+<nav class="links" aria-label="Pages">
+<a href="index.html">Overview</a>
+<a href="developers.html" aria-current="page">Developer Tools</a>
+<a href="encryption.html">Security</a>
+</nav>
+</header>
+<div class="wrap">
+<span class="eyebrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-5-6-5M12 19h8"></path></svg>For developers · Finances for Mac</span>
+<h1 class="serif">Your money, one command away.</h1>
+<p class="lead"><code>finances</code> is a small command-line tool that lives inside Finances for Mac. It asks the running app, so your terminal, your scripts and your AI agents get the same numbers as the screens. It only reads, holds no keys and never touches the network.</p>
+<div class="cta"><a class="btn" href="#try">Try the commands</a><a class="btn ghost" href="docs.html">Read the docs</a></div>
+<div class="facts">
+<div class="fact"><b>Read-only</b><span>It can look at your finances, never change them.</span></div>
+<div class="fact"><b>No network</b><span>One local socket to the app on your Mac, and nothing else.</span></div>
+<div class="fact"><b>Touch ID</b><span>One touch unlocks it for as long as you choose.</span></div>
+<div class="fact"><b><code>--json</code> on every command</b><span>Stable, typed output for programs.</span></div>
+</div>
+</div>
+</section>
+
+<section id="try" class="band tight">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">Try the commands.</h2>
+<p>Pick one. This is real output from the app's demo data.</p>
+</div>
+<div class="trybar">
+<div class="chips" id="cmdlist" role="group" aria-label="Commands"></div>
+<div class="seg" role="group" aria-label="Output format"><button type="button" data-fmt="table" aria-pressed="true">Table</button><button type="button" data-fmt="json" aria-pressed="false"><code style="all:unset">--json</code></button></div>
+</div>
+<div class="tw"><div class="bar"><i></i><i></i><i></i><span>Terminal · demo data</span></div><pre id="term" aria-live="polite"></pre></div>
+<p class="note" id="cmdnote"></p>
+</div>
+</section>
+
+<section id="session" class="band tight alt">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">On its own, it opens a session.</h2>
+<p>Ask questions in plain words, open any table with <code>/</code>, and change settings, in the look you prefer.</p>
+</div>
+<div class="sess">
+<div class="looks">
+<span class="lbl" id="looklbl">Pick a look</span>
+<div class="looktabs" role="tablist" aria-labelledby="looklbl">
+<button type="button" role="tab" class="look" data-look="inline" aria-selected="true"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="1" y="1" width="62" height="42" rx="5"></rect><path d="M8 9h22M8 14h36M8 19h28"></path><rect x="7" y="25" width="50" height="7" rx="1.5"></rect><path d="M9 37.5h22" opacity=".5"></path></svg><b>Inline</b><span>Prints into your scrollback.</span></button>
+<button type="button" role="tab" class="look" data-look="full" aria-selected="false"><svg viewBox="0 0 64 44" aria-hidden="true"><rect x="1" y="1" width="62" height="42" rx="5"></rect><path d="M17 1v31M1 32h62"></path><path d="M6 8h6M6 13h6M6 18h6M23 8h33M23 13h33M23 18h25M23 23h29"></path><path d="M7 37.5h16" opacity=".5"></path></svg><b>Full screen</b><span>Views down the side, Ask at the bottom.</span></button>
+</div>
+</div>
+<div class="sessmain">
+<div class="screenbox"><pre id="screen" role="img" aria-label="The finances session, playing its welcome demo"></pre></div>
+<div class="playerbar">
+<button type="button" class="btnx" id="playbtn" aria-label="Pause the demo"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"></path></svg><span>Pause</span></button>
+<button type="button" class="btnx" id="restartbtn">Start over</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="scripts" class="band tight">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">Made for scripts and agents.</h2>
+<p>Every command takes <code>--json</code>. Here's what else makes it safe to automate.</p>
+</div>
+<div class="why">
+<div class="whycol">
+<h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M7 9l3 3-3 3M12.5 15H17"></path></svg>For scripts</h3>
+<ul>
+<li><span class="tok">exit 3</span><div><b>Never hangs on a lock</b><span class="t">Locked with no one at the keyboard, it exits instead of waiting.</span></div></li>
+<li><span class="tok">exit 0–7</span><div><b>Exit codes to branch on</b><div class="xcodes"><i><em>0</em>OK</i><i><em>1</em>error</i><i><em>2</em>usage</i><i><em>3</em>locked</i><i><em>4</em>not allowed</i><i><em>5</em>unavailable</i><i><em>6</em>app updated</i><i><em>7</em>busy</i></div></div></li>
+<li><span class="tok">"schema": 1</span><div><b>Typed JSON</b><span class="t">Every answer names its schema and type. With <code>--json</code>, errors are JSON too.</span></div></li>
+</ul>
+</div>
+<div class="whycol">
+<h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"></rect><path d="M12 4v4M9 13h.01M15 13h.01M9.5 17h5"></path></svg>For agents</h3>
+<ul>
+<li><span class="tok">read only</span><div><b>Look, don't touch</b><span class="t">No command can change an account, a transaction or a budget.</span></div></li>
+<li><span class="tok">Touch ID</span><div><b>You hold the key</b><span class="t">An unlock lasts as long as you choose, and every settings change asks for your touch.</span></div></li>
+<li><span class="tok">•••• 1177</span><div><b>Less to leak</b><span class="t">Account numbers show only their last 4 digits.</span></div></li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section id="protocol" class="band tight alt">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">How it reaches the app.</h2>
+<p>No web API and no port. The tool holds no data and no keys: it asks the running app over one local socket, and the app checks who's asking before it answers.</p>
+</div>
+<div class="conn" id="conn" aria-label="How a command travels">
+<div class="cnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M7 9l3 3-3 3M12.5 15H17"></path></svg></span><b>Your terminal or script</b><span>Runs <code>finances</code>.</span></div>
+<div class="cline one" aria-hidden="true"><i class="q"></i><i class="a"></i></div>
+<div class="cnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l-5 8 5 8M16 4l5 8-5 8"></path></svg></span><b>The <code>finances</code> tool</b><span>Inside Finances.app. Starts the app if it isn't open.</span></div>
+<div class="cline two" aria-hidden="true"><em>local socket</em><i class="q"></i><i class="a"></i></div>
+<div class="cpanel">
+<div class="pt"><b>Finances for Mac</b></div>
+<div class="sub"><span class="lbl">First, three checks</span><em>Tap one to see it fail.</em></div>
+<div class="chks" id="chks">
+<button type="button" class="ck" data-c="0" aria-pressed="false"><span class="top"><span class="st"></span><b>Real tool?</b></span><span class="t">Its code signature: the genuine <code>finances</code>, same developer.</span></button>
+<span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+<button type="button" class="ck" data-c="1" aria-pressed="false"><span class="top"><span class="st"></span><b>Access on?</b></span><span class="t">Off until you turn it on in Settings.</span></button>
+<span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+<button type="button" class="ck" data-c="2" aria-pressed="false"><span class="top"><span class="st"></span><b>Unlocked?</b></span><span class="t">One Touch ID, for as long as you pick.</span></button>
+</div>
+<div class="answers">
+<div class="sub"><span class="lbl">Then it answers</span><em>16 operations. Your money stays read-only; only lock settings can change.</em></div>
+<div class="opgroups">
+<div><span class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg> Your data</span><div class="ops"><span>summary</span><span>accounts</span><span>transactions</span><span>spending</span><span>budget</span><span>bills</span><span>networth</span><span>cashflow</span><span>investments</span><span>ask</span></div></div>
+<div class="og2">
+<div><span class="lbl"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M4.2 7l2.6 1.5M17.2 15.5l2.6 1.5M4.2 17l2.6-1.5M17.2 8.5l2.6-1.5"></path><circle cx="12" cy="12" r="3.5"></circle></svg> Settings</span><div class="ops"><span>settingsGet</span><span class="strong">settingsSet<small>Touch ID every time</small></span></div></div>
+<div><span class="lbl">The connection itself</span><div class="ops dim"><span>status</span><span>unlock</span><span>lock</span><span>cancel</span></div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="rwrap"><div class="tw result" id="result"><div class="bar"><i></i><i></i><i></i><span id="rbar">A script</span><span class="xb" id="rexit">exit 0</span></div><pre class="wrap" id="rterm" aria-live="polite"></pre></div>
+<p class="note" id="rnote"></p></div>
+</div>
+</div>
+</section>
+
+<section id="install" class="band tight">
+<div class="wrap">
+<div class="head"><h2 class="serif">Set it up in three steps.</h2></div>
+<ol class="track">
+<li><span class="n">1</span><h3>Turn it on</h3><p>In Finances, Settings › General.</p>
+<div class="stepvis macset"><div class="hd">Command-Line Tool</div><div class="row"><div><b>Command-line access</b><small>Lets finances in Terminal read your finances after Touch ID. It can't change them.</small></div><span class="pop">Read only<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"></path></svg></span></div></div></li>
+<li><span class="n">2</span><h3>Add it to your PATH</h3><p>Settings shows this command. Run it once.</p>
+<div class="stepvis"><small class="f">To use finances in Terminal, run this once:</small><div class="copyrow"><code id="inst">"/Applications/Finances.app/Contents/Helpers/finances" install</code><button type="button" id="copybtn">Copy</button></div></div></li>
+<li><span class="n">3</span><h3>Unlock it</h3><p>Touch the sensor, then try <code>finances</code>.</p>
+<div class="stepvis tid"><span class="fp"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 25v-5a14 14 0 0 1 24.5-9.3"></path><path d="M33.2 15.5c.5 1.4.8 2.9.8 4.5v3"></path><path d="M10.5 31v-11a9.5 9.5 0 0 1 19 0v8"></path><path d="M15 35V20a5 5 0 0 1 10 0v13"></path><path d="M20 20v16"></path></svg></span><pre><span class="p">$</span> finances unlock
+<span class="d">Waiting for Touch ID on your Mac…</span>
+Unlocked until 3:14 AM.</pre></div></li>
+</ol>
+<p class="docsnext">Every command, option, JSON field and exit code is in the <a href="docs.html">command-line reference</a>, also as <a href="docs.md">Markdown</a> and <a href="llms.txt">llms.txt</a> for AI tools.</p>
+</div>
+</section>
+
+<footer class="wrap" style="display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center;padding-block:28px 40px;border-top:1px solid rgba(236,239,234,.08);font-size:14px;color:#8D9893">
+<span style="display:flex;align-items:center;gap:10px"><img src="images/icon.png" alt="" style="width:22px;height:22px;border-radius:5px"><span class="serif" style="font-size:18px;color:#ECEFEA">Finances</span><span>for iPhone and Mac</span></span>
+<span style="display:flex;flex-wrap:wrap;gap:6px 20px"><a href="index.html">Overview</a><a href="docs.html">Docs</a><a href="encryption.html">Security</a><a href="ask.html">How Ask works</a></span>
+<span>Every number on this page comes from the app's demo mode: made-up banks, made-up money.</span>
+</footer>
+
+</div>
+<script src="dev-data.js"></script>
+<script src="dev.js"></script>
+</body>
+</html>

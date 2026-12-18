@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How encryption works in Finances</title>
+<meta name="description" content="How Finances keeps your iPhone and Mac in sync without anyone else being able to read your data: keys that never leave your devices, a one-time pairing code, sealed iCloud bundles and a post-quantum key exchange.">
+<link rel="icon" href="images/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<div id="top" class="page lt">
+
+<section class="dhero">
+<header class="wrap nav">
+<a href="index.html" aria-label="Finances home" style="display:flex;align-items:center;gap:10px;color:#ECEFEA;text-decoration:none;margin-right:auto;min-height:44px">
+<img src="images/icon.png" alt="" style="width:34px;height:34px;border-radius:8px;display:block">
+<span class="serif" style="font-size:25px;letter-spacing:-.01em">Finances</span>
+</a>
+<nav class="links" aria-label="Pages">
+<a href="index.html">Overview</a>
+<a href="developers.html">Developer Tools</a>
+<a href="encryption.html" aria-current="page">Security</a>
+</nav>
+</header>
+<div class="wrap">
+<span class="eyebrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>How encryption works</span>
+<h1 class="serif">Sealed on your devices. Opened only by them.</h1>
+<p class="lead">Your bank links and your numbers live on your iPhone. If you sync a Mac, everything is encrypted before it leaves either device, with a key only your devices have. Apple can't read it, and there's no server of ours to read it either.</p>
+<div class="cta"><a class="btn" href="#join">Follow a pairing</a><a class="btn ghost" href="#parts">The building blocks</a></div>
+<div class="facts">
+<div class="fact"><b>Encrypted before it leaves</b><span>Each copy is sealed on the device that sends it.</span></div>
+<div class="fact"><b>Post-quantum key exchange</b><span>X-Wing: ML-KEM-768 together with X25519.</span></div>
+<div class="fact"><b>Apple can't read it</b><span>With or without Advanced Data Protection.</span></div>
+</div>
+</div>
+</section>
+
+<section id="trip" class="band tight alt trl">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">From your bank to your Mac, and back.</h2>
+<p>Looking for specific protocols? <a href="#parts">See the building blocks&nbsp;↓</a></p>
+</div>
+<div class="trip" id="tripmap" role="group" aria-label="How your data moves between Plaid, your iPhone and your Mac">
+<div class="tcol"><div class="tnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5H3z"></path><path d="M3 20h18M5 10v7M9.7 10v7M14.3 10v7M19 10v7"></path></svg></span><b>Plaid</b><span>Reads your banks.</span></div></div>
+<div class="tlink">
+<div class="thead"><span class="tbadge std">HTTPS</span><em class="dir l">Plaid keys and a bank token</em></div>
+<div class="pipe" aria-hidden="true"><span class="ln l"><i></i></span><span class="ln r"><i></i></span></div>
+<div class="tfoot"><em class="dir r">Accounts, balances, transactions</em></div>
+</div>
+<div class="tcol tmid">
+<div class="tphone">
+<div class="tscreen">
+<img class="hm-sb" src="images/s-statusbar.webp" alt="">
+<span class="hm-island" aria-hidden="true"></span>
+<b>Your iPhone</b>
+<span class="tsub">The main device</span>
+<ul class="tjobs">
+<li><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></i><span>Holds your bank links<small>Never synced</small></span></li>
+<li><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8.5 7.5h7M8.5 12h1M14.5 12h1M8.5 16h1M14.5 16h1"></path></svg></i><span>Works out every number</span></li>
+<li><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="13" height="9" rx="1.5"></rect><rect x="17" y="8" width="5" height="10" rx="1.2"></rect><path d="M6 18h6"></path></svg></i><span>Adds or removes devices</span></li><li><i><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5V13h-1M9.5 15.5a3.5 3.5 0 0 0 5 0"></path></svg></i><span>Opens with Face ID</span></li>
+</ul>
+<span class="home" aria-hidden="true"></span>
+</div>
+</div>
+</div>
+<div class="tlink pqlink">
+<div class="thead"><span class="tbadge pq">Post-quantum</span><em class="dir r">Everything else, sealed</em></div>
+<div class="pipe" aria-hidden="true"><span class="ln r"><i></i></span><span class="ln l"><i></i></span></div>
+<div class="tfoot"><em class="dir l">Your edits, sealed</em>
+<div class="tcloud"><b>iCloud or Wi-Fi</b>
+<ul class="seen">
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><span><b>Apple sees</b> sizes and times</span></li>
+<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"></path><path d="M3 3l18 18"></path></svg><span><b>Apple can't see</b> your bank information</span></li>
+</ul></div>
+</div>
+</div>
+<div class="tcol"><div class="tnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"></rect><path d="M2 20h20"></path></svg></span><b>Your Mac</b><span>Never talks to Plaid.</span></div></div>
+</div>
+</div>
+</section>
+
+<section id="join" class="band tight">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">Adding your Mac takes one scan.</h2>
+<p>The two devices sit side by side once. After that they share a key that was never shown and never leaves them unsealed. Step through it:</p>
+</div>
+<div class="join">
+<ol class="jsteps" id="jsteps" aria-label="Steps"></ol>
+<div class="jstage">
+<div class="jdevs" aria-hidden="true">
+<div class="jdev jph"><span class="jname">iPhone</span><div class="jscr" id="jphone"></div></div>
+<div class="jwire"><div class="jpay" id="jpay"></div><div class="jline" id="jline"><i></i></div></div>
+<div class="jdev jmc"><span class="jname">Mac</span><div class="jscr" id="jmac"></div></div>
+</div>
+<h3 id="jtitle"></h3>
+<p id="jtext" aria-live="polite"></p>
+<div class="playerbar"><button type="button" class="btnx" id="jprev">Back</button><button type="button" class="btnx" id="jnext">Next</button><span class="pos" id="jpos"></span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="keys" class="band tight alt">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">The keys, and where they live.</h2>
+<p>Each device keeps its keys in its own Keychain, on that device only. None is ever synced through iCloud Keychain, written to a file or logged.</p>
+</div>
+<div class="keymap" role="group" aria-label="The keys each device holds">
+<div class="kdev">
+<div class="kname"><b>Your iPhone</b><span>The main device</span></div>
+<div class="key"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.9 12.1L20 3M16 7l3 3M14 9l2 2"></path></svg><div><b>Device key</b><span>Its own. What's sealed to the iPhone opens only there.</span></div></div>
+<div class="key"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg><div><b>Signing key</b><span>Signs every change to who's in the group.</span></div></div>
+</div>
+<div class="kdev">
+<div class="kname"><b>Your Mac</b><span>Joined with one scan</span></div>
+<div class="key"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.9 12.1L20 3M16 7l3 3M14 9l2 2"></path></svg><div><b>Device key</b><span>Its own. What's sealed to the Mac opens only there.</span></div></div>
+<div class="key off"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.7 2.7L16 10"></path></svg><div><b>No signing key</b><span>It checks the iPhone's signatures instead.</span></div></div>
+</div>
+<div class="kshared"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M10.9 12.1L20 3M16 7l3 3M14 9l2 2"></path></svg><div><b>Sync key, shared by both</b><span>Never shown. Every key for iCloud and for Wi-Fi comes from it.</span></div></div>
+</div>
+<div class="rekey">
+<div>
+<h3>Removing a device replaces the key.</h3>
+<p>Only the iPhone can remove one, and it asks first. It makes a new sync key at the next <b>epoch</b>, the number that says which key sealed what, and seals it to any device that stays. The removed one keeps what it already has and can't open anything new.</p>
+</div>
+<div class="epochs">
+<div class="ep"><span class="tag">Epoch 3</span><b>Sync key A</b><p>iPhone and Mac</p></div>
+<div class="arr"><span>remove the Mac</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"></path></svg></div>
+<div class="ep on"><span class="tag">Epoch 4</span><b>Sync key B</b><p>iPhone alone</p></div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="sync" class="band tight">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">Two ways across.</h2>
+<p>You pick one in Settings › Sync. Either way, everything is sealed before it leaves the device.</p>
+</div>
+<div class="seg ways" role="tablist" aria-label="How your devices sync">
+<button type="button" role="tab" id="tab-icloud" aria-controls="icloud" aria-selected="true">iCloud</button>
+<button type="button" role="tab" id="tab-nearby" aria-controls="nearby" aria-selected="false" tabindex="-1">Wi-Fi</button>
+</div>
+<div class="way" id="icloud" role="tabpanel" aria-labelledby="tab-icloud">
+<p class="waylead">Each device uploads its data as one bundle, sealed under a key made for that bundle alone, into encrypted fields of your private iCloud database. Every piece is bound to this 86-byte header, so changing any byte of it means nothing opens. Tap a field:</p>
+<div class="grid2" style="align-items:start">
+<div>
+<div class="hdr" id="hdr" role="group" aria-label="The 86-byte bundle header"></div>
+<p class="note">An example header. The IDs and the salt are made up.</p>
+</div>
+<div class="card hdrinfo"><span class="tag" id="hdrsize"></span><h3 id="hdrname"></h3><p id="hdrtext" aria-live="polite"></p></div>
+</div>
+</div>
+<div class="way" id="nearby" role="tabpanel" aria-labelledby="tab-nearby" hidden>
+<p class="waylead">Your iPhone finds your Mac on the local network and sends to it directly, inside two layers. Nothing goes through iCloud.</p>
+<div class="layers">
+<div class="lyr outer">
+<span class="tag">Outer layer</span>
+<h3>TLS keyed by the group</h3>
+<p>Its key comes from the sync key, so only devices in the group can connect, and a removed device can't after the next rekey.</p>
+<div class="lyr inner">
+<span class="tag">Inner layer, post-quantum</span>
+<h3>A fresh X-Wing key for every connection</h3>
+<p>Made for this connection alone and never stored. It adds the post-quantum key exchange that TLS 1.2 lacks, so a recording of the traffic stays unreadable even if a key leaks later.</p>
+<div class="lyr core"><b>Your data</b></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="recovery" class="band tight alt">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">If you lose your iPhone.</h2>
+<p>Without the iPhone, nothing can open the copy in iCloud. That's the point, and it's also a risk, so there's an optional recovery key.</p>
+</div>
+<div class="grid2">
+<ul class="list">
+<li><b>Shown once.</b> Turn it on for iCloud sync and the iPhone shows the key for you to write down. Your devices keep only its public half.</li>
+<li><b>A new iPhone picks up where you were.</b> The key opens the iCloud copy and your banks, without linking them again. You type your Plaid client ID and secret on the new phone, since those never leave the old one.</li>
+<li><b>The trade.</b> Anyone with the key can read the iCloud copy, so keep it somewhere safe and offline. Turning it off or making a new one stops an old key working at once.</li>
+</ul>
+<div class="lcard rkey">
+<h3>What one looks like</h3>
+<p>A made-up key in the same format, worked out in your browser. It opens nothing and goes nowhere.</p>
+<div class="rk mono" id="rk" aria-live="polite">····-····-····-····-····-····-····-····-····-····-····-····-····-··</div>
+<button type="button" class="btnx" id="rkbtn">Make another</button>
+<p class="note" id="rknote">The last group is the one you'd type back.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section id="more" class="band tight">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">The other locks.</h2>
+<p>Sync is only one way data could leave. These cover the rest.</p>
+</div>
+<ul class="locks">
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 15.5a3.5 3.5 0 0 0 5 0"></path></svg></span><b>Face ID to open</b><span>Asked for when Finances opens and after time away. The app switcher shows a blur, not your numbers.</span></li>
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"></path></svg></span><b>Backups under your password</b><span>Encrypted with a key made from your password. The file never keeps the password.</span></li>
+<li><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"></path><path d="M3 3l18 18"></path></svg></span><b>No analytics</b><span>The app talks only to Plaid, a public price source for your funds if you turn it on, and an Ollama model on your own Mac if you choose one.</span></li>
+</ul>
+</div>
+</section>
+
+<section id="parts" class="band tight alt">
+<div class="wrap">
+<div class="head">
+<h2 class="serif">The building blocks.</h2>
+<p>The cryptography is Apple's: CryptoKit, and CommonCrypto for the backup password. Each format has one version, now 2, with nothing older to fall back to.</p>
+</div>
+<div class="grid2">
+<table class="ref">
+<thead><tr><th>Job</th><th>What's used</th></tr></thead>
+<tbody>
+<tr><td>Sealing to a device</td><td>HPKE with X-Wing (ML-KEM-768 + X25519), SHA-256 and AES-256-GCM<span class="pqtag">Post-quantum</span></td></tr>
+<tr><td>Signing the member list</td><td>ML-DSA-65 and Ed25519; both must verify<span class="pqtag">Post-quantum</span></td></tr>
+<tr><td>Deriving keys</td><td>HKDF-SHA256, with its own label for each use, such as <code>finsync/v2/bundle</code></td></tr>
+<tr><td>iCloud bundles</td><td>AES-256-GCM, a key per bundle, a key commitment</td></tr>
+<tr><td>Wi-Fi</td><td>TLS 1.2 ECDHE-PSK with ChaCha20-Poly1305; inside it, <span class="nb">X-Wing HPKE</span> and AES-256-GCM frames<span class="pqtag">Post-quantum inner layer</span></td></tr>
+<tr><td>Checking a seal before it's opened</td><td>HMAC-SHA256, when joining and on every Wi-Fi connection</td></tr>
+<tr><td>Random bytes</td><td>The system's secure random generator</td></tr>
+<tr><td>Backups</td><td>PBKDF2-HMAC-SHA256 (600,000+ rounds), AES-GCM</td></tr>
+</tbody>
+</table>
+<div>
+<h3 style="margin:0;font-size:21px;font-weight:600">How it's checked</h3>
+<ul class="list" style="margin-top:16px">
+<li><b>Tampering.</b> Swapped, reordered, cut or repeated pieces, an older bundle replayed, the wrong epoch, one flipped header byte, a member list signed by the wrong device, a spent or expired code. Each one must fail.</li>
+<li><b>Fuzzing.</b> Every parser, from pairing codes to frames, gets random and broken input, with its size limits checked.</li>
+<li><b>A privacy sweep.</b> Fake tokens, keys and account numbers are planted on a simulated iPhone, and every byte that leaves it is searched for them.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<footer class="wrap" style="display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center;padding-block:28px 40px;border-top:1px solid rgba(236,239,234,.08);font-size:14px;color:#8D9893">
+<span style="display:flex;align-items:center;gap:10px"><img src="images/icon.png" alt="" style="width:22px;height:22px;border-radius:5px"><span class="serif" style="font-size:18px;color:#ECEFEA">Finances</span><span>for iPhone and Mac</span></span>
+<span style="display:flex;flex-wrap:wrap;gap:6px 20px"><a href="index.html">Overview</a><a href="developers.html">Developer Tools</a><a href="docs.html">Docs</a><a href="ask.html">How Ask works</a></span>
+<span>Everything here describes how the app works today.</span>
+</footer>
+
+</div>
+<script src="enc.js"></script>
+</body>
+</html>
