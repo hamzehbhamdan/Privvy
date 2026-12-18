@@ -293,9 +293,9 @@ import Foundation
 
     // MARK: Final review
 
-    /// Words typed while an answer was above are a change to it or a question of their own, never a wording to learn:
-    /// the same words after another answer would go straight to the first one's question.
-    @Test func guessPickedAfterAnAnswerLearnsNothing() async throws {
+    /// Words picked from guesses are learned whether or not an answer was above: the follow-up check runs before a
+    /// learned wording, so a learned wording can't beat a change to the answer above.
+    @Test func guessPickedAfterAnAnswerIsLearned() async throws {
         let chat = try await Self.chat([KindGuess(id: "spendOn", confidence: 0.4), KindGuess(id: "spendTotal", confidence: 0.3)])
         let q = try await QuestionReadingTests.questions()
         let kind = try Self.kind("spendOn")
@@ -304,7 +304,53 @@ import Foundation
         #expect(Self.guessKinds(first) != nil)
         let (turn, _, learned) = await chat.reply(to: .pick(0), state: open)
         #expect(Self.answerKind(turn) == "spendOn")
-        #expect(learned == nil)
+        #expect(learned?.normalized == "greenleaf lately")
+        #expect(learned?.kind.id == "spendOn")
+    }
+
+    /// A state with `spend` (spendOn) answered above, built without asking.
+    static func spendOnAbove() async throws -> ChatState {
+        let q = try await QuestionReadingTests.questions()
+        let kind = try kind("spendOn")
+        return ChatState(above: ChatAbove(kind: kind, reading: await q.read(spend, for: kind, fill: nil)))
+    }
+
+    /// A bare detail learned (as another kind) with no answer above must not beat the follow-up check once an answer
+    /// is above: the check asks "Same question for last month?", it doesn't answer the learned kind at once.
+    @Test func learnedBareDetailDoesNotBeatAFollowUp() async throws {
+        var learned = LearnedWordings()
+        learned.learn("last month", kind: try Self.kind("topStores"), at: Date())
+        let chat = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.45), KindGuess(id: "spendOn", confidence: 0.3)], learned: learned)
+        let (turn, state, _) = await chat.reply(to: Self.words("last month"), state: try await Self.spendOnAbove())
+        guard case .confirmFollowUp(let k, _, _, _) = turn else { Issue.record("no check: \(turn)"); return }
+        #expect(k.id == "spendOn")
+        #expect(state.above?.kind.id == "spendOn")
+    }
+
+    /// With an answer above, words the follow-up rules call a new question still use a learned wording at once.
+    @Test func learnedWordingAnswersAfterAnAnswerWhenItIsANewQuestion() async throws {
+        var learned = LearnedWordings()
+        let said = "how much did i spend last month"
+        learned.learn(said, kind: try Self.kind("topStores"), at: Date())
+        // The classifier is sure these words are a question of their own (spendTotal), so the follow-up rules call them
+        // a new question; the learned wording then answers, not typed Ask.
+        let chat = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.9)], learned: learned)
+        let (turn, state, _) = await chat.reply(to: Self.words(said), state: try await Self.spendOnAbove())
+        #expect(Self.answerKind(turn) == "topStores", "\(turn)")
+        #expect(state.above?.kind.id == "topStores")
+    }
+
+    /// "No, a new question" skips the follow-up check, so a learned wording is used for the words.
+    @Test func learnedWordingIsUsedAfterNoANewQuestion() async throws {
+        var learned = LearnedWordings()
+        learned.learn("last month", kind: try Self.kind("topStores"), at: Date())
+        // First the check is asked (nothing learned yet in this chat), then the person says it's a new question.
+        let asking = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.45), KindGuess(id: "spendOn", confidence: 0.3)])
+        let (turn, open, _) = await asking.reply(to: Self.words("last month"), state: try await Self.spendOnAbove())
+        guard case .confirmFollowUp = turn else { Issue.record("no check: \(turn)"); return }
+        let chat = try await Self.chat([KindGuess(id: "spendTotal", confidence: 0.05)], learned: learned)
+        let (next, _, _) = await chat.reply(to: .no, state: open)
+        #expect(Self.answerKind(next) == "topStores", "\(next)")
     }
 
     /// An opener-led fragment is a follow-up's words, even with no answer above to change.

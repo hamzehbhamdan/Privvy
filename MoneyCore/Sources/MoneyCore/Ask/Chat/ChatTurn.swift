@@ -54,12 +54,9 @@ public struct ChatAbove: Sendable, Equatable {
 public struct ChatWords: Sendable, Equatable {
     public var text: String
     public var normalized: String
-    /// Typed while an answer was above: a change to it or a question of its own, never a wording to learn.
-    public var afterAnswer: Bool
-    public init(text: String, normalized: String, afterAnswer: Bool = false) {
+    public init(text: String, normalized: String) {
         self.text = text
         self.normalized = normalized
-        self.afterAnswer = afterAnswer
     }
 }
 
