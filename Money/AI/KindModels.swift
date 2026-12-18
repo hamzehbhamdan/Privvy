@@ -103,9 +103,11 @@ actor KindModels {
         }
     }
 
-    /// Typed Ask over `qs` with this setup: the classifier picks the type and the manifest's cutoff decides when to
-    /// show (its higher one for a question a part gave no guess for; Apple, `model`, rescues only below it, when the
-    /// manifest says so and `apple` allows). Without a setup it's today's Apple typed Ask.
+    /// Typed Ask over `qs` with this setup: the classifier picks the type, and the manifest's mode decides when to
+    /// show: Apple (`model`) checks in the manifest's layered bands, or rescues below the cutoff, when the manifest
+    /// says so and `apple` allows; otherwise the cutoff alone decides (the higher one, scaled in, for a question a
+    /// part gave no guess for). The manifest's gate, when on, hides an answer that ignores a named store or category
+    /// before Apple is asked. Without a setup it's today's Apple typed Ask.
     static func typedAsk(_ setup: Setup?, _ qs: Questions, model: any QuestionModel, apple: Bool = true) -> TypedAsk {
         guard let setup, let classifier = setup.classifier(qs.data.insights) else { return TypedAsk(questions: qs, model: model) }
         return TypedAsk(questions: qs, model: model, classifier: classifier, mode: setup.manifest.mode(apple: apple),

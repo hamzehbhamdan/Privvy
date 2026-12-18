@@ -233,9 +233,40 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
         #expect(Self.isHidden(o)); #expect(m.calls == 0)
     }
 
+    @Test func gateLetsThroughATypeThatReadsStreamsOrAccounts() async throws {
+        let qs = try await QuestionReadingTests.questions()
+        for (words, id, stream) in [("How much is my Streamflix a year, and how much at DashDine?", "recurringOne", true),
+                                    ("How much is in my checking, and how much at DashDine?", "balance", false)] {
+            let kind = try #require(QuestionKind.named(id))
+            let r = await qs.read(words, for: kind, fill: nil)
+            #expect(r.things.isEmpty && (stream ? !r.streams.isEmpty : !r.accounts.isEmpty), "\(id) reads the part it should")
+            let (o, _) = try await layered(0.9, kind: id, words: words, gate: true, mode: .classifierCutoff(0.8))
+            #expect(Self.isShown(o), "\(id) was gated: \(o)")
+        }
+    }
+
+    @Test func gateCantFireWhereUnknowableStopsSpendOn() async throws {
+        let qs = try await QuestionReadingTests.questions()
+        let spendOn = try #require(QuestionKind.named("spendOn"))
+        let words = "Am I ok on my DashDine budget this month?"
+        #expect(qs.stopsUnknowable(words, spendOn) != nil, "the judgment words stop spendOn")
+        #expect(qs.stopsUnknowable(words, try #require(QuestionKind.named("budgetLeft"))) == nil, "but a budget status is asked")
+        // budgetLeft reads no store, and DashDine is named: with spendOn readable (no judgment words) the gate hides it.
+        var (o, _) = try await layered(0.9, kind: "budgetLeft", words: Self.storeWords, gate: true, mode: .classifierCutoff(0.8))
+        #expect(Self.isHidden(o), "\(o)")
+        // With spendOn stopped, there are no things to ignore: the gate can't fire.
+        (o, _) = try await layered(0.9, kind: "budgetLeft", words: words, gate: true, mode: .classifierCutoff(0.8))
+        #expect(Self.isShown(o), "\(o)")
+    }
+
     @Test func gateIsOffByDefault() async throws {
-        let (o, m) = try await layered(0.75, kind: "spendTotal", words: Self.storeWords, gate: false)
-        #expect(Self.isShown(o), "\(o)"); #expect(m.calls == 1)
+        // Built without the `gate:` argument: the default itself is off.
+        let qs = try await QuestionReadingTests.questions()
+        let model = CountingModel(FakeModel(kind: nil))
+        let ask = TypedAsk(questions: qs, model: model, classifier: FakeClassifier(id: "spendTotal", confidence: 0.75),
+                           mode: .layered(unsure: 0.6, sure: 0.7))
+        let o = await ask.ask(Self.storeWords, normalized: Self.storeWords)
+        #expect(Self.isShown(o), "\(o)"); #expect(model.calls == 1)
         // A question that names no store is never gated.
         let (o2, _) = try await layered(0.9, gate: true, mode: .classifierCutoff(0.8))
         #expect(Self.isShown(o2))
@@ -252,6 +283,10 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
                            mode: .layered(unsure: 0.6, sure: 0.7))
         guard case .askBack(let k, _) = await ask.ask(words, normalized: words) else { Issue.record("not shown as an ask-back"); return }
         #expect(k.id == "monthRank")
+        // monthRank is the only ask-back, and its first choice is the base reading with this month left out, so base
+        // and first choice read alike here: the wiring can't be told from the base reading by this case. What it does
+        // pin is that the first choice, not the second (the other tap), is what Apple read.
+        #expect(back.choices[1].answer.text != first.answer.text)
         #expect(model.lastAnswer == first.answer.text)
         #expect(model.lastRestated == SentencePart.plain(qs.sentence(kind, first.reading)))
         #expect(model.lastQuestion == words)
@@ -266,6 +301,25 @@ final class CountingModel: QuestionModel, @unchecked Sendable {
         #expect(Self.isShown(o)); #expect(m.restatementChecks == 1 && m.answerChecks == 1)
         let (o2, m2) = try await layered(scaled, restatement: "different")
         #expect(Self.isHidden(o2)); #expect(m2.answerChecks == 0)
+    }
+
+    @Test func aPartThatFailsToLoadPushesTheRawConfidenceIntoTheUnsureBand() async throws {
+        // Two parts, one loaded: the manifest scales 0.75 by 0.8 / 0.92 (about 0.65), so layered takes the unsure path.
+        let manifest = KindModelManifest(
+            name: "t", parts: [.init(file: "a.mlmodel", reads: .plain), .init(file: "b.mlmodel", reads: .plain)],
+            geometric: false, cutoff: 0.8, cutoffWithMissingPart: 0.92, appleLayered: .init(unsure: 0.6, sure: 0.7))
+        let loaded = FakeClassifier(id: "spendTotal", confidence: 0.75)
+        let missing = try #require(manifest.classifier([loaded, nil], placeholders: try await KindPlaceholdersTests.placeholders()))
+        let all = try #require(manifest.classifier([loaded, loaded], placeholders: try await KindPlaceholdersTests.placeholders()))
+        #expect(abs(try #require(await missing.kinds(of: "q").first).confidence - 0.75 * 0.8 / 0.92) < 1e-9)
+        #expect(abs(try #require(await all.kinds(of: "q").first).confidence - 0.75) < 1e-9)
+        let qs = try await QuestionReadingTests.questions()
+        for (clf, restatements) in [(missing, 1), (all, 0)] as [(any KindClassifier, Int)] {
+            let model = CountingModel(FakeModel(kind: nil, answerVerdict: "yes", restatementVerdict: "same"))
+            let ask = TypedAsk(questions: qs, model: model, classifier: clf, mode: manifest.mode(apple: true))
+            #expect(Self.isShown(await ask.ask(Self.lastMonth, normalized: Self.lastMonth)))
+            #expect(model.restatementChecks == restatements)
+        }
     }
 
     @Test func manifestModeLayeredOnlyWithApple() throws {

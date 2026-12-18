@@ -70,7 +70,7 @@ enum TraceEval {
         func top(_ g: [KindGuess]) -> [Guess] { g.prefix(3).map { Guess(id: $0.id, confidence: $0.confidence) } }
         // Apple is never asked: the classifier with the manifest's cutoff, and a model that answers nothing.
         let ask = TypedAsk(questions: qs, model: PipelineEval.Never(), classifier: classifier,
-                           mode: setup.manifest.mode(apple: false))
+                           mode: setup.manifest.mode(apple: false), gate: setup.manifest.gates)
         var lines: [String] = []
         let enc = JSONEncoder()
         enc.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -105,8 +105,7 @@ enum TraceEval {
             if l.caught != nil {
                 l.stop = "fixed"
             } else if let g = l.combined.first, let kind = QuestionKind.named(g.id) {
-                if let cant = qs.k.unknowable(nq, skill: Questions.skill[kind.topic.rawValue] ?? kind.topic.rawValue),
-                   !qs.statusAsked(nq, kind) {
+                if let cant = qs.stopsUnknowable(nq, kind) {
                     l.stop = "unknowable"; l.why = cant
                 } else if ["upcoming", "cardPayment", "nextPaycheck"].contains(kind.id),
                           qs.k.has(nq, "did i", "did my", "have i paid", "i paid", "last paid", "last pay", "last time") {

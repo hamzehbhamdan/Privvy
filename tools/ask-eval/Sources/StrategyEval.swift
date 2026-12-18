@@ -205,7 +205,7 @@ enum StrategyEval {
 
     /// One type through code's checks in `TypedAsk.ask`'s order (no score check: combinations decide that).
     static func grade(_ kind: QuestionKind, _ nq: String, _ qs: Questions, _ q: Question, _ figures: [String: Cents]) async -> Graded {
-        if qs.k.unknowable(nq, skill: Questions.skill[kind.topic.rawValue] ?? kind.topic.rawValue) != nil, !qs.statusAsked(nq, kind) {
+        if qs.stopsUnknowable(nq, kind) != nil {
             return Graded(stop: "unknowable")
         }
         if ["upcoming", "cardPayment", "nextPaycheck"].contains(kind.id),

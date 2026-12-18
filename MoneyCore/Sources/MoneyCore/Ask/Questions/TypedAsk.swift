@@ -86,7 +86,9 @@ public enum TypedOutcome: Sendable, Equatable {
 
 /// The typed path: small talk and out of scope first, then Apple (or the classifier, by `mode`) picks a kind, code
 /// adjusts the pick, declines what it can't know, reads the details (Apple fills a missing one), answers, and Apple
-/// checks the description (or the classifier's confidence decides).
+/// checks the description (or the classifier's confidence decides). With `gate`, code first hides an answer that
+/// ignores a named category or store. In `.layered` mode the classifier's confidence picks which of Apple's checks
+/// run on the answer (the answer check alone, the restatement then the answer, or none).
 public struct TypedAsk: Sendable {
     /// The lead of the general decline: no kind could be picked, or a detail was missing. Specific declines have their own.
     public static let generalDecline = "I can't answer that yet."
@@ -95,10 +97,17 @@ public struct TypedAsk: Sendable {
     let model: any QuestionModel
     let classifier: (any KindClassifier)?
     let mode: TypedMode
-    /// The gate: code only, in every mode, before Apple is asked. When the question names a category or store (the
+    /// The gate: code only, in every mode, after the type is picked and read (in `.apple` and `.agree` Apple has
+    /// already picked, and may have filled a detail) and before Apple is asked to check anything. When the question names a category or store (the
     /// spending reader finds `things`) and the shown type reads no store, stream or account, the answer would leave
     /// out part of what was asked, so no figure is shown (`unused_thing` in tools/ask-eval/strategies/overnight.py).
     let gate: Bool
+
+    /// The type the gate reads the named category or store with.
+    static let spendOn: QuestionKind = {
+        guard let kind = QuestionKind.named("spendOn") else { preconditionFailure("the gate needs the spendOn type") }
+        return kind
+    }()
 
     /// `classifier` is needed by every mode but `apple`; without one, those modes pick no kind.
     public init(questions: Questions, model: any QuestionModel, classifier: (any KindClassifier)? = nil, mode: TypedMode = .apple,
@@ -198,11 +207,12 @@ public struct TypedAsk: Sendable {
         // What `StrategyEval.grade` sends and gates on: for an ask-back, the first choice's reading and answer.
         let (graded, gradedAnswer) = back?.choices.first.map { ($0.reading, $0.answer) } ?? (reading, answer)
         // The gate, code only, before any Apple call: a named category or store the shown type ignores.
-        if gate, let spendOn = QuestionKind.named("spendOn"),
-           !(qs.k.unknowable(nq, skill: Questions.skill[spendOn.topic.rawValue] ?? spendOn.topic.rawValue) != nil
-             && !qs.statusAsked(nq, spendOn)),
-           !(await qs.read(nq, for: spendOn, fill: nil).things.isEmpty),
-           graded.things.isEmpty, graded.streams.isEmpty, graded.accounts.isEmpty {
+        // The cheap checks first; spendOn is read (as `grade(spendOn, ...)` does) only when they pass, and not at all
+        // when the shown type is spendOn itself (it reads the store it names).
+        if gate, kind.id != Self.spendOn.id,
+           graded.things.isEmpty, graded.streams.isEmpty, graded.accounts.isEmpty,
+           qs.stopsUnknowable(nq, Self.spendOn) == nil,
+           !(await qs.read(nq, for: Self.spendOn, fill: nil).things.isEmpty) {
             return .didYouMean(kind, reading)
         }
         switch mode {
@@ -257,10 +267,7 @@ public struct TypedAsk: Sendable {
     public func attempt(_ kind: QuestionKind, _ text: String, normalized nq: String, fill useApple: Bool) async -> TypedAttempt {
         let qs = questions
         // Something the app can't know (why, how much it's used, a judgment): say so instead of showing figures.
-        if let cant = qs.k.unknowable(nq, skill: Questions.skill[kind.topic.rawValue] ?? kind.topic.rawValue),
-           !qs.statusAsked(nq, kind) {
-            return .declined(cant)
-        }
+        if let cant = qs.stopsUnknowable(nq, kind) { return .declined(cant) }
         // Kinds that only look ahead, asked about the past ("when did I last pay my card"): not something they show.
         if ["upcoming", "cardPayment", "nextPaycheck"].contains(kind.id),
            qs.k.has(nq, "did i", "did my", "have i paid", "i paid", "last paid", "last pay", "last time") {
@@ -299,6 +306,14 @@ public enum TypedAttempt: Sendable, Equatable {
 }
 
 extension Questions {
+    /// The decline for something the app can't know (why, how much it's used, a judgment), unless the words ask the
+    /// status of it; nil when the type can be asked. One copy for `TypedAsk.attempt`, the gate and the eval harness.
+    public func stopsUnknowable(_ nq: String, _ kind: QuestionKind) -> String? {
+        guard let cant = k.unknowable(nq, skill: Questions.skill[kind.topic.rawValue] ?? kind.topic.rawValue),
+              !statusAsked(nq, kind) else { return nil }
+        return cant
+    }
+
     /// What to say when the reading asks about time the data doesn't have: a period, a month (one compared, or a
     /// budget's) or a number of months to average over that ends before the data starts or is longer than it. Nil when
     /// the data has it.
