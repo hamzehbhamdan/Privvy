@@ -80,16 +80,17 @@ import Testing
 
     @Test func lookalikeSettingKeysAreNotSyncable() {
         for key in ["setting/investments.backfillPrices", "setting/investments.compareSP500", "setting/compare.monthsBack",
-                    "dismissed/rule-1", "placelist/coffee", "importformat/test-bank", "txn/t1/note"] {
+                    "dismissed/rule-1", "placelist/coffee", "importformat/test-bank", "ask/wording/my coffee", "txn/t1/note"] {
             #expect(EditKeys.isSyncable(key), "\(key)")
         }
+        // Ask's old history key and its switch are never synced: only the folder is.
         for key in ["setting/compare.monthsBackX", "setting/investments.compareSP500Extra", "setting/investments.backfillPrices/x",
-                    "setting/lock.enabled", "dismissed", "ask.history"] {
+                    "setting/lock.enabled", "dismissed", "ask.history", "ask", "setting/ask.syncConversations"] {
             #expect(!EditKeys.isSyncable(key), "\(key)")
         }
         // Settings match exactly and folders as prefixes, so neither list can hold the other's kind of entry.
         #expect(EditKeys.sharedSettingKeys == ["setting/investments.backfillPrices", "setting/investments.compareSP500", "setting/compare.monthsBack"])
-        #expect(EditKeys.extraFolders == ["dismissed/", "placelist/", "importformat/"])
+        #expect(EditKeys.extraFolders == ["dismissed/", "placelist/", "importformat/", "ask/"])
         for key in EditKeys.sharedSettingKeys {
             #expect(!key.hasSuffix("/") && EditKeys.isAllowedExtra(key) && !EditKeys.isAllowedExtra(key + "X"), "\(key)")
         }

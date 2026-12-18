@@ -16,7 +16,8 @@ public enum SyncedSetting: String, CaseIterable, Sendable {
 }
 
 /// The values kept outside the store that sync (a few shared settings, dismissed rule suggestions, the person's
-/// reviewed place lists, and saved statement formats), as extras: one key each, canonical JSON bytes.
+/// reviewed place lists, saved statement formats, and Ask's conversations and learned wordings), as extras: one key
+/// each, canonical JSON bytes.
 ///
 /// Byte-exact both ways: `encode(decode(e)) == e` for anything `encode` made, so applying what arrived and collecting
 /// it again gives the same bytes, no stamp moves on its own, and nothing ping-pongs between the devices. The app only
@@ -62,14 +63,18 @@ public enum DeviceSyncExtrasCodec {
         public var placeLists: [String: PlaceList]
         public var templates: [StatementTemplate]
         public var layouts: [ValueLayout]
+        /// Ask's conversations, learned wordings and rejections (`DeviceSyncExtrasCodec+Ask.swift`).
+        public var ask: AskConversations
 
         public init(settings: SharedSettings = SharedSettings(), dismissed: Set<String> = [],
-                    placeLists: [String: PlaceList] = [:], templates: [StatementTemplate] = [], layouts: [ValueLayout] = []) {
+                    placeLists: [String: PlaceList] = [:], templates: [StatementTemplate] = [], layouts: [ValueLayout] = [],
+                    ask: AskConversations = AskConversations()) {
             self.settings = settings
             self.dismissed = dismissed
             self.placeLists = placeLists
             self.templates = templates
             self.layouts = layouts
+            self.ask = ask
         }
     }
 
@@ -86,6 +91,7 @@ public enum DeviceSyncExtrasCodec {
         }
         for t in v.templates { out[templatePrefix + t.id.uuidString] = json(t) }
         for l in v.layouts { out[layoutPrefix + l.id.uuidString] = json(l) }
+        encodeAsk(v.ask, into: &out)
         return out
     }
 
@@ -93,10 +99,7 @@ public enum DeviceSyncExtrasCodec {
 
     /// Reads what it recognises. Unknown keys, wrongly typed values and broken JSON are left out, never guessed at.
     public static func decode(_ extras: [String: Data]) -> Values {
-        var v = Values()
-        v.settings.backfillPrices = extras[SyncedSetting.backfillPrices.extraKey].flatMap(bool)
-        v.settings.compareSP500 = extras[SyncedSetting.compareSP500.extraKey].flatMap(bool)
-        v.settings.monthsBack = extras[SyncedSetting.monthsBack.extraKey].flatMap { value(Int.self, $0) }
+        var v = Values(settings: decodeSettings(extras))
         var templates: [StatementTemplate] = []
         var layouts: [ValueLayout] = []
         for (key, data) in extras {
@@ -114,7 +117,15 @@ public enum DeviceSyncExtrasCodec {
         }
         v.templates = templates.sorted { $0.id.uuidString < $1.id.uuidString }
         v.layouts = layouts.sorted { $0.id.uuidString < $1.id.uuidString }
+        v.ask = decodeAsk(extras)
         return v
+    }
+
+    /// Only the three shared settings, as `decode` reads them, without reading every other folder.
+    public static func decodeSettings(_ extras: [String: Data]) -> SharedSettings {
+        SharedSettings(backfillPrices: extras[SyncedSetting.backfillPrices.extraKey].flatMap(bool),
+                       compareSP500: extras[SyncedSetting.compareSP500.extraKey].flatMap(bool),
+                       monthsBack: extras[SyncedSetting.monthsBack.extraKey].flatMap { value(Int.self, $0) })
     }
 
     // MARK: Helpers

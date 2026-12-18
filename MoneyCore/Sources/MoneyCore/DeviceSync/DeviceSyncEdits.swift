@@ -17,9 +17,14 @@ public enum EditKeys {
     /// The shared settings that travel. Matched exactly: "setting/compare.monthsBackX" stays on its device.
     public static let sharedSettingKeys = Set(SyncedSetting.allCases.map(\.extraKey))
 
-    /// Folders whose every key travels (dismissed suggestions, place lists, import formats). Matched as prefixes, so
-    /// each ends in "/".
-    public static let extraFolders = ["dismissed/", "placelist/", "importformat/"]
+    /// Folders whose every key travels (dismissed suggestions, place lists, import formats, Ask's conversations and
+    /// learned wordings). Matched as prefixes, so each ends in "/".
+    public static let extraFolders = ["dismissed/", "placelist/", "importformat/", "ask/"]
+
+    /// Folders that come back as a baseline after a time unknown (`DeviceSyncApply.observe`): what they hold then is new
+    /// to sync, not new here, so whatever the other device changed or deleted meanwhile wins over it. Ask's, whose
+    /// switch "Sync Ask conversations" each device turns off and on.
+    static let baselineOnReturn: Set<String> = ["ask/"]
 
     static let stampKeyPrefixes = ["txn/", "account/", "category/", "rule/", "merchant/", "budget/", "asset/", "snapshot/"]
 

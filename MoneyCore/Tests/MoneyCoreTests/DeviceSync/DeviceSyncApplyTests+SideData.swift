@@ -18,7 +18,8 @@ extension DeviceSyncApplyTests {
         placeLists: ["coffee": .init(title: "Coffee", decisions: ["test coffee": true, "test bakery": false])],
         templates: [template("01", "Test Bank Checking")],
         layouts: [ValueLayout(id: uuid("03"), name: "Test Retirement", markers: ["test plan"], closingKey: "ending balance",
-                              openingKey: nil, accountID: nil, createdAt: t0)]))
+                              openingKey: nil, accountID: nil, createdAt: t0)],
+        ask: sideAsk(conversation: "05", message: "06", words: "test coffee last month", kind: "spendOn")))
 
     /// Every kind edited: each value changed, and one key of each kind replaced by another.
     static let everySideDataEdited: [String: Data] = DeviceSyncExtrasCodec.encode(.init(
@@ -27,7 +28,18 @@ extension DeviceSyncApplyTests {
         placeLists: ["bakery": .init(title: "Bakery", decisions: ["test bakery": true])],
         templates: [template("02", "Test Bank Savings")],
         layouts: [ValueLayout(id: uuid("04"), name: "Test Pension", markers: ["test pension"], closingKey: "closing value",
-                              openingKey: nil, accountID: nil, createdAt: t0)]))
+                              openingKey: nil, accountID: nil, createdAt: t0)],
+        ask: sideAsk(conversation: "07", message: "08", words: "test bakery this year", kind: "topStores")))
+
+    /// An Ask conversation with one question, a learned wording and a rejection.
+    static func sideAsk(conversation: String, message: String, words: String, kind: String) -> AskConversations {
+        var a = AskConversations()
+        a.append(AskChatMessage(id: uuid(message), from: .person, at: t0, text: "How much at test coffee?", turn: "person"),
+                 to: uuid(conversation))
+        a.learned.learn(words, kind: QuestionKind.named(kind)!, at: t0)
+        a.learned.reject(words, kind: QuestionKind.named("spendTotal")!, at: t0)
+        return a
+    }
 
     /// How a source can't be read: its values gone or damaged (unknown), or not opened while the phone is locked.
     enum Unreadable: CaseIterable { case gone, damaged, locked }

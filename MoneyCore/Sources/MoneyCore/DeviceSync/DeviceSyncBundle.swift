@@ -97,7 +97,7 @@ public struct DeviceSyncBundle: Codable, Sendable {
         for (key, value) in extras where EditKeys.isAllowedExtra(key) && !EditKeys.sharedSettingKeys.contains(key) {
             current[key] = value
         }
-        let settings = DeviceSyncExtrasCodec.encode(DeviceSyncExtrasCodec.Values(settings: DeviceSyncExtrasCodec.decode(extras).settings))
+        let settings = DeviceSyncExtrasCodec.encode(DeviceSyncExtrasCodec.Values(settings: DeviceSyncExtrasCodec.decodeSettings(extras)))
         for (key, value) in settings { current[key] = value }
         var edits: [EditRecord] = []
         for (key, stamp) in state.stamps.stamps.sorted(by: { $0.key < $1.key }) where EditKeys.isSyncable(key) {

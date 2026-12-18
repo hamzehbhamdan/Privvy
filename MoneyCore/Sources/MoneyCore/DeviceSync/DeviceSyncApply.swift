@@ -64,11 +64,17 @@ public struct SyncExtras: Equatable, Sendable {
     /// hold is known to sync, and the phone will read it again once unlocked, so their stamps are kept as they are
     /// (`DeviceSyncApply.observe`) and a first sync waits for the unlock.
     public var lockedFolders: Set<String>
+    /// Keys whose values are here but don't travel from this device (Ask's conversations outside the last 90 days or
+    /// the newest 100). Sync leaves them out of what it observes, so they're never sent and never marked deleted (the
+    /// other device keeps its copy), and forgets their stamps; what the other device sends of them is still taken.
+    public var keptBack: Set<String>
 
-    public init(_ values: [String: Data] = [:], unknownFolders: Set<String> = [], lockedFolders: Set<String> = []) {
+    public init(_ values: [String: Data] = [:], unknownFolders: Set<String> = [], lockedFolders: Set<String> = [],
+                keptBack: Set<String> = []) {
         self.values = values
         self.unknownFolders = unknownFolders.union(lockedFolders)
         self.lockedFolders = lockedFolders
+        self.keptBack = keptBack
     }
 }
 
@@ -222,17 +228,41 @@ public enum DeviceSyncApply {
     ///
     /// A folder in `lockedFolders` (a locked iPhone) isn't read either, but its stamps are kept as they are: once it's
     /// unlocked, a value still as it was isn't taken for a new edit, so a newer edit on the other device still wins.
+    ///
+    /// A folder in `EditKeys.baselineOnReturn` (Ask's) that was unknown at the last look and reads again now gets
+    /// baseline stamps for what it holds rather than new ones: its values are new to sync, not edits made just now, so
+    /// whatever the other device changed or deleted while it was unknown here wins, and what only this device holds
+    /// still goes. (Its stamps were forgotten while it was unknown, so this device's deletions from then come back.)
+    ///
+    /// Keys in `keptBack` (`SyncExtras.keptBack`) are left out like an unknown folder's: their stamps are forgotten and
+    /// none is marked deleted.
     public static func observe(_ state: inout DeviceSyncState, payload: BackupPayload, extras: [String: Data],
-                               unknownFolders: Set<String> = [], lockedFolders: Set<String> = [], now: Date) {
+                               unknownFolders: Set<String> = [], lockedFolders: Set<String> = [],
+                               keptBack: Set<String> = [], now: Date) {
         state.claimNewImports(payload.items, now: now)
         state.dropRemovalsOfWhatItHolds(payload.items)
         let baseline = state.firstSyncAt == nil && state.stamps.stamps.isEmpty
         let kept = state.stamps.stamps.filter { isIn(lockedFolders, $0.key) }
         let unread = unknownFolders.union(lockedFolders)
         forget(unread, in: &state.stamps)
-        state.stamps.observe(current(payload, extras, unknownFolders: unread), parents: EditKeys.parents(payload),
-                             deviceID: state.deviceID, now: now, baseline: baseline)
+        for key in keptBack { state.stamps.stamps[key] = nil }
+        let wasUnknown = state.unknownAtLastLook ?? []
+        let returning = EditKeys.baselineOnReturn.filter { wasUnknown.contains($0) && !unread.contains($0) }
+        let stampedBefore = returning.isEmpty ? [] : Set(state.stamps.stamps.keys)
+        var values = current(payload, extras, unknownFolders: unread)
+        for key in keptBack { values[key] = nil }
+        state.stamps.observe(values, parents: EditKeys.parents(payload), deviceID: state.deviceID, now: now,
+                             baseline: baseline)
+        if !returning.isEmpty {
+            for (key, s) in state.stamps.stamps where !s.deleted && !stampedBefore.contains(key) && isIn(returning, key) {
+                state.stamps.stamps[key] = SyncStamp(editedAt: SyncStamp.baselineDate, deviceID: s.deviceID, deleted: false,
+                                                     valueHash: s.valueHash)
+            }
+        }
         state.stamps.stamps.merge(kept) { _, kept in kept }
+        // A folder unknown now, or unknown before and only locked now (not read yet), is still away.
+        let away = unknownFolders.subtracting(lockedFolders).union(wasUnknown.intersection(lockedFolders))
+        state.unknownAtLastLook = away.isEmpty ? nil : away
     }
 
     /// A first sync needs every folder: one made while some are locked would make its undo copy, and its first
@@ -270,7 +300,7 @@ public enum DeviceSyncApply {
         let read = try await io.readExtras(), extras = read.values
         try requireUnlockedForFirstSync(s, read)
         observe(&s, payload: payload, extras: extras, unknownFolders: read.unknownFolders, lockedFolders: read.lockedFolders,
-                now: now)
+                keptBack: read.keptBack, now: now)
         // Each bundle of a session is made later than the one before, even if the clock went back meanwhile, so the
         // other device can tell one that arrives late (`DeviceSyncPolicy.isStale`).
         let madeAt = max(now, s.stamps.maxSeen.addingTimeInterval(0.001))
@@ -327,7 +357,7 @@ public enum DeviceSyncApply {
         // Locked (an iPhone): a first sync, or the first after a start-over, waits for the unlock, with no undo copy.
         try requireUnlockedForFirstSync(s, read)
         observe(&s, payload: payload, extras: extras, unknownFolders: read.unknownFolders, lockedFolders: read.lockedFolders,
-                now: now)
+                keptBack: read.keptBack, now: now)
         let wasFirst = s.firstSyncAt == nil
 
         let local = SyncSide(payload: payload, state: s, extras: extras, unknownFolders: read.unknownFolders)

@@ -63,9 +63,9 @@ public enum DeviceSyncRestore {
     }
 
     /// The old main's values kept outside the store, as its bundle carries them: the three shared settings and the
-    /// `dismissed/`, `placelist/` and `importformat/` folders (`EditKeys.isSyncable`). With no other member to merge,
-    /// they'd be lost otherwise: the app writes them (`DeviceSyncExtras.apply`) and passes what it wrote to
-    /// `initialState(fromMainBundle:now:extras:)`.
+    /// `dismissed/`, `placelist/`, `importformat/` and `ask/` folders (`EditKeys.isSyncable`). With no other member to
+    /// merge, they'd be lost otherwise: the app writes them (`DeviceSyncExtras.apply`; Ask's are added to what's here)
+    /// and passes what it wrote to `initialState(fromMainBundle:now:extras:)`.
     public static func extras(fromMainBundle b: DeviceSyncBundle, now: Date) -> [String: Data] {
         restored(b, now: now).extras.filter { EditKeys.isSyncable($0.key) }
     }

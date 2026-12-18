@@ -168,6 +168,10 @@ public struct DeviceSyncState: Codable, Sendable {
     /// the current one, the recovery row says the key isn't saved to iCloud yet. Cleared before every reseal. Kept
     /// through a start-over, as the group is. Optional, so older state files still load.
     public var recoverySealsSaved: String?
+    /// The extras folders that were unknown at the last look (`DeviceSyncApply.observe`), so one that reads again can be
+    /// told from one read all along (`EditKeys.baselineOnReturn`). Nil when none, and in a state saved before it was
+    /// kept.
+    public var unknownAtLastLook: Set<String>?
 
     /// The iCloud deletes this device still owes (recovery seals, its own bundles), until the server confirms each.
     /// Kept through a start-over (Off is when most are owed) and a mode switch.

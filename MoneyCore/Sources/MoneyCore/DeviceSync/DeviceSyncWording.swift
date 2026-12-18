@@ -25,6 +25,9 @@ public enum DeviceSyncWording {
         if folders.contains(DeviceSyncExtrasCodec.importFormatPrefix) {
             return "Your saved statement layouts couldn't be read on this \(device), so they aren't syncing."
         }
+        if folders.contains(DeviceSyncExtrasCodec.askPrefix) {
+            return "Your Ask conversations couldn't be read on this \(device), so they aren't syncing."
+        }
         return nil
     }
 

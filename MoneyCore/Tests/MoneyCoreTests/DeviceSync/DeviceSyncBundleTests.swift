@@ -130,6 +130,45 @@ import Testing
         #expect(!keys.contains("setting/lock.enabled"))
         #expect(!keys.contains("setting/notify.kinds"))
         #expect(!keys.contains("setting/ollama.model"))
+
+        // Ask conversations, learned wordings and rejections: carried while this device's switch is on.
+        var ask = AskConversations()
+        let cid = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
+        ask.append(AskChatMessage(from: .person, at: t0, text: "How much did I spend at Greenleaf?", turn: "person"), to: cid)
+        ask.learned.learn("greenleaf since halloween", kind: QuestionKind.named("spendOn")!, at: t0)
+        ask.learned.reject("coffee last month", kind: QuestionKind.named("spendTotal")!, at: t0)
+        var withAsk = extras
+        withAsk.merge(DeviceSyncExtrasCodec.encode(.init(ask: ask))) { _, new in new }
+        var on = s
+        DeviceSyncApply.observe(&on, payload: payload(), extras: withAsk, now: t0.addingTimeInterval(10))
+        let onBundle = DeviceSyncBundle.make(payload: payload(), state: on, extras: withAsk, now: t0.addingTimeInterval(10))
+        let askOn = onBundle.edits.filter { $0.key.hasPrefix(DeviceSyncExtrasCodec.askPrefix) }
+        #expect(askOn.count == 4)
+        #expect(askOn.allSatisfy { $0.value != nil })
+
+        // Switched off on this device, the folder is unknown: none of it goes, not even a deletion, and the person's
+        // words aren't in the bundle at all. The device settings still never go.
+        var off = on
+        let offExtras = extras
+        DeviceSyncApply.observe(&off, payload: payload(), extras: offExtras,
+                                unknownFolders: [DeviceSyncExtrasCodec.askPrefix], now: t0.addingTimeInterval(20))
+        let offBundle = DeviceSyncBundle.make(payload: payload(), state: off, extras: offExtras, now: t0.addingTimeInterval(20))
+        #expect(!offBundle.edits.contains { $0.key.hasPrefix(DeviceSyncExtrasCodec.askPrefix) })
+        #expect(!off.stamps.stamps.keys.contains { $0.hasPrefix(DeviceSyncExtrasCodec.askPrefix) })
+        let offJSON = String(decoding: try! JSONEncoder().encode(offBundle), as: UTF8.self)
+        #expect(!offJSON.contains("Greenleaf"))
+        #expect(!offJSON.contains("greenleaf"))
+        #expect(!offJSON.contains("coffee last month"))
+        #expect(Set(offBundle.edits.map(\.key)).isDisjoint(with: ["setting/lock.enabled", "setting/notify.kinds",
+                                                                  "setting/ollama.model", "ask.history"]))
+        #expect(offBundle.edits.contains { $0.key == "placelist/coffee" })
+
+        // On again: carried again.
+        var again = off
+        DeviceSyncApply.observe(&again, payload: payload(), extras: withAsk, now: t0.addingTimeInterval(30))
+        let againBundle = DeviceSyncBundle.make(payload: payload(), state: again, extras: withAsk,
+                                                now: t0.addingTimeInterval(30))
+        #expect(againBundle.edits.filter { $0.key.hasPrefix(DeviceSyncExtrasCodec.askPrefix) }.count == 4)
     }
 
     @Test func macBundleCarriesNoPlaidItems() {
