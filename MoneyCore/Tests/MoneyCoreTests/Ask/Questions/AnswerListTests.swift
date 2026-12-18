@@ -148,6 +148,38 @@ import Foundation
         #expect(list.lead.hasPrefix("You spent \(MoneyFormat.string(total))") && list.lead.hasSuffix("By category:"))
     }
 
+    static let november = DayRange(DayKey(2026, 11, 1), DayKey(2026, 11, 30))
+
+    /// spendByCategory in November, with November's transactions replaced by `added`.
+    static func byCategoryInNovember(_ added: [Transaction]) async throws -> QuestionAnswer {
+        let qs = try await Self.questions { l in
+            l.transactions.removeAll { november.contains($0.day) }
+            l.transactions += added
+        }
+        let kind = try #require(QuestionKind.named("spendByCategory"))
+        var r = Reading()
+        r.period = Period(range: november, words: "in November")
+        return try #require(await qs.answer(kind, r))
+    }
+
+    @Test func spendByCategoryInAMonthWithNothingSpentSaysSo() async throws {
+        // A fresh install, or a month with nothing in it: no "By category: ." and no list.
+        let a = try await Self.byCategoryInNovember([])
+        #expect(a.text == "You didn't spend anything in November.")
+        #expect(a.list == nil)
+    }
+
+    @Test func spendByCategoryWithOnlyRefundsSaysTheyWereMoreThanSpending() async throws {
+        // A refund and no purchases: the category nets below zero and none is left to list.
+        let refund = Transaction(id: "tx_refund_nov", accountID: "acc_granite", day: DayKey(2026, 11, 12), amountCents: -25_000,
+                                 name: "Lakeside Theater Refund", merchantName: "Lakeside Theater",
+                                 pfcPrimary: "ENTERTAINMENT", categoryID: "entertainment", categorySource: .rule)
+        let a = try await Self.byCategoryInNovember([refund])
+        #expect(a.text == "Refunds were more than spending in November: you got back $250.00 more than you spent, in Entertainment.")
+        #expect(a.list == nil)
+        #expect(a.figures == [25_000])
+    }
+
     @Test func twoBillsNamedTogetherAreRowsWithWhatTheyComeTo() async throws {
         let qs = try await QuestionReadingTests.questions()
         let kind = try #require(QuestionKind.named("recurringOne"))

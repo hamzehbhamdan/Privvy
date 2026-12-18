@@ -257,6 +257,14 @@ extension Questions {
             let cats = all.filter { $0.value > 0 }.sorted { $0.value > $1.value }
             // A category that refunds took below zero isn't listed, but its refunds are in the total.
             let negative = all.filter { $0.value < 0 }.sorted { $0.value < $1.value }
+            // No category to list: nothing spent, or only refunds, which are said instead of "By category: ."
+            if cats.isEmpty {
+                guard !negative.isEmpty else { return done("Spending by category \(p.words)", "You didn't spend anything \(p.words).", []) }
+                let back = negative.reduce(Cents(0)) { $0 - $1.value }
+                return done("Spending by category \(p.words)",
+                            "Refunds were more than spending \(p.words): you got back \(money(back)) more than you spent, in "
+                                + k.andList(negative.map { ins.category($0.key).name }) + ".", [back])
+            }
             var t = "You spent \(money(total)) \(p.words). By category: "
                 + cats.map { "\(ins.category($0.key).name) \(money($0.value)) (\(k.pct($0.value, of: total)))" }.joined(separator: ", ") + "."
             var figs = [total] + cats.map(\.value)
