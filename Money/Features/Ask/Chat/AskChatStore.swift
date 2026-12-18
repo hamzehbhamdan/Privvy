@@ -18,10 +18,14 @@ final class AskChatStore {
         if let decoded = try? JSONDecoder().decode(AskConversations.self, from: saved) {
             data = decoded
         } else {
-            // A file this build can't read (a newer one's, or damaged) is moved aside, not written over.
-            let aside = file.deletingPathExtension()
-                .appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
-            try? FileManager.default.moveItem(at: file, to: aside)
+            // A file this build can't read (a newer one's, or damaged) is moved aside, not written over: one copy,
+            // the latest, which the deletes below remove too.
+            let aside = Self.aside(file)
+            if FileManager.default.fileExists(atPath: aside.path) {
+                _ = try? FileManager.default.replaceItemAt(aside, withItemAt: file)
+            } else {
+                try? FileManager.default.moveItem(at: file, to: aside)
+            }
         }
     }
 
@@ -81,6 +85,7 @@ final class AskChatStore {
     func deleteAll(at: Date = Date()) {
         for i in data.all.indices where !data.all[i].deleted { tombstone(i, at: at) }
         save()
+        removeAside()
     }
 
     /// The id, the dates and `deleted`; nothing the person wrote (not even the title).
@@ -112,6 +117,17 @@ extension AskChatStore {
     func wipe() {
         data = AskConversations(all: [], learned: LearnedWordings())
         if let file { try? FileManager.default.removeItem(at: file) }
+        removeAside()
+    }
+
+    /// Where an unreadable conversations file is moved.
+    private static func aside(_ file: URL) -> URL {
+        file.deletingPathExtension().appendingPathExtension("unreadable.json")
+    }
+
+    /// An unreadable copy holds conversations too: deleting them deletes it.
+    private func removeAside() {
+        if let file { try? FileManager.default.removeItem(at: Self.aside(file)) }
     }
 }
 

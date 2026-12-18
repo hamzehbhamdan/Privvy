@@ -322,7 +322,8 @@ struct AskView: View {
             let m = Self.message(for: turn, questions)
             store.append(m, to: id)
             busy = false
-            guard conversationID == id else { return }
+            // Gone (deleted while it was worked out): nothing on screen builds on it.
+            guard conversationID == id, store.conversation(id) != nil else { return }
             chat = next
             if case .answer = turn { aboveID = m.id } else if next.above == nil { aboveID = nil }
             switch turn {
@@ -351,7 +352,8 @@ struct AskView: View {
                                    sentence: SentencePart.plain(s.sentence))
             store.append(m, to: id)
             busy = false
-            guard conversationID == id else { return }
+            // Gone (deleted while it was worked out): nothing on screen builds on it.
+            guard conversationID == id, store.conversation(id) != nil else { return }
             cards[m.id] = ChatAbove(kind: s.kind, reading: s.reading)
             chat = ChatState(above: a == nil ? nil : ChatAbove(kind: s.kind, reading: s.reading))
             aboveID = a == nil ? nil : m.id
