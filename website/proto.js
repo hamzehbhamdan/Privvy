@@ -23,8 +23,6 @@
     spot('reports', 73.5, y, 18, 3.7, 'Reports', { round: true }),
   ];
   const CLOSE = spot('@close', 88.3, 8.7, 8.9, 4.1, 'Close Ask', { anim: 'down', round: true });
-  // Ask's chat: the field and Send at the foot, the green words of the answer's question near the top.
-  const FIELD = (go, label, more) => spot(go, 4.0, 90.0, 78.9, 4.9, label, { round: true, ...more });
 
   // `tall` is the image's height at 720 wide; `content` spots scroll with it, `fixed` ones stay on the glass.
   const SCREENS = {
@@ -77,44 +75,9 @@
       fixed: TABS,
     },
     ask: {
-      src: 'images/s-chat.webp', name: 'Ask', step: 0,
-      alt: 'Ask: What would you like to know? Ask about your money in your own words.',
-      fixed: [FIELD('typed', 'Type a question', { next: true, anim: 'fade' }), CLOSE],
-    },
-    typed: {
-      src: 'images/s-chat_typed.webp', name: 'A typed question', step: 0,
-      alt: 'The field holds the question: Where did my money go in November?',
-      fixed: [spot('a', 85.0, 89.9, 11.0, 5.0, 'Send', { next: true, anim: 'up', round: true }), CLOSE],
-    },
-    a: {
-      src: 'images/s-chat_answer.webp', name: 'The answer', step: 1,
-      alt: 'Answering: Where did my money go in November? You spent $3,733.11 in November, by category',
-      fixed: [
-        spot('pick', 59.2, 24.8, 29.5, 3.1, 'Change "in November"', { next: true, anim: 'up', round: true }),
-        FIELD('f', 'Ask a follow-up: And October?', { anim: 'up' }), CLOSE,
-      ],
-    },
-    pick: {
-      src: 'images/s-chat_pick.webp', name: 'Pick a period', step: 2,
-      alt: 'The Period list for the green words: this month, November (picked), October and earlier months',
-      fixed: [
-        spot('a2', 0, 0, 100, 47.8, 'Close the list', { anim: 'down', quiet: true }),
-        spot('a2', 82.9, 50.8, 11.1, 3.6, 'Done', { next: true, anim: 'down', round: true }),
-        spot('a2', 5.7, 60.7, 88.4, 5.0, 'In November', { anim: 'down' }),
-      ],
-    },
-    a2: {
-      src: 'images/s-chat_answer.webp', name: 'The answer', step: 1,
-      alt: 'Answering: Where did my money go in November? You spent $3,733.11 in November, by category',
-      fixed: [
-        FIELD('f', 'Ask a follow-up: And October?', { next: true, anim: 'up' }),
-        spot('pick', 59.2, 24.8, 29.5, 3.1, 'Change "in November"', { anim: 'up', round: true }), CLOSE,
-      ],
-    },
-    f: {
-      src: 'images/s-chat_follow.webp', name: 'A follow-up', step: 3,
-      alt: 'And October? Answering: Where did my money go in October? You spent $4,351.04 in October, by category',
-      fixed: [spot('ask', 76.6, 8.5, 10.0, 4.6, 'New conversation', { next: true, anim: 'fade', round: true }), CLOSE],
+      src: 'images/s-chat_answer.webp', name: 'Ask',
+      alt: 'Ask: Where did my money go in November? You spent $3,733.11 in November, by category',
+      fixed: [CLOSE],
     },
   };
   const SCREEN_H = 2622 * 720 / 1206; // one screenful, at 720 wide

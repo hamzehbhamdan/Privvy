@@ -109,3 +109,33 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 .dp-card:hover{box-shadow:inset 0 0 0 1px rgba(157,203,182,.5)}
 .dp-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:rgba(157,203,182,.12);color:#9DCBB6;margin-bottom:20px}
 .dp-card .more{color:#9DCBB6;margin-top:auto;padding-top:12px}
+
+/* Ask on the home page: example replies, word for word from the app's demo */
+.ax-top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 40px}
+.ax-grid{columns:3;column-gap:20px;margin-top:44px}
+@media (max-width:1020px){.ax-grid{columns:2}}
+@media (max-width:640px){.ax-grid{columns:1}}
+.ax{margin:0 0 28px;display:flex;flex-direction:column;gap:10px;min-width:0;break-inside:avoid}
+.ax figcaption{color:#ECEFEA;font-size:15px;font-weight:600}
+.ax .ax-chat p{margin:0;color:#292C33;font-size:14.5px;line-height:1.45}
+.ax-chat{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:22px;background:#F7F6F5;color:#292C33;font-size:14.5px;line-height:1.45}
+.ax-me{align-self:flex-end;max-width:88%;margin:0;padding:8px 14px;border-radius:18px;background:#E6EEEA}
+.ax .ax-chat .ax-say{margin:2px 2px 0}
+.ax-ans{padding:14px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px #E8E5E1}
+.ax-k{display:block;color:#6E7179;font-size:12px}
+.ax .ax-chat .ax-q{margin:4px 0 0;font-size:15.5px;line-height:1.6}
+.gw{padding:1px 5px;border-radius:6px;background:#E3ECE7;color:#487265;font-weight:600;box-shadow:inset 0 -2px #487265;white-space:nowrap}
+.ax .ax-chat .ax-r{margin:10px 0 0;padding-top:10px;border-top:1px solid #EEECE9}
+.ax-rows{list-style:none;margin:6px 0 0;padding:0}
+.ax-rows li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #EEECE9}.ax-rows li:first-child{border-top:0}
+.ax-rows small{display:block;color:#6E7179;font-size:12px}.ax-rows b{font-weight:600}
+.ax-chart{margin-top:12px;padding:12px;border-radius:12px;background:#F4F3F1}
+.ax-chart>b{display:block;font-size:13px;font-weight:600}.ax-chart>small{display:block;color:#6E7179;font-size:12px}
+.ax-bars{display:flex;align-items:flex-end;gap:8px;height:64px;margin-top:10px}.ax-bars i{flex:1;border-radius:4px 4px 0 0;background:#487265}
+.ax-mon{display:flex;gap:8px;margin-top:4px}.ax-mon span{flex:1;color:#6E7179;font-size:11px;text-align:center}
+.ax-opt{display:block;padding:10px 14px;border-radius:14px;background:#fff;color:#1E2B26;font-weight:600;box-shadow:inset 0 0 0 1.5px #487265}
+.ax-alt{align-self:flex-start;padding:8px 14px;border-radius:14px;color:#55585F;font-weight:500;box-shadow:inset 0 0 0 1px rgba(41,44,51,.16)}
+.ax-topics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ax-topics span{padding:10px 12px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #E8E5E1}.ax-topics .w{grid-column:1 / -1}
+.ax-topics b{display:block;font-weight:600}.ax-topics small{display:block;color:#6E7179;font-size:12px}
+.card .ax-note{margin:4px 0 0;color:#AAB5AF;font-size:14px;line-height:1.55}
+.ax-note .gw{background:rgba(157,203,182,.14);color:#C8E6D8;box-shadow:inset 0 -2px #9DCBB6}
