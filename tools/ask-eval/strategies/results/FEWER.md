@@ -94,3 +94,10 @@ Shown of supported: dev6 69.5%, dev5 92.6%, blind7 65.4%, unchanged. Right of sh
 A first version of the full-list rule cost one right answer on dev6 (d6h5-015, a total of bills and card payments
 that began "list the total of all"). The rule now leaves out any question asking for a total, a sum, how much, a
 count or the biggest, and the three sets were run again with that version; the numbers above are from it.
+
+Fix round 1 (review): three rules were too wide and were narrowed, then the three sets were run again. The full-list
+rule no longer declines lists of recurring, subscription, bill, due, upcoming, monthly, autopay or scheduled items,
+and no longer names charges or payments. The payment-status rule leaves out questions that ask a figure and money that
+came in. "What did I get from/in/for" no longer reads as what was bought, and any money-in word (paid, refunds,
+interest, income, salary, deposits, earnings) stops the bought rule. The numbers in the table above did not change:
+right lost 0 on all three sets, and d5h2-072 and b7h2-016 stay removed.

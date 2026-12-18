@@ -23,8 +23,9 @@ import Foundation
             #expect(try await Self.reason(q) == Self.bought, "\(q)")
         }
         for q in ["how much did I spend at the hardware store", "what did I get paid in november",
-                  "how many purchases did I make last week"] {
-            #expect(try await Self.reason(q) != Self.bought, "\(q)")
+                  "how many purchases did I make last week", "what did I get from my side job in october",
+                  "what did I get in refunds last month", "what did I get in interest this year"] {
+            #expect(try await Self.reason(q) == nil, "\(q)")
         }
     }
 
@@ -45,8 +46,9 @@ import Foundation
             #expect(try await Self.reason(q, skill: "bills") == Self.payment, "\(q)")
         }
         for q in ["did my paycheck come in", "did my paycheck clear this week", "when is my rent payment due",
-                  "how much was my last card payment"] {
-            #expect(try await Self.reason(q, skill: "irregularIncome") != Self.payment, "\(q)")
+                  "how much was my last card payment", "how much was the last payment I received from my sister",
+                  "what transfers were received in november", "how much was the last transfer that came in"] {
+            #expect(try await Self.reason(q, skill: "irregularIncome") == nil, "\(q)")
         }
     }
 
@@ -75,13 +77,15 @@ import Foundation
 
     @Test func aFullListOfTransactionsIsDeclined() async throws {
         for q in ["Show me all my transactions", "list every purchase I made last month", "list everything I bought in november",
-                  "give me a full list of my transactions", "export all of my charges", "can I see each transaction from last week"] {
+                  "give me a full list of my transactions", "export all of my transactions", "can I see each transaction from last week"] {
             #expect(try await Self.reason(q) == Self.list, "\(q)")
         }
         for q in ["what were my biggest purchases last month", "how many transactions did I make in november",
                   "list my top 5 stores", "please list the total of all bills and card payments due this month",
-                  "show me how much all my purchases came to"] {
-            #expect(try await Self.reason(q) != Self.list, "\(q)")
+                  "show me how much all my purchases came to", "show me all my recurring charges",
+                  "list all the payments due this month", "show me every charge from the streaming service",
+                  "list all my subscriptions", "show me every upcoming bill"] {
+            #expect(try await Self.reason(q, skill: "bills") == nil, "\(q)")
         }
     }
 
