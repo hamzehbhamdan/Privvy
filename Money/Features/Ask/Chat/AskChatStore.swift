@@ -52,7 +52,7 @@ final class AskChatStore {
         if var decoded = try? JSONDecoder().decode(AskConversations.self, from: saved) {
             decoded.merge(data)
             data = decoded
-            if !data.all.isEmpty || !data.learned.entries.isEmpty { save() }
+            if !data.all.isEmpty || !data.learned.isEmpty { save() }
         } else {
             // A file this build can't read (a newer one's, or damaged) is moved aside, not written over: one copy,
             // the latest, which the deletes below remove too.

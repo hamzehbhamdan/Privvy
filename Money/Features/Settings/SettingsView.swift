@@ -107,7 +107,7 @@ struct SettingsView: View {
                             .disabled(app.askChats.conversations.isEmpty && !app.askChats.hasUnreadableCopy)
                         Button("Forget learned wordings") { confirmForgetWordings = true }
                             .buttonStyle(.pillGhost)
-                            .disabled(app.askChats.learned.entries.isEmpty)
+                            .disabled(app.askChats.learned.isEmpty)
                     }
                     if app.oldChats.exist && !app.isDemo {
                         Button("Delete old chats") { confirmDeleteOldChats = true }

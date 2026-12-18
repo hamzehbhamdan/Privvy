@@ -21,7 +21,7 @@ struct MacIntelligenceSettings: View {
                     }
                     LabeledContent("Learned wordings") {
                         Button("Forget…") { confirmForgetWordings = true }
-                            .disabled(app.askChats.learned.entries.isEmpty)
+                            .disabled(app.askChats.learned.isEmpty)
                     }
                 } header: {
                     Text("Ask")

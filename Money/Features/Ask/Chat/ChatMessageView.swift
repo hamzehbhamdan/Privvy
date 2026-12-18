@@ -16,6 +16,8 @@ struct ChatMessageView: View {
     var editable = false
     /// The "How did I do?" row's buttons work (nothing is being worked out).
     var feedbackEnabled = true
+    /// The "How did I do?" row shows: this is the latest answer and it has its words.
+    var showsFeedback = true
     var tap: (Int) -> Void
     /// Yes (true) or No (false) to "How did I do?".
     var feedback: (Bool) -> Void = { _ in }
@@ -46,7 +48,7 @@ struct ChatMessageView: View {
                     } else {
                         said(message.text)
                     }
-                    if message.asksHowDidIDo { howDidIDo }
+                    if message.asksHowDidIDo && showsFeedback { howDidIDo }
                 } else {
                     said([message.line, message.text].compactMap { $0 }.joined(separator: " "))
                     buttons

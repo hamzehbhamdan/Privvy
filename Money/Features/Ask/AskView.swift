@@ -56,6 +56,8 @@ struct AskView: View {
 
     private var store: AskChatStore { app.isDemo ? demoStore : app.askChats }
     private var messages: [AskChatMessage] { store.conversation(conversationID)?.messages ?? [] }
+    /// The latest message from the app: the only answer whose "How did I do?" row shows.
+    private var latestAppID: UUID? { messages.last(where: { $0.from == .app })?.id }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -67,7 +69,7 @@ struct AskView: View {
                         ForEach(messages) { m in
                             ChatMessageView(message: m, card: cardBinding(m), questions: questions, version: version,
                                             live: m.id == liveID && !busy, editable: m.id == aboveID,
-                                            feedbackEnabled: !busy, tap: { tap($0, on: m) },
+                                            feedbackEnabled: !busy, showsFeedback: m.id == latestAppID && m.askedWords != nil, tap: { tap($0, on: m) },
                                             feedback: { feedback($0, on: m) }, listsChanged: {
                                 listChanges += 1
                             })
@@ -328,16 +330,18 @@ struct AskView: View {
         }
     }
 
-    /// Yes or No under answer `m` ("How did I do?"): asked once, so the row goes for good (stored). The words and the
-    /// kind come from the stored answer and the words above it, so this works after the conversation was reopened.
+    /// Yes or No under answer `m` ("How did I do?"): asked once, so the row goes for good (stored). The row is only on
+    /// the latest answer. The words are the ones the engine kept with it (the live state's, as they are) or, after the
+    /// conversation was reopened, the ones stored on the answer: never the nearest message above, which can be a
+    /// button's label.
     private func feedback(_ yes: Bool, on m: AskChatMessage) {
-        guard !busy, m.asksHowDidIDo, let questions, let kindID = m.kindID, let kind = QuestionKind.named(kindID),
-              let i = messages.firstIndex(where: { $0.id == m.id }),
-              let asked = messages[..<i].last(where: { $0.from == .person }) else { return }
+        guard !busy, m.asksHowDidIDo, m.id == latestAppID, let questions, let kindID = m.kindID,
+              let kind = QuestionKind.named(kindID), let asked = m.askedWords else { return }
         store.update(m.id, in: conversationID) { $0.asksHowDidIDo = false }
-        chat.feedback = ChatFeedback(words: ChatWords(text: asked.text, normalized: AskTyping.normalized(asked.text, questions)),
-                                     kind: kind)
-        reply(to: .feedback(yes), words: asked.text)
+        if m.id != liveID || chat.feedback == nil {
+            chat.feedback = ChatFeedback(words: ChatWords(text: asked, normalized: AskTyping.normalized(asked, questions)), kind: kind)
+        }
+        reply(to: .feedback(yes), words: asked)
     }
 
     /// The engine's turn for `input`, added to the conversation. Code decides; the friendly line comes after.
@@ -354,7 +358,9 @@ struct AskView: View {
             let (turn, next, learned, rejected) = await AskChat(typed: typed, learned: store.learned).reply(to: input, state: state)
             if let learned { store.learn(learned.normalized, kind: learned.kind, in: id) }
             if let rejected { store.reject(rejected.normalized, kind: rejected.kind, in: id) }
-            let m = Self.message(for: turn, questions)
+            var m = Self.message(for: turn, questions)
+            // The words an unsure answer asks about stay on it, for its row.
+            if m.asksHowDidIDo { m.askedWords = next.feedback?.words.text }
             store.append(m, to: id)
             busy = false
             // Gone (deleted while it was worked out): nothing on screen builds on it.
