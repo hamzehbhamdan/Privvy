@@ -226,6 +226,14 @@ extension AskChatStore {
         return AskSyncSwitch(on: d.object(forKey: syncKey) as? Bool ?? true, offPending: d.bool(forKey: syncOffPendingKey))
     }
 
+    /// What Delete all conversations and Forget learned wordings reach now, with device sync on or off (`syncOn`) and
+    /// its state as it stands (`AskSyncSwitch.carriesDeletes`).
+    static func deletesReach(syncOn: Bool, state: DeviceSyncState?) -> AskConversationsNote.Reach {
+        let s = syncSwitch
+        guard syncOn, s.on else { return .thisDevice }
+        return s.carriesDeletes(after: state) ? .bothDevices : .thisDeviceForNow
+    }
+
     /// The switch's setter (Settings › Sync on both devices). Turning it off is remembered before the switch changes, so
     /// sync never reads Ask in between.
     nonisolated static func setSync(_ on: Bool) {
@@ -307,10 +315,21 @@ extension AskChatStore {
 
 /// What Settings says about what Ask keeps.
 enum AskConversationsNote {
-    /// `syncing`: device sync is on and so is this device's "Sync Ask conversations".
-    static func text(syncing: Bool, other: String) -> String {
+    /// What deleting conversations or forgetting wordings here reaches (`AskChatStore.deletesReach`).
+    enum Reach {
+        /// Device sync or this device's "Sync Ask conversations" is off.
+        case thisDevice
+        /// Both devices: the other one when they sync.
+        case bothDevices
+        /// The switch is on again, but sync hasn't read Ask here since (or since it couldn't be read): what's deleted or
+        /// forgotten stays here, and the other device's copies come back.
+        case thisDeviceForNow
+    }
+
+    /// Under Ask: what it keeps, and whether it syncs (device sync on, and this device's switch).
+    static func text(reach: Reach, other: String) -> String {
         let kept = "Ask keeps your conversations on this \(Device.model) until you delete them. When you pick one of its guesses, it remembers those words for next time."
-        guard syncing else { return kept + " Nothing leaves this \(Device.model)." }
+        guard reach != .thisDevice else { return kept + " Nothing leaves this \(Device.model)." }
         return kept + " Conversations from the last 90 days and the words it learned sync with your \(other), encrypted, and go nowhere else."
     }
 
@@ -324,16 +343,27 @@ enum AskConversationsNote {
 
     /// What Delete all conversations says it does. Only conversations both devices have are deleted on the other one:
     /// any only it holds stay there.
-    static func deleteAllMessage(syncing: Bool, other: String) -> String {
+    static func deleteAllMessage(reach: Reach, other: String) -> String {
         let here = "Every Ask conversation on this \(Device.model) is deleted"
-        guard syncing else { return here + ". This can't be undone. The wordings Ask learned stay until you forget them." }
-        return here + ", and the ones your \(other) also has are deleted there when they sync. This can't be undone. The wordings Ask learned stay until you forget them."
+        let wordings = " The wordings Ask learned stay until you forget them."
+        switch reach {
+        case .thisDevice: return here + ". This can't be undone." + wordings
+        case .bothDevices: return here + ", and the ones your \(other) also has are deleted there when they sync. This can't be undone." + wordings
+        case .thisDeviceForNow: return here + ". " + notSyncedAgain(other) + " so the ones your \(other) also has stay there and come back here when it does." + wordings
+        }
     }
 
     /// What Forget learned wordings says it does.
-    static func forgetMessage(syncing: Bool, other: String) -> String {
+    static func forgetMessage(reach: Reach, other: String) -> String {
         let here = "Ask forgets the wordings it learned from the guesses you picked, and the answers you said were wrong"
-        guard syncing else { return here + ". Your conversations stay." }
-        return here + ", on this \(Device.model) and on your \(other) when they sync. Your conversations stay."
+        switch reach {
+        case .thisDevice: return here + ". Your conversations stay."
+        case .bothDevices: return here + ", on this \(Device.model) and on your \(other) when they sync. Your conversations stay."
+        case .thisDeviceForNow: return here + ", on this \(Device.model). " + notSyncedAgain(other) + " so your \(other) keeps them, and they come back here when it does. Your conversations stay."
+        }
+    }
+
+    private static func notSyncedAgain(_ other: String) -> String {
+        "Ask hasn't synced with your \(other) again yet,"
     }
 }
