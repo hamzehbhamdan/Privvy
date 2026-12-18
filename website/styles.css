@@ -128,17 +128,9 @@ a:focus-visible{outline:2px solid #9DCBB6;outline-offset:3px}
 .acfan .c{width:280px;top:0;transform:translateX(-50%);z-index:2}
 @media (max-width:640px){.acfan{height:340px;margin-top:24px}.acfan .l,.acfan .r{width:150px;top:48px}.acfan .l{transform:translateX(-96%) rotate(-5deg)}.acfan .r{transform:translateX(-4%) rotate(5deg)}.acfan .c{width:190px}}
 #ask-c .more{align-self:center}
-.ae-top{max-width:1000px;margin:0 auto;text-align:center}.ae-top p{max-width:700px;margin-left:auto!important;margin-right:auto!important}
-#ask-e .card,#ask-e2 .card{align-items:center}
-#ask-e .more,#ask-e2 .more{align-self:center}
-.ae1,.ae2{width:100%;max-width:900px}
-.ae-col{display:flex;flex-direction:column;gap:22px;min-width:0}
-.ae-col figure{margin:0}
-.ae-col img{display:block;width:100%;height:auto}
-.ae1{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin-top:40px;padding:26px 26px 8px;border-radius:28px;background:#F7F6F5}
-.ae1 figcaption{margin:0 0 2px 10px;color:#487265;font-size:13px;font-weight:600;letter-spacing:.02em}
-.ae2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin-top:40px;align-items:start}
-.ae2 .ae-col{gap:28px}.ae2 .ae-col+.ae-col{margin-top:72px}
-.ae2 figcaption{margin:0 0 10px 4px;color:#ECEFEA;font-size:15px;font-weight:600}
-.ae2 img{border-radius:22px;box-shadow:0 0 0 1px rgba(236,239,234,.1),0 30px 60px -28px rgba(0,0,0,.8)}
-@media (max-width:640px){.ae1,.ae2{grid-template-columns:minmax(0,1fr)}.ae1{gap:22px 0;padding:14px 8px 4px}.ae2 .ae-col{gap:22px}.ae2 .ae-col+.ae-col{margin-top:22px}}
+.ae3{position:relative;flex:1 1 440px;aspect-ratio:560/610}
+.ae3 img{position:absolute;display:block;height:auto;border-radius:22px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 40px 80px -30px rgba(0,0,0,.85)}
+.ae3 .b1{left:0;top:0;width:56%;filter:brightness(.9)}
+.ae3 .b2{right:0;top:7%;width:54%;filter:brightness(.9)}
+.ae3 .fr{left:20%;top:22%;width:60%;z-index:2}
+@media (max-width:640px){.ae3{aspect-ratio:auto;display:flex;flex-direction:column}.ae3 img.fr{position:relative;inset:auto;width:100%}.ae3 .b1,.ae3 .b2{display:none}}
