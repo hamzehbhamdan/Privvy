@@ -93,7 +93,23 @@ WRITERS8 = {
     'b8h4': ('blind8', 'h', 'claude', 0, 80,
              '36, saving for a house with a partner while planning a wedding; chatty, upbeat questions, sometimes two at once; asks about progress on saving, big purchases, wedding costs so far, and what to cut back on.'),
 }
+# blind9 (Dec 18, the owner: "Build a fresh set"): four new personas, blind8's shape, to measure how Ask reads time
+# periods (commit 526a5a97) against main before it. Two personas think in stretches of time; two are general. Written
+# by Claude helpers after the period change was committed, blind to the code, and sealed (ids and counts only) until
+# it is scored once. Picked by `ASK_SET=9`.
+WRITERS9 = {
+    'b9h1': ('blind9', 'h', 'claude', 0, 80,
+             '51, a middle-school teacher who budgets by the school year and the seasons; thinks in stretches of time and compares one stretch with another; writes complete, slightly old-fashioned sentences.'),
+    'b9h2': ('blind9', 'h', 'claude', 0, 80,
+             '34, a self-employed contractor paid unevenly who plans weeks and months ahead; asks what is coming due, what came in and went out over different stretches, and how months compare; abbreviates a lot on the phone.'),
+    'b9h3': ('blind9', 'h', 'claude', 0, 80,
+             '26, a grad student living on a stipend; casual lowercase questions with slang and the odd typo; asks whether money will last until the next payment, what subscriptions cost, and where the money is going.'),
+    'b9h4': ('blind9', 'h', 'claude', 0, 80,
+             '58, keeps the household books for herself and her husband; organized and direct; asks for totals, checks one period against another, bills and card payments, and how savings and investments are doing.'),
+}
 SET = os.environ.get('ASK_SET', '5')
+if SET == '9':
+    WRITERS = WRITERS9
 if SET == '6':
     WRITERS = WRITERS6
 if SET == '7':

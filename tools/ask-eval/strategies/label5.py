@@ -32,6 +32,7 @@ the key's limit is raised, GPT can label batches 15-16 and adjudicate again as a
 Set 7 (ASK_SET=7: dev6, readable, and blind7, sealed; Dec 16 late night), fixed before any of it was written: GPT's key
 is at its limit, so two independent Claude Opus labelers label every question (the second's files sit in `openai/` and
 say so in `model`) and two independent Claude Opus adjudicators settle disputes, as for blind6's last batches.
+blind8 and blind9 (ASK_SET=8, 9) are labelled the same way as set 7.
 """
 import collections
 import json
@@ -71,6 +72,8 @@ if SET == '7':
     SETS = {'dev6': ['d6h1', 'd6h2', 'd6h3', 'd6h4', 'd6h5', 'd6h6'], 'blind7': ['b7h1', 'b7h2', 'b7h3', 'b7h4']}
 if SET == '8':
     SETS = {'blind8': ['b8h1', 'b8h2', 'b8h3', 'b8h4']}
+if SET == '9':
+    SETS = {'blind9': ['b9h1', 'b9h2', 'b9h3', 'b9h4']}
 PRICE = {'openai': (5.0, 30.0), 'gemini': (2.0, 12.0)}  # $ per million tokens in, out
 
 
