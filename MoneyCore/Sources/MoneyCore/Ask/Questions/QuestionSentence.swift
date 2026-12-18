@@ -158,6 +158,7 @@ extension Questions {
         case .stream(let s): return s.merchant
         case .amount(let c): return MoneyFormat.string(c, showCents: c % 100 != 0)
         case .month(let m):
+            if slot == .window { return "in " + k.monthName(m) }  // a month ahead, the next one
             let name = k.monthName(m) + (m.year == today.year ? "" : " \(m.year)")
             if ["budgetCategory", "budgetOver"].contains(kind.id) { return m == today.monthKey ? "this month" : "in " + name }
             return name
@@ -253,7 +254,9 @@ extension Questions {
             if r.spans.count >= 2 { return .span(r.spans[0]) }
             return r.span.map { .span($0) } ?? fb(.span(kind.id == "netWorthHigh" ? .oneYear : .oneMonth))
         case .span2: return r.spans.count >= 2 ? .span(r.spans[1]) : nil
-        case .window: return r.days.map { .window($0) } ?? fb(.window(30))
+        case .window:
+            if kind.id == "upcoming", let m = monthAhead(r) { return .month(m) }
+            return r.days.map { .window($0) } ?? fb(.window(30))
         case .overMonths:
             // The months the average really covers: 6 when none is named, and never more than the data has in full.
             let have = fullMonthsOfData()
@@ -288,7 +291,8 @@ extension Questions {
                 if name == Self.allCards { return AccountPick(label: "Owed on your cards", cents: k.parts.cents(.cards), kind: "cards") }
                 return cards.first { $0.name == name }.map { AccountPick(label: $0.name, cents: $0.currentCents ?? 0, kind: "card") }
             },
-            lastMonths: { [self] n in lastMonths(n) })
+            lastMonths: { [self] n in lastMonths(n) },
+            today: today)
         return r.set(slot, value, kind: kind, lookup)
     }
 
@@ -367,6 +371,8 @@ extension Reading {
         var stream: (String) -> RecurringStream? = { _ in nil }
         var card: (String) -> AccountPick? = { _ in nil }
         var lastMonths: (Int) -> Period? = { _ in nil }
+        /// For a month ahead set as a window: the days through its end.
+        var today: DayKey?
     }
 
     /// The reading with one blank changed, with no kind and no data (tests). The screens use
@@ -444,7 +450,10 @@ extension Reading {
             guard r.spans.count >= 2 else { if let first = r.spans.first ?? r.span, first != x { r.spans = [first, x] }; break }
             r.spans = r.spans[0] == x ? [r.spans[1], x] : [r.spans[0], x]
             r.span = r.spans[0]
-        case (.window, .window(let n)): r.days = n
+        case (.window, .window(let n)): r.days = n; r.month = nil
+        case (.window, .month(let m)):
+            r.month = m
+            if let t = lookup.today { r.days = m.lastDay.days(since: t) + 1 }
         case (.card, .card(let name)): r.cards = name.map { [$0] } ?? []
         case (.count, .count(let n)): r.count = n == 5 ? nil : n
         case (.soFar, .soFar(let with)): r.withThisMonth = with

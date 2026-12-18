@@ -19,8 +19,14 @@ import Foundation
     }
 
     /// Goldens answered differently on purpose since round 3 (Dec 17): "since last december" is a year of net worth,
-    /// and interest asked about alone is the interest (the owner: interest an account earned is answerable).
+    /// and interest asked about alone is the interest (the owner: interest an account earned is answerable). Dec 18:
+    /// "the last 3 months" is three calendar months, this one included (not 90 days), and "since March" averages the
+    /// months from March (not the last six).
     static let answeredSinceRound3: [String: (String?, String)] = [
+        "n-income-04": ("Income over the last 3 months (since Oct 1)",
+                        "$12,518.40 came in over the last 3 months (since Oct 1): Salary $12,501.60, Interest $16.80."),
+        "n-income-11": ("Average monthly income over the last 9 full months",
+                        "Your income averaged $6,257.76 a month over the last 9 full months (March to November), from $6,256.20 in March to $6,259.42 in November. That includes interest: Salary $6,250.80 a month and Interest $6.96 a month."),
         "n-netWorth-07": ("How net worth changed over the last year",
                           "Over the last year your net worth went up $43,819.66, from $63,601.35 to $107,421.01. Investment values through Dec 9 are estimates."),
         "n-outside-02": ("Interest that came in this year", "$72.12 of interest came in this year, across your accounts."),

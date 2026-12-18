@@ -73,7 +73,7 @@ struct FakeModel: QuestionModel {
                 if g.shown {
                     guard case .answered(let k, _, let a, _) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }
                     #expect(k.id == g.type, "\(g.id) kind")
-                    #expect(a.text == want, "\(g.id) answer")
+                    #expect(a.text == (QuestionAnswerTests.answeredSinceRound3[g.id]?.1 ?? want), "\(g.id) answer")
                     answered += 1
                 } else {
                     guard case .didYouMean(let k, _) = outcome else { Issue.record("\(g.id): \(outcome)"); continue }

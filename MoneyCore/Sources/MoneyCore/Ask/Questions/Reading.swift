@@ -48,6 +48,8 @@ public struct Reading: Sendable, Hashable {
     // What the prototype's answers read from the words, now part of the reading:
     /// spendAverage, incomeAverage: the months to average over. cashFlow: the span of months it names.
     public var overMonths: Int?
+    /// cashFlow: each month asked for over a period of whole months ("each month since July", "per month Aug–Oct").
+    public var eachMonth = false
     /// cardPayment, payFrom: credit cards named, by account name.
     public var cards: [String] = []
     /// payFrom: "together", "combined", "both", "total"; recurringCompare: also "save", "cancel", "cut".

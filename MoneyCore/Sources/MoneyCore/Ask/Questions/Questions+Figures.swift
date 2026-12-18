@@ -122,4 +122,16 @@ extension QuestionWords {
         let c = data.cashFlow(months: months)
         return (c.sentence, (c.source?.figures ?? []) + AnswerCheck.amounts(in: c.sentence))
     }
+    /// The cash-flow tool over these months, oldest first; `span` says them ("from August to October").
+    func cashFlow(keys: [MonthKey], span: String) -> (text: String, figures: [Cents]) {
+        let c = data.cashFlow(keys: keys, span: span)
+        return (c.sentence, (c.source?.figures ?? []) + AnswerCheck.amounts(in: c.sentence))
+    }
+    /// The months a range covers whole: it starts on a 1st and ends on a month's last day, or today. Nil otherwise.
+    func wholeMonths(_ r: DayRange) -> [MonthKey]? {
+        guard r.start.day == 1, r.end == r.end.monthKey.lastDay || r.end == today else { return nil }
+        var out: [MonthKey] = [], m = r.start.monthKey
+        while m <= r.end.monthKey, out.count < 25 { out.append(m); m = m.next }
+        return out
+    }
 }

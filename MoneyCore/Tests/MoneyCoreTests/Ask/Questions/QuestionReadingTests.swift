@@ -47,6 +47,8 @@ import Foundation
         "n-outside-19": ["amount=$200.00"],
         "n-netWorth-07": ["span=oneYear"],
         "n-bills-17": ["period=this year", "things=Streamflix"],
+        // Dec 18: "the last 3 months" is three calendar months, this one included.
+        "n-income-04": ["period=over the last 3 months (since Oct 1)"],
     ]
 
     @Test func wordsTheAnswersReadAreInTheReading() async throws {

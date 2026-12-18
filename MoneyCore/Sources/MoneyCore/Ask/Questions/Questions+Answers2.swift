@@ -358,9 +358,13 @@ extension Questions {
 
         case "upcoming":
             let days = d.days ?? 30
-            let due = ins.upcoming(days: days).filter { $0.kind != .income }
+            var due = ins.upcoming(days: days).filter { $0.kind != .income }
+            var window = dueWindow(days)
+            if let m = monthAhead(d) {
+                due = due.filter { $0.day >= m.firstDay }
+                window = "in \(k.monthName(m))"  // the next one: no year needed
+            }
             let total = due.reduce(Cents(0)) { $0 + $1.cents }
-            let window = dueWindow(days)
             let t = due.isEmpty ? "Nothing is due \(window)."
                 : "\(money(total)) is due \(window): " + due.map { "\($0.title) \(money($0.cents)) on \(k.day($0.day))" }.joined(separator: ", ") + "."
             return done("Bills and card payments due \(window)", t, [total] + due.map(\.cents),
@@ -457,6 +461,12 @@ extension Questions {
 
     /// The days `upcoming(days:)` covers, in words: "in the next 30 days (through Jan 8)", "before Christmas
     /// (through Dec 24)". Today is the first of the days.
+    /// The month ahead a reading's bills are kept to: its `month`, while the window still runs to that month's end.
+    func monthAhead(_ d: Reading) -> MonthKey? {
+        guard let m = d.month, m > today.monthKey, d.days == m.lastDay.days(since: today) + 1 else { return nil }
+        return m
+    }
+
     func dueWindow(_ days: Int) -> String {
         if days == 1 { return "tomorrow" }
         let last = "through \(k.day(today.adding(days: days - 1)))"

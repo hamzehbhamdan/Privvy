@@ -430,9 +430,117 @@ struct QuestionWords: Sendable {
                        options: .regularExpression) != nil
     }
 
+    static let numberWords = ["one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+                              "ten": 10, "eleven": 11, "twelve": 12]
+    static let numberPattern = #"(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"#
+    /// A month name or its short form, as a group: "jan", "january", "sept", "dec.".
+    static let monthPattern = #"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?"#
+    static func monthNumber(_ word: String) -> Int? { monthShort.firstIndex(of: String(word.prefix(3))).map { $0 + 1 } }
+
+    /// A span of months the words name back from today: "the last 3 months", "the past six months", "12mo",
+    /// "last 3 mos", and whether they're full months ("the last 3 full months"). Not months ahead ("the next 3
+    /// months") or a month ago ("6 months ago"), and not one month ("the past month" is the last 30 days).
+    func monthsSpanNamed(_ q: String) -> (n: Int, full: Bool)? {
+        let l = lower(q)
+        let n = Self.numberPattern
+        let patterns = [
+            #"\b(?:last|past|previous|prior|over the|in the|for the)\s+"# + n + #"\s*((?:full|complete|whole)\s+)?(?:months?|mos?|mths?|mnths?)\b(?!\s+ago)"#,
+            #"(?<![\$\d.,])\b"# + n + #"\s*(?:mos?|mths?|mnths?)\b(?!\s+ago)"#,
+        ]
+        for p in patterns {
+            guard let re = try? NSRegularExpression(pattern: p),
+                  let m = re.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
+                  let num = Range(m.range(at: 1), in: l) else { continue }
+            let word = String(l[num])
+            guard let count = Int(word) ?? Self.numberWords[word], count >= 2 else { continue }
+            let full = m.numberOfRanges > 2 && m.range(at: 2).location != NSNotFound
+            return (min(count, 24), full)
+        }
+        return nil
+    }
+
+    /// "6 months ago", "three months ago": that month.
+    func monthsAgo(_ q: String) -> MonthKey? {
+        let l = lower(q)
+        guard let re = try? NSRegularExpression(pattern: #"\b"# + Self.numberPattern + #"\s*(?:months?|mos?)\s+ago\b"#),
+              let m = re.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
+              let num = Range(m.range(at: 1), in: l) else { return nil }
+        let word = String(l[num])
+        guard let n = Int(word) ?? Self.numberWords[word], n >= 1, n <= 36 else { return nil }
+        return today.monthKey.adding(months: -n)
+    }
+
+    /// A range of months the words name: "Aug-Oct", "from March through May", "between June and September",
+    /// "Feb–Apr 2026", "Nov to Feb". Oldest first. The last month is its latest one up to this month (or of the year
+    /// said); the first is the latest one up to the last. Nil for a single month or two months set side by side.
+    func monthRangeNamed(_ q: String) -> [MonthKey]? {
+        let l = lower(q).replacingOccurrences(of: "\u{2013}", with: "-").replacingOccurrences(of: "\u{2014}", with: "-")
+        let name = Self.monthPattern
+        let pattern = #"\b(from\s+|between\s+)?"# + name + #"(?:\s+(20\d\d))?(\s*-\s*|\s+(?:to|through|thru|till|until|and)\s+)"#
+            + name + #"(?:\s+(20\d\d))?\b"#
+        guard let re = try? NSRegularExpression(pattern: pattern) else { return nil }
+        for m in re.matches(in: l, range: NSRange(l.startIndex..., in: l)) {
+            func group(_ i: Int) -> String? { Range(m.range(at: i), in: l).map { String(l[$0]) } }
+            // "June and July" is two months; "between June and July" is the span.
+            if group(4)?.trimmingCharacters(in: .whitespaces) == "and", group(1)?.hasPrefix("between") != true { continue }
+            guard let a = group(2).flatMap(Self.monthNumber), let b = group(5).flatMap(Self.monthNumber) else { continue }
+            let end = group(6).flatMap(Int.init).map { MonthKey(year: $0, month: b) } ?? latest(b)
+            var start = group(3).flatMap(Int.init).map { MonthKey(year: $0, month: a) } ?? MonthKey(year: end.year, month: a)
+            if group(3) == nil, start > end { start = MonthKey(year: end.year - 1, month: a) }
+            guard start < end, start <= today.monthKey else { continue }
+            var months: [MonthKey] = []
+            var x = start
+            while x <= end, months.count < 25 { months.append(x); x = x.next }
+            return months
+        }
+        return nil
+    }
+
+    /// "Since August", "since the start of March": the month, its latest one up to this month.
+    func sinceMonth(_ q: String) -> MonthKey? {
+        let l = lower(q)
+        guard let re = try? NSRegularExpression(pattern: #"\bsince\s+(?:the\s+(?:start|beginning)\s+of\s+)?"# + Self.monthPattern + #"(?:\s+(20\d\d))?\b"#),
+              let m = re.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
+              let w = Range(m.range(at: 1), in: l), let month = Self.monthNumber(String(l[w])) else { return nil }
+        if let y = Range(m.range(at: 2), in: l).flatMap({ Int(l[$0]) }) { return MonthKey(year: y, month: month) }
+        return latest(month)
+    }
+
+    /// "Lately", "recently", "these days": no period named, but a recent one meant. The last 30 days.
+    func recentPeriod(_ q: String) -> Period? {
+        guard lower(q).range(of: #"\b(lately|recently|these days|nowadays|of late)\b"#, options: .regularExpression) != nil else { return nil }
+        return Period(range: DayRange(today.adding(days: -29), today), words: "in the last 30 days")
+    }
+
+    /// The month ahead the words name for what's due: "next month", or a month's name, which for bills is the next
+    /// one to come ("in January" said in December is next January). This month counts. Nil when none is named, and
+    /// for "the next month" ("over the next month" is the next 30 days) or a day of a month ("by January 15").
+    func monthAhead(_ q: String) -> MonthKey? {
+        let l = lower(q)
+        if l.range(of: #"(?<!the )\bnext month\b"#, options: .regularExpression) != nil { return today.monthKey.next }
+        // "May" only after a word that sets a month ("in may", "for may"): otherwise it's "may I".
+        let pattern = #"\b(?:(?:in|for|of|during|through|thru|until|till|by)\s+may|(?!may\b)"# + Self.monthPattern + #")\b(?!\s*\d)"#
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let m = re.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
+              let r = Range(m.range, in: l) else { return nil }
+        let word = String(l[r]).split(separator: " ").last.map(String.init) ?? ""
+        guard let month = Self.monthNumber(word) else { return nil }
+        return month >= today.month ? MonthKey(year: today.year, month: month) : MonthKey(year: today.year + 1, month: month)
+    }
+
+    /// The words run up to a month rather than name it: "by the end of January", "until January", "before next
+    /// month". Everything from today counts, not only that month's.
+    func untilAMonth(_ q: String) -> Bool {
+        lower(q).range(of: #"\b(by|until|till|til|thru|through|before|up to|ahead of)\s+(the\s+)?(end\s+of\s+)?(next month|"# + Self.monthPattern + #")"#,
+                       options: .regularExpression) != nil
+    }
+
     /// "the last 6 months", "the past half year", "the last quarter": a span of months up to and including this one,
     /// as the app's cash-flow tool counts it. Nil when the question names none.
     func monthsSpan(_ q: String) -> Int? {
+        if let s = monthsSpanNamed(q) { return min(s.n, 12) }
+        // "6 months ago" is a month, not a span.
+        if monthsAgo(q) != nil { return nil }
         if has(q, "half year", "half a year", "half-year", "6 months", "six months") { return 6 }
         if has(q, "last quarter", "past quarter", "3 months", "three months") { return 3 }
         let l = lower(q)
@@ -445,8 +553,27 @@ struct QuestionWords: Sendable {
         return n.map { min(max($0, 1), 12) }
     }
 
+    /// A month's name for a period's words, with its year when it isn't this year's.
+    func monthLabel(_ m: MonthKey) -> String { monthName(m) + (m.year == today.year ? "" : " \(m.year)") }
+
     /// The first period the question names: a month, a span of months, or what the app's reader finds. With its words.
     func periodNamed(_ q: String) -> Period? {
+        // A range of months ("Aug–Oct", "from March through May"): this month's part so far when it ends here.
+        if let ms = monthRangeNamed(q), let first = ms.first, let last = ms.last {
+            return Period(range: DayRange(first.firstDay, min(last.lastDay, today)), words: "from \(monthLabel(first)) to \(monthLabel(last))")
+        }
+        // "The last 3 months": three calendar months, this one included, as the month-by-month lists count them;
+        // "the last 3 full months" leaves this one out. Said with the dates, since "3 months" can be read other ways.
+        if let s = monthsSpanNamed(q) {
+            if s.full {
+                let months = fullMonths(s.n)
+                return Period(range: DayRange(months[0].firstDay, months[months.count - 1].lastDay),
+                              words: "over the last \(s.n) full months (\(monthLabel(months[0])) to \(monthLabel(months[months.count - 1])))")
+            }
+            let start = today.monthKey.adding(months: -(s.n - 1)).firstDay
+            return Period(range: DayRange(start, today), words: "over the last \(s.n) months (since \(day(start)))")
+        }
+        if let m = monthsAgo(q) { return Period(range: monthRange(m), words: "in \(monthLabel(m))") }
         // A month of another year named by the words around it ("groceries last december", "since november last year").
         if let m = monthsNamed(q).first, m.year != latest(m.month).year {
             let name = monthName(m) + " \(m.year)"
@@ -478,6 +605,6 @@ struct QuestionWords: Sendable {
             return Period(range: monthRange(m),
                           words: m == today.monthKey ? "this month" : m == today.monthKey.previous && has(q, "last month") ? "last month" : "in \(monthName(m))")
         }
-        return nil
+        return recentPeriod(q)
     }
 }

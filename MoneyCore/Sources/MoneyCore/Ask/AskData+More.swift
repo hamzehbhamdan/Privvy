@@ -373,13 +373,19 @@ extension AskData {
     func cashFlow(months: Int, figure: String = "") -> AskResult {
         let n = min(max(months, 1), 12)
         let current = today.monthKey
+        return cashFlow(keys: (0..<n).reversed().map { current.adding(months: -$0) }, span: nil, figure: figure)
+    }
+
+    /// The cash-flow tool over these months, oldest first (months before the data are left out). `span` says them
+    /// ("from August to October"); nil: "over the last N months", the months up to this one.
+    func cashFlow(keys all: [MonthKey], span named: String?, figure: String = "") -> AskResult {
         let firstData = insights.summary.rows.map(\.txn.day).min()?.monthKey
-        let keys = (0..<n).reversed().map { current.adding(months: -$0) }.filter { m in firstData.map { m >= $0 } ?? false }
+        let keys = all.filter { m in firstData.map { m >= $0 } ?? false }
         guard let firstKey = keys.first else {
             let sentence = "There's no income or spending recorded yet."
             return AskResult(tool: AskToolName.cashFlow, source: nil, detail: "No transactions yet. Answer: \(sentence)", sentence: sentence)
         }
-        let whole = DayRange(firstKey.firstDay, today)
+        let whole = DayRange(firstKey.firstDay, min(keys[keys.count - 1].lastDay, today))
         let flows = keys.map { (month: $0, flow: insights.summary.cashFlow(range: daysSoFar($0))) }
         let income = flows.reduce(Cents(0)) { $0 + $1.flow.income }
         let spending = flows.reduce(Cents(0)) { $0 + $1.flow.spending }
@@ -387,7 +393,7 @@ extension AskData {
         func left(_ f: CashFlow) -> String {
             f.net >= 0 ? "\(money(f.net)) left" : "\(money(-f.net)) over"
         }
-        let span = keys.count == 1 ? "this month so far" : "over the last \(keys.count) months"
+        let span = named ?? (keys.count == 1 ? "this month so far" : "over the last \(keys.count) months")
         func line(_ x: (month: MonthKey, flow: CashFlow)) -> String {
             "\(monthLabel(x.month)): in \(money(x.flow.income)), spent \(money(x.flow.spending)), \(left(x.flow))"
         }

@@ -135,7 +135,13 @@ public struct Questions: Sendable {
         case "spendAverage", "incomeAverage":
             r.overMonths = averageMonths(q)
             r.asksSaving = kind.id == "spendAverage" && asksSaving(q)
-        case "cashFlow": r.overMonths = k.monthsSpan(q)
+        case "cashFlow":
+            r.overMonths = k.monthsSpan(q)
+            r.eachMonth = k.lower(q).range(of: #"\b(each|every|per|a|by)\s+month\b|\bmonth by month\b|\bmonthly\b|\bavg\b|\baverage\b"#,
+                                         options: .regularExpression) != nil
+        case "upcoming":
+            // A month ahead ("in January", "next month"): `window` runs through its last day, and the answer keeps its items.
+            if let m = k.monthAhead(q), m > today.monthKey, !k.untilAMonth(q), r.days == m.lastDay.days(since: today) + 1 { r.month = m }
         case "cardPayment": r.cards = k.accountsNamed(q).filter { $0.kind == .credit }.map(\.name)
         case "recurringCompare":
             r.together = k.has(q, "together", "combined", "both", "total", "in all", "save", "cancel", " cut ", "drop")
@@ -529,6 +535,8 @@ public struct Questions: Sendable {
             if n >= 1 { return n }
         }
         if has("before payday", "before my paycheck", "before i get paid"), let pay = k.nextPaycheck { return max(1, pay.day.days(since: today)) }
+        // A month ahead ("in January", "next month"): through its last day; this month is the rest of it.
+        if let m = k.monthAhead(q) { return m == today.monthKey ? restOfMonth() : m.lastDay.days(since: today) + 1 }
         if has("2 weeks", "two weeks", "14 days", "fortnight") { return 14 }
         if has("3 weeks", "three weeks", "21 days") { return 21 }
         if has("week", "7 days", "seven days") { return 7 }
@@ -542,6 +550,16 @@ public struct Questions: Sendable {
 
     /// Months to average over, when the question names them ("last 3 months", "the past year", "this year").
     func namedAverageMonths(_ q: String) -> Int? {
+        // A range of months that ends last month or this one ("Feb–Nov", "Aug through Dec"): its full months.
+        if let ms = k.monthRangeNamed(q) {
+            let full = ms.filter { $0 < today.monthKey }
+            if let last = full.last, last == today.monthKey.previous { return full.count }
+        }
+        // "Since August": the full months from it.
+        if let m = k.sinceMonth(q), m < today.monthKey {
+            let last = today.monthKey.previous
+            return (last.year - m.year) * 12 + last.month - m.month + 1
+        }
         if let n = k.monthsSpan(q) { return n }
         if k.has(q, "past year", "last year", "over a year", "over the year", "12 months", "twelve months", "past 12", "last 12") { return 12 }
         if k.has(q, "this year", "ytd") { return max(today.month - 1, 1) }

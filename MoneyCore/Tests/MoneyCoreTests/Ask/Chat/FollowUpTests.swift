@@ -165,7 +165,7 @@ import Foundation
         let (a, _) = try await Self.run("and what about corner bean over the last three months", kind: "spendOn", above: Self.spend)
         let r = try #require(Self.reading(a))
         #expect(Self.isFollowUp(a) && r.things == [.store("Corner Bean Coffee")])
-        #expect(r.period?.words == "over the last 3 months", "\(String(describing: r.period))")
+        #expect(r.period?.words == "over the last 3 months (since Oct 1)", "\(String(describing: r.period))")
     }
 
     @Test func detailTheQuestionHasNoBlankForIsNew() async throws {

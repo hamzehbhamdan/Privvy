@@ -490,6 +490,10 @@ extension Questions {
                 let a = k.cashFlow(months: n)
                 return done("Income against spending over the last \(n) months, with the monthly average", a.text, a.figures)
             }
+            if let p = d.period, d.eachMonth, let keys = k.wholeMonths(p.range), keys.count >= 2 {
+                let a = k.cashFlow(keys: keys, span: p.words)
+                return done("Income against spending \(p.words), month by month, with the monthly average left over", a.text, a.figures)
+            }
             if let p = d.period {
                 let f = s.cashFlow(range: p.range)
                 let t = "\(p.words.prefix(1).uppercased() + p.words.dropFirst()) \(money(f.income)) came in and you spent \(money(f.spending)), "
