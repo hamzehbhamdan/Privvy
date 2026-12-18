@@ -112,6 +112,16 @@ import Foundation
         #expect(!list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: pts + [.init(label: "C", cents: 1)])))
     }
 
+    /// The chart keeps the top rows and adds the rest up as "Other": still nothing the rows don't say.
+    @Test func aRankedChartThatAddsUpTheLastRowsRepeatsThem() {
+        let list = AnswerList(lead: "", rows: [AnswerRow(label: "A", cents: 300), AnswerRow(label: "B", cents: 200),
+                                               AnswerRow(label: "C", cents: 50), AnswerRow(label: "D", cents: 25)])
+        let top = [AskChart.Point(label: "A", cents: 300), AskChart.Point(label: "B", cents: 200)]
+        #expect(list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: top + [.init(label: "Other", cents: 75)])))
+        #expect(!list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: top + [.init(label: "Other", cents: 74)])))
+        #expect(!list.repeats(AskChart(title: "", subtitle: "", style: .ranked, points: top + [.init(label: "C", cents: 75)])))
+    }
+
     @Test func whereMyMoneyWentRepeatsItsChartAndOthersDont() async throws {
         let qs = try await QuestionReadingTests.questions()
         for (words, id, repeats) in [("where did my money go in november", "spendByCategory", true),

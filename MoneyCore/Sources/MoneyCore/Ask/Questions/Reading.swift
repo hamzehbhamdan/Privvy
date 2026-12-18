@@ -135,11 +135,17 @@ public struct AnswerList: Sendable, Equatable {
         self.after = after
     }
 
-    /// Whether `chart` only repeats these rows: a ranked chart whose points are the rows, one for one and in order,
-    /// with the same labels and amounts. The card leaves such a chart out and draws share bars on the rows instead.
+    /// Whether `chart` only repeats these rows: a ranked chart whose points are the rows in order, with the same labels
+    /// and amounts, where the last point may instead be "Other" adding up the rows from there on (a ranked chart keeps
+    /// its top 7). The card leaves such a chart out and draws share bars on the rows instead.
     public func repeats(_ chart: AskChart?) -> Bool {
-        guard let chart, chart.style == .ranked, chart.points.count == rows.count, !rows.isEmpty else { return false }
-        return zip(rows, chart.points).allSatisfy { row, point in row.label == point.label && row.cents == point.cents }
+        guard let chart, chart.style == .ranked, let last = chart.points.last, chart.points.count <= rows.count else { return false }
+        let same = zip(rows, chart.points.dropLast()).allSatisfy { row, point in row.label == point.label && row.cents == point.cents }
+        guard same else { return false }
+        let rest = rows[(chart.points.count - 1)...]
+        if rest.count == 1, let row = rest.first { return row.label == last.label && row.cents == last.cents }
+        let cents = rest.map(\.cents)
+        return last.label == "Other" && !cents.contains(nil) && cents.reduce(Cents(0)) { $0 + ($1 ?? 0) } == last.cents
     }
 }
 
