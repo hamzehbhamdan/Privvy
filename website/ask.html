@@ -304,7 +304,7 @@
 .ts-t td small{display:block;margin-top:2px;color:#6E7179;font-size:12.5px}
 .ts-t th:not(:first-child),.ts-t td:not(:first-child){padding:12px 0 12px 14px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ts-t th:not(:first-child){padding-top:0;padding-bottom:10px;white-space:normal}
-.ts-t td:first-child{width:42%}
+.ts-t td:first-child{width:30%}
 .ts-t tr.ship td:not(:first-child){font-weight:600;color:#292C33}
 .ts-t tr.grp td{width:auto;padding:22px 0 8px;text-align:left;white-space:normal;color:#487265;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .ts-fn{margin:14px 0 0;color:#6E7179;font-size:13.5px;line-height:1.55}
@@ -771,24 +771,24 @@
 <div class="ts-card">
 <h4>On your device, beside two cloud models</h4>
 <table class="ref ts-t">
-<thead><tr><th>Model</th><th>Answered correctly</th><th>Answered wrong</th><th>Average time</th></tr></thead>
+<thead><tr><th>Model</th><th>Right, of answers given</th><th>Wrong, of answers given</th><th>Answered, of those it could</th><th>Median time</th><th>Cost per question</th></tr></thead>
 <tbody>
-<tr class="ship"><td><b>Ask, on your device</b><span>Four small models, Apple’s checks, the gate and three guards</span></td><td data-l="Answered correctly">82.7%<small>249 of 301</small></td><td data-l="Answered wrong">7.3%<small>22 of 301</small></td><td data-l="Average time">0.86 s</td></tr>
-<tr class="grp"><td colspan="4">For comparison only: cloud models, on the same questions</td></tr>
-<tr><td><b>Claude Sonnet</b><span>Anthropic’s cloud model</span></td><td data-l="Answered correctly">87.4%<small>263 of 301</small></td><td data-l="Answered wrong">12.6%<small>38 of 301</small></td><td data-l="Average time">3.61 s</td></tr>
-<tr><td><b>Claude Haiku</b><span>Anthropic’s cloud model</span></td><td data-l="Answered correctly">85.0%<small>256 of 301</small></td><td data-l="Answered wrong">14.3%<small>43 of 301</small></td><td data-l="Average time">3.38 s</td></tr>
+<tr class="ship"><td><b>Ask, on your device</b><span>Four small models, Apple’s checks, the gate and three guards</span></td><td data-l="Right, of answers given">88.0%<small>184 of 209</small></td><td data-l="Wrong, of answers given">12.0%<small>25 of 209</small></td><td data-l="Answered, of those it could">88.3%<small>203 of 230</small></td><td data-l="Median time">1.00 s</td><td data-l="Cost per question">Free</td></tr>
+<tr class="grp"><td colspan="6">For comparison only: cloud models, on the same questions</td></tr>
+<tr><td><b>Claude Sonnet</b><span>Anthropic’s cloud model</span></td><td data-l="Right, of answers given">83.8%<small>196 of 234</small></td><td data-l="Wrong, of answers given">16.2%<small>38 of 234</small></td><td data-l="Answered, of those it could">100%<small>230 of 230</small></td><td data-l="Median time">3.01 s</td><td data-l="Cost per question">About $0.007</td></tr>
+<tr><td><b>Claude Haiku</b><span>Anthropic’s cloud model</span></td><td data-l="Right, of answers given">81.8%<small>193 of 236</small></td><td data-l="Wrong, of answers given">18.2%<small>43 of 236</small></td><td data-l="Answered, of those it could">99.6%<small>229 of 230</small></td><td data-l="Median time">2.69 s</td><td data-l="Cost per question">About $0.0006</td></tr>
 </tbody>
 </table>
-<p class="ts-fn">Out of all 301. “Answered correctly” means a right answer to a question that fits a type, at once or with the right one among its top 3 suggestions, or saying it can’t, or offering its top 3, to a question that fits none. “Answered wrong” means a wrong answer shown. The cloud models never offer a top 3, so theirs are right at once. Times are the average to the first reply, on a Mac: on your device with Apple Intelligence on and other work running, and the cloud models over the internet. On your device, a question that needs no Apple check is answered in about 0.02 s. They’re Anthropic’s <code>claude-sonnet-5-5</code> and <code>claude-haiku-5-5</code>, tested only to compare: Ask doesn’t use them, and nothing you ask leaves your device.</p>
+<p class="ts-fn">An answer given is any answer shown, including one to a question that fits none of the 36 types, which counts as wrong. On your device, an answer you reach by tapping one of its top 3 suggestions counts too: right when it’s right, and wrong when the right type came back with the wrong figures. Suggestions to a question that fits none aren’t an answer. “Answered” is out of the 230 questions a type fits; the cloud models never offer a top 3. Times are the median to the first reply, on a Mac: on your device with Apple Intelligence on and other work running, and the cloud models over the internet. Cost is the average per question, from the tokens each run used at Anthropic’s list prices. The cloud models are <code>claude-sonnet-5-5</code> and <code>claude-haiku-5-5</code>, tested only to compare: Ask doesn’t use them, and nothing you ask leaves your device.</p>
 </div>
 </div>
 <div class="ts-notes">
 <h4>What these numbers say</h4>
 <ul>
 <li><b>It isn’t where it should be yet.</b><span>The goals are to answer 90–95% of the questions that fit a type at once, and be right on over 95% of what it shows. Questions in personas’ own voices still keep it under both.</span></li>
-<li><b>It holds back rather than guess.</b><span>It answered wrong on 7.3%, less often than either cloud model. The other 10.0% got no answer where one was possible: it said it can’t, or none of its top 3 was right.</span></li>
+<li><b>It holds back rather than guess.</b><span>When it answers, it’s right 88.0% of the time, to 81.8–83.8% for the cloud models. In return it answers fewer: 88.3% of the questions it could, to their 99.6–100%.</span></li>
 <li><b>The guards removed nothing this time.</b><span>They were built against earlier sets’ wrong answers. On blind8, a set they had never seen, they removed none.</span></li>
-<li><b>The cloud models get more right.</b><span>They’re correct on 85.0–87.4%, to 82.7% on your device. But they answer nearly everything, so they’re wrong more often too. They take 3.38–3.61 s on average to its 0.86 s, and every question would have to leave your device.</span></li>
+<li><b>The cloud models answer nearly everything.</b><span>But they’re wrong more often when they do, take a median 2.69–3.01 s to its 1.00 s, and cost up to about $0.007 a question where it’s free. Every question would also have to leave your device.</span></li>
 </ul>
 </div>
 </div>
