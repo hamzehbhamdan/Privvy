@@ -34,6 +34,9 @@ public struct SyncStamp: Hashable, Codable, Sendable {
 
     public static let baselineDate = Date(timeIntervalSince1970: 0)
     public var isBaseline: Bool { editedAt == SyncStamp.baselineDate }
+    /// Dated before the baseline: only ever a return stamp (`DeviceSyncApply.returnDate`), an Ask value stamped as Ask
+    /// came back to sync on its device.
+    var isReturn: Bool { editedAt < SyncStamp.baselineDate }
 
     public init(editedAt: Date, deviceID: String, deleted: Bool = false, valueHash: String) {
         self.editedAt = editedAt
@@ -172,6 +175,10 @@ public struct DeviceSyncState: Codable, Sendable {
     /// told from one read all along (`EditKeys.yieldOnReturn`). Nil when none, and in a state saved before it was
     /// kept. Its `yieldOnReturn` folders are kept through a start-over (`startingOver`).
     public var unknownAtLastLook: Set<String>?
+    /// The stamps dated as returns (`SyncStamp.isReturn`) in the `yieldOnReturn` folders when sync started over, kept
+    /// for the next look, which dates a value still as it was as a return again (`DeviceSyncApply.observe`). Nil when
+    /// none, once that look is made, and in a state saved before they were kept.
+    public var returnStamps: [String: SyncStamp]?
 
     /// The iCloud deletes this device still owes (recovery seals, its own bundles), until the server confirms each.
     /// Kept through a start-over (Off is when most are owed) and a mode switch.
@@ -230,6 +237,15 @@ public struct DeviceSyncState: Codable, Sendable {
         // its return, so what was deleted there meanwhile yields (`EditKeys.yieldOnReturn`).
         let away = (unknownAtLastLook ?? []).intersection(EditKeys.yieldOnReturn)
         fresh.unknownAtLastLook = away.isEmpty ? nil : away
+        // So is what such a folder held when it came back: a value dated as a return still yields after the start-over,
+        // until a real stamp takes its place (an edit or delete on either device, or a real stamp taken from the other
+        // one). Otherwise the next look would stamp it as a baseline, and a delete made here while the folder was away
+        // would then take the place of the copy the other device keeps back (an Ask conversation older than 90 days).
+        var returned = returnStamps ?? [:]
+        for (key, s) in stamps.stamps where s.isReturn && !s.deleted && DeviceSyncApply.isIn(EditKeys.yieldOnReturn, key) {
+            returned[key] = s
+        }
+        fresh.returnStamps = returned.isEmpty ? nil : returned
         return fresh
     }
 

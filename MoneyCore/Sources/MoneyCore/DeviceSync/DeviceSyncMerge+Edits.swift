@@ -53,7 +53,8 @@ extension DeviceSyncMerge {
     /// Which value a key keeps. Both devices give the same answer for the same pair of stamps and values.
     /// - A return stamp (dated before the baseline, `DeviceSyncApply.returnDate`: a folder coming back to sync on the
     ///   other device) never takes the place of a value held here without a stamp (one this device keeps back, Ask's
-    ///   older conversations): each device keeps its own, as with ageing. It still fills a key never seen here.
+    ///   older conversations): each device keeps its own, as with ageing, through a start-over too
+    ///   (`DeviceSyncState.returnStamps`), until a real stamp for the key arrives. It still fills a key never seen here.
     /// - The newer stamp wins. (So a return stamp loses to any value held here with a stamp too.)
     /// - A tie with equal values changes nothing.
     /// - A tie of two baseline stamps where one side has nothing (default or deleted): the value present wins.
@@ -61,7 +62,7 @@ extension DeviceSyncMerge {
     static func winner(local: SyncStamp?, localHash: String?, remote: SyncStamp?, remoteHash: String?,
                        phoneDeviceID: String?) -> EditWinner {
         guard let remote else { return .local }
-        guard let local else { return remote.editedAt < SyncStamp.baselineDate && localHash != nil ? .local : .remote }
+        guard let local else { return remote.isReturn && localHash != nil ? .local : .remote }
         if remote.editedAt != local.editedAt { return remote.editedAt > local.editedAt ? .remote : .local }
         if localHash == remoteHash { return .same }
         if local.isBaseline && remote.isBaseline && (localHash == nil) != (remoteHash == nil) {

@@ -244,7 +244,9 @@ public enum DeviceSyncApply {
     /// what both held from the first sync, and what it keeps back), and what only this device holds still goes. (Its
     /// stamps were forgotten while it was unknown, so this device's deletions from then come back, or for what the other
     /// device keeps back, stay here only.) A start-over in between keeps the folder away (`startingOver`): the first
-    /// sync that follows is still its return.
+    /// sync that follows is still its return. A start-over after it keeps the return stamps of values still as they
+    /// were (`DeviceSyncState.returnStamps`), so they still yield. Two return stamps (both devices' folders away at
+    /// once) go by date like any others: the device back first wins.
     ///
     /// Keys in `keptBack` (`SyncExtras.keptBack`) are left out like an unknown folder's: their stamps are forgotten and
     /// none is marked deleted.
@@ -265,6 +267,16 @@ public enum DeviceSyncApply {
         for key in keptBack { values[key] = nil }
         state.stamps.observe(values, parents: EditKeys.parents(payload), deviceID: state.deviceID, now: now,
                              baseline: baseline)
+        // The first look after a start-over: a value that was dated as a return and is still as it was gets that stamp
+        // back (`DeviceSyncState.returnStamps`), so it still yields. One changed, gone or kept back meanwhile doesn't,
+        // nor one in a folder unknown now: the look that reads it again is a return anyway. (A first sync waits for a
+        // locked folder, so this look never finds one.)
+        for (key, s) in state.returnStamps ?? [:] where !isIn(unread, key) {
+            if let fresh = state.stamps.stamps[key], !fresh.deleted, fresh.valueHash == s.valueHash {
+                state.stamps.stamps[key] = s
+            }
+        }
+        state.returnStamps = nil
         if !returning.isEmpty {
             // From this device's latest time, so a later return here is dated earlier even if the clock went back.
             let returnedAt = returnDate(max(now, state.stamps.maxSeen))

@@ -4,10 +4,12 @@ import Foundation
 ///
 /// Turning it off is remembered (`offPending`) until sync has looked with Ask unknown and saved that look
 /// (`letGo(after:)`), so the time it was off holds even if it's turned on again before any sync runs (a burst of changes,
-/// a bank refresh holding the send): nothing deleted or forgotten here meanwhile reaches the other device, and its
-/// recent copies come back, since the folder's values yield to the other device's as it returns
-/// (`EditKeys.yieldOnReturn`). (Older conversations it keeps back stay there, and stay deleted here.)
-/// That holds until the look after that, the first to read Ask again (`carriesDeletes`).
+/// a bank refresh holding the send): nothing deleted or forgotten here meanwhile reaches the other device while its own
+/// switch is on, and its recent copies come back, since the folder's values yield to the other device's as it returns
+/// (`EditKeys.yieldOnReturn`). (Older conversations it keeps back stay there, and stay deleted here, through any later
+/// sync start-over too, until a reply there brings one back.) That holds until the look after that, the first to read
+/// Ask again (`carriesDeletes`). With both switches off at once, the device back first wins: conversations it deleted
+/// meanwhile are deleted on the other too.
 public struct AskSyncSwitch: Equatable, Sendable {
     /// What the person chose.
     public var on: Bool
@@ -30,7 +32,7 @@ public struct AskSyncSwitch: Equatable, Sendable {
     /// Whether a delete or forget made here now reaches the other device (what Settings' Delete all conversations and
     /// Forget learned wordings say): sync reads Ask, and its last look (`last`, the state as it stands) did too. After a
     /// time off, or one Ask couldn't be read, it's false until a look has read Ask again: what's deleted or forgotten
-    /// meanwhile isn't deleted on the other device, and its recent copies come back.
+    /// meanwhile isn't deleted on the other device, and its recent copies come back, while its own switch is on.
     public func carriesDeletes(after last: DeviceSyncState?) -> Bool {
         readsAsk && last?.unknownAtLastLook?.contains(DeviceSyncExtrasCodec.askPrefix) != true
     }

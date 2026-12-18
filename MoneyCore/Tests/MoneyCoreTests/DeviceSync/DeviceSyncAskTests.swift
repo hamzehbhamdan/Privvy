@@ -542,6 +542,139 @@ import Testing
         #expect(w(nil, "a", real, nil) == .remote)
     }
 
+    /// The set-up of `deletesWhileOffOfConversationsOlderThan90DaysStayOnTheOtherDevice`, less the new conversation:
+    /// eight conversations both devices hold from more than 90 days ago (kept back on both), deleted on the iPhone while
+    /// its switch is off, then on again. The Mac keeps all eight; the iPhone's tombstones carry return stamps.
+    static func keptBackOnTheMacDeletedWhileOffOnTheIPhone() async throws
+        -> (phone: AskSyncDevice, mac: AskSyncDevice, ids: [UUID], later: Date) {
+        var list: [(UUID, [AskChatMessage])] = []
+        for n in 1...8 { list.append(conversation(n, at: Double(n) * 10)) }
+        let ids = list.map(\.0)
+        let (phone, mac) = try await paired(phone: store(list))
+        let later = at(100 * day)
+        await phone.setClock(later)
+        await mac.setClock(later)
+        try await exchange(phone, mac, at: later)
+        await phone.setSwitch(false)
+        _ = try await send(phone, to: mac, at: later.addingTimeInterval(100))
+        await phone.change { a in for c in ids { a.delete(c, at: later.addingTimeInterval(150)) } }
+        try await exchange(phone, mac, at: later.addingTimeInterval(200))
+        await phone.setSwitch(true)
+        try await exchange(phone, mac, at: later.addingTimeInterval(300))
+        for c in ids { #expect(await mac.ask.live(c)?.messages.count == 2) }
+        return (phone, mac, ids, later)
+    }
+
+    /// The iPhone still holds each tombstone with a return stamp, and the Mac holds no stamp for it.
+    static func tombstonesStillYield(_ phone: AskSyncDevice, _ mac: AskSyncDevice, _ ids: [UUID]) async {
+        for c in ids {
+            let key = DeviceSyncExtrasCodec.askConversationPrefix + c.uuidString
+            #expect(await phone.state.stamps.stamps[key].map { $0.editedAt < SyncStamp.baselineDate } == true)
+            #expect(await mac.state.stamps.stamps[key] == nil)
+        }
+    }
+
+    /// After an exchange, neither device has anything new for the other: each one's next bundle holds only stamps the
+    /// other already sent or received (`DeviceSyncPeerView.needsSend`), so nothing goes back and forth.
+    static func settles(_ a: AskSyncDevice, _ b: AskSyncDevice, at now: Date) async throws {
+        let fromA = try await send(a, to: b, at: now)
+        let fromB = try await send(b, to: a, at: now.addingTimeInterval(2))
+        var viewA = DeviceSyncPeerView(), viewB = DeviceSyncPeerView()
+        viewA.sent(fromA)
+        viewA.received(fromB)
+        viewB.sent(fromB)
+        viewB.received(fromA)
+        let nextA = try await a.prepare(now: now.addingTimeInterval(4))
+        let nextB = try await b.prepare(now: now.addingTimeInterval(6))
+        #expect(!viewA.needsSend(nextA))
+        #expect(!viewB.needsSend(nextB))
+    }
+
+    /// Days after the return, sync starts over on the iPhone (turned off and on, or a rescan). Its tombstones are still
+    /// dated as returns, so the Mac still keeps all eight and the two settle. A reply on the Mac still brings one back.
+    @Test func aStartOverOnTheIPhoneAfterItsReturnKeepsWhatTheMacKeepsBack() async throws {
+        let (phone, mac, ids, later) = try await Self.keptBackOnTheMacDeletedWhileOffOnTheIPhone()
+        let then = later.addingTimeInterval(5 * Self.day)
+        await phone.setClock(then)
+        await mac.setClock(then)
+        await phone.startOver()
+        try await Self.exchange(phone, mac, at: then)
+        for c in ids {
+            #expect(await mac.ask.live(c)?.messages.count == 2)
+            #expect(await phone.ask.live(c) == nil)
+        }
+        await Self.tombstonesStillYield(phone, mac, ids)
+        try await Self.settles(phone, mac, at: then.addingTimeInterval(100))
+
+        await mac.change { $0.append(Self.person(7, "and in November?", at: 105 * Self.day + 400), to: ids[0]) }
+        try await Self.exchange(mac, phone, at: then.addingTimeInterval(500))
+        #expect(await phone.ask.live(ids[0])?.messages.count == 3)
+        #expect(await mac.ask.live(ids[1])?.messages.count == 2)
+        #expect(await phone.ask.live(ids[1]) == nil)
+    }
+
+    /// The same with the Mac starting over: the iPhone starts over with it, and its tombstones still yield.
+    @Test func aStartOverOnTheMacAfterTheIPhonesReturnKeepsWhatTheMacKeepsBack() async throws {
+        let (phone, mac, ids, later) = try await Self.keptBackOnTheMacDeletedWhileOffOnTheIPhone()
+        let then = later.addingTimeInterval(5 * Self.day)
+        await phone.setClock(then)
+        await mac.setClock(then)
+        await mac.startOver()
+        try await Self.exchange(mac, phone, at: then)
+        for c in ids {
+            #expect(await mac.ask.live(c)?.messages.count == 2)
+            #expect(await phone.ask.live(c) == nil)
+        }
+        await Self.tombstonesStillYield(phone, mac, ids)
+        try await Self.settles(mac, phone, at: then.addingTimeInterval(100))
+
+        // A start-over on each side in turn changes nothing either.
+        await phone.startOver()
+        try await Self.exchange(phone, mac, at: then.addingTimeInterval(200))
+        await mac.startOver()
+        try await Self.exchange(mac, phone, at: then.addingTimeInterval(300))
+        for c in ids { #expect(await mac.ask.live(c)?.messages.count == 2) }
+        await Self.tombstonesStillYield(phone, mac, ids)
+    }
+
+    /// A start-over keeps Ask's stamps dated as returns, and only those, for the next look: there a value still as it
+    /// was is dated as a return again, while one changed or gone meanwhile isn't. A second start-over before that look
+    /// keeps them too. Once a real edit replaces one, a later start-over doesn't keep it.
+    @Test func aStartOverKeepsReturnStampsOnlyForAskValuesStillAsTheyWere() {
+        let a = Data("a".utf8), b = Data("b".utf8), b2 = Data("b2".utf8), d = Data("d".utf8), p = Data("p".utf8)
+        let returned = DeviceSyncApply.returnDate(Self.at(100))
+        let kept = "ask/conv/A", changed = "ask/conv/B", gone = "ask/conv/C", real = "ask/conv/D", other = "placelist/x"
+        var state = DeviceSyncState(deviceID: "phone-1", role: .phone)
+        state.firstSyncAt = Self.at(60)
+        state.stamps.stamps = [
+            kept: SyncStamp(editedAt: returned, deviceID: "phone-1", valueHash: EditKeys.hash(a)),
+            changed: SyncStamp(editedAt: returned, deviceID: "phone-1", valueHash: EditKeys.hash(b)),
+            gone: SyncStamp(editedAt: returned, deviceID: "phone-1", valueHash: EditKeys.hash(d)),
+            real: SyncStamp(editedAt: Self.at(100), deviceID: "mac-1", valueHash: EditKeys.hash(d)),
+            other: SyncStamp(editedAt: returned, deviceID: "phone-1", valueHash: EditKeys.hash(p)),
+        ]
+        let payload = BackupPayload(exportedAt: Self.t0)
+
+        var s = state.startingOver().startingOver()
+        #expect(s.stamps.stamps.isEmpty)
+        #expect(s.firstSyncAt == nil)
+        DeviceSyncApply.observe(&s, payload: payload, extras: [kept: a, changed: b2, real: d, other: p], now: Self.at(200))
+        #expect(s.stamps.stamps[kept] == state.stamps.stamps[kept])
+        #expect(s.stamps.stamps[changed]?.isBaseline == true)
+        #expect(s.stamps.stamps[gone] == nil)
+        #expect(s.stamps.stamps[real]?.isBaseline == true)
+        #expect(s.stamps.stamps[other]?.isBaseline == true)
+
+        // Edited here: a real stamp replaces the return stamp, and the next start-over keeps nothing of it.
+        s.firstSyncAt = Self.at(250)
+        DeviceSyncApply.observe(&s, payload: payload, extras: [kept: b, changed: b2, real: d, other: p], now: Self.at(300))
+        #expect(s.stamps.stamps[kept]?.editedAt == Self.at(300))
+        var again = s.startingOver()
+        DeviceSyncApply.observe(&again, payload: payload, extras: [kept: b, changed: b2, real: d, other: p],
+                                now: Self.at(400))
+        #expect(again.stamps.stamps[kept]?.isBaseline == true)
+    }
+
     @Test func onlyTheNewestHundredConversationsTravel() async throws {
         var many: [(UUID, [AskChatMessage])] = []
         for n in 1...101 { many.append(Self.conversation(n, at: Double(n) * 10)) }
