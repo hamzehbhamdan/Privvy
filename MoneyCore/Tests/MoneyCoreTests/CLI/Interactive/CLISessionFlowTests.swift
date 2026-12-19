@@ -163,7 +163,7 @@ struct CLISessionFlowTests {
     }
 
     @Test func aQuestionStoppedBeforeItWentOutLeavesNothingBusy() {
-        // Esc while Finances was still being reached: nothing went out.
+        // Esc while Privvy was still being reached: nothing went out.
         var f = Flow()
         _ = f.keepalive()
         _ = f.start(.ask, CLIArgs(question: "two"))
@@ -181,7 +181,7 @@ struct CLISessionFlowTests {
     @Test func aFailureEndsTheRequestThenTheStatusIsRefreshed() {
         var f = Flow()
         _ = f.start(.transactions, CLIArgs())
-        let error = CLIError(kind: .unavailable, message: "Couldn't reach Finances.")
+        let error = CLIError(kind: .unavailable, message: "Couldn't reach Privvy.")
         #expect(f.failed(error) == [.finished(.failed(error)), sendStatus])
         #expect(!f.isBusy && f.phase == .idle && f.awaitingAnswer)
         _ = f.received(statusResponse(status()))
@@ -193,7 +193,7 @@ struct CLISessionFlowTests {
     @Test func aQuestionThatNeverWentOutLeavesTheNextOneFree() {
         var f = Flow()
         _ = f.start(.ask, CLIArgs(question: "one"))
-        _ = f.failed(CLIError(kind: .unavailable, message: "Couldn't reach Finances."))
+        _ = f.failed(CLIError(kind: .unavailable, message: "Couldn't reach Privvy."))
         _ = f.notRunning()
         #expect(f.start(.ask, CLIArgs(question: "two")) == [.send(ask("two"), mayLaunch: true)])
     }
@@ -202,11 +202,11 @@ struct CLISessionFlowTests {
         var f = Flow()
         _ = f.start(.ask, CLIArgs(question: "hi"))
         _ = f.cancel()
-        let error = CLIError(kind: .unavailable, message: "Couldn't reach Finances.")
+        let error = CLIError(kind: .unavailable, message: "Couldn't reach Privvy.")
         #expect(f.failed(error) == [.finished(.failed(error)), sendStatus])
     }
 
-    @Test func theKeepaliveNeverLaunchesAndLearnsWhetherFinancesRuns() {
+    @Test func theKeepaliveNeverLaunchesAndLearnsWhetherPrivvyRuns() {
         var f = Flow()
         #expect(f.running)
         #expect(f.keepalive() == [.send(statusRequest, mayLaunch: false)])
@@ -218,7 +218,7 @@ struct CLISessionFlowTests {
     }
 
     /// While the status line says Locked, the keepalive looks every few seconds, so an unlock made elsewhere (Touch ID
-    /// in the window, another `finances`) shows within them; otherwise it waits a minute. It's the same `status`, which
+    /// in the window, another `privvy`) shows within them; otherwise it waits a minute. It's the same `status`, which
     /// never asks for Touch ID.
     @Test func theKeepaliveLooksOftenWhileLocked() {
         var f = Flow()
@@ -234,7 +234,7 @@ struct CLISessionFlowTests {
         _ = f.received(statusResponse(status(unlockFor: "off")))
         #expect(f.keepaliveWait == Flow.keepaliveInterval)
 
-        // Locked, then Finances quit: the status line says it isn't running, not Locked.
+        // Locked, then Privvy quit: the status line says it isn't running, not Locked.
         _ = f.keepalive()
         _ = f.received(statusResponse(status(locked: true)))
         _ = f.keepalive()
@@ -242,16 +242,16 @@ struct CLISessionFlowTests {
         #expect(f.keepaliveWait == Flow.keepaliveInterval)
     }
 
-    @Test func aStatusThatFailsSaysWhyAndDoesntCallFinancesStopped() {
+    @Test func aStatusThatFailsSaysWhyAndDoesntCallPrivvyStopped() {
         // Running but refusing (updated while open, not answering): the status line shows that, not "isn't running".
         var f = Flow()
         _ = f.keepalive()
         _ = f.received(statusResponse(status()))
         _ = f.keepalive()
-        let updated = CLIError(kind: .appUpdated, message: "Finances was updated while open. Quit and reopen it.")
+        let updated = CLIError(kind: .appUpdated, message: "Privvy was updated while open. Quit and reopen it.")
         #expect(f.failed(updated) == [])
         #expect(f.running && f.problem == updated && f.isIdle)
-        // An answer clears it; so does finding Finances not running, which says so itself.
+        // An answer clears it; so does finding Privvy not running, which says so itself.
         _ = f.keepalive()
         _ = f.received(statusResponse(status()))
         #expect(f.problem == nil)
@@ -260,7 +260,7 @@ struct CLISessionFlowTests {
         #expect(f.problem == nil && !f.running)
     }
 
-    @Test func lockNeverStartsFinancesAndIsAnsweredWhenItIsntRunning() {
+    @Test func lockNeverStartsPrivvyAndIsAnsweredWhenItIsntRunning() {
         var f = Flow()
         #expect(f.start(.lock, CLIArgs()) == [.send(request(.lock), mayLaunch: false)])
         // As the one-shot `lock`: not running means already locked. The request ends; the status follows.
@@ -268,7 +268,7 @@ struct CLISessionFlowTests {
         #expect(!f.isBusy && f.phase == .idle && !f.running)
         #expect(f.notRunning() == [])
         #expect(f.isIdle)
-        // Everything else may start Finances.
+        // Everything else may start Privvy.
         for op: CLIOp in [.summary, .ask, .transactions, .settingsGet, .status, .unlock] {
             var g = Flow()
             let effects = g.start(op, CLIArgs())
@@ -281,7 +281,7 @@ struct CLISessionFlowTests {
         var f = Flow()
         _ = f.keepalive()
         _ = f.start(.ask, CLIArgs(question: "hi"))
-        // The keepalive found Finances not running; the question may start it.
+        // The keepalive found Privvy not running; the question may start it.
         #expect(f.notRunning() == [.send(ask("hi"), mayLaunch: true)])
         #expect(f.isBusy)
     }

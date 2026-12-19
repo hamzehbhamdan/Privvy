@@ -11,8 +11,8 @@ enum MoneyIntentError: Error, CustomLocalizedStringResourceConvertible {
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .notReady: "Finances couldn't open your data. Open the app and try again."
-        case .noAccounts: "There's nothing to look at yet. Link an account or import a statement in Finances first."
+        case .notReady: "Privvy couldn't open your data. Open the app and try again."
+        case .noAccounts: "There's nothing to look at yet. Link an account or import a statement in Privvy first."
         }
     }
 }
@@ -270,18 +270,18 @@ struct BudgetStatusIntent: AppIntent {
 /// The question is asked as Ask's field asks it (`AskTyping`), only while typing is on: Apple Intelligence picks which
 /// of the questions it is, and code answers. Nothing is kept: no chat, no history, no log of the words.
 struct AskMoneyIntent: AppIntent {
-    static let title: LocalizedStringResource = "Ask Finances"
+    static let title: LocalizedStringResource = "Ask Privvy"
     static let description = IntentDescription("Ask a question about your spending, budget, bills, balances or net worth.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Question", requestValueDialog: "What would you like to know?") var question: String
     @Dependency private var app: AppModel
 
-    static var parameterSummary: some ParameterSummary { Summary("Ask Finances \(\.$question)") }
+    static var parameterSummary: some ParameterSummary { Summary("Ask Privvy \(\.$question)") }
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        // Only the lock gate: it throws while Finances is locked. The answer is worked out from `app.questions()` below.
+        // Only the lock gate: it throws while Privvy is locked. The answer is worked out from `app.questions()` below.
         _ = try await IntentAnswers.insights(app)
         let text: String
         if let reply = AskTyping.notAsked(app) {
@@ -331,6 +331,6 @@ struct MoneyShortcuts: AppShortcutsProvider {
         AppShortcut(intent: AskMoneyIntent(), phrases: [
             "Ask \(.applicationName)",
             "Ask \(.applicationName) a question",
-        ], shortTitle: "Ask Finances", systemImageName: "sparkles")
+        ], shortTitle: "Ask Privvy", systemImageName: "sparkles")
     }
 }

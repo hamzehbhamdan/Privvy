@@ -25,10 +25,10 @@ struct CLISessionTextTests {
     }
 
     @Test func header() {
-        #expect(CLISessionText.header(tag: nil, color: false) == "✻ Finances")
-        #expect(CLISessionText.header(tag: "test profile", color: false) == "✻ Finances  test profile")
+        #expect(CLISessionText.header(tag: nil, color: false) == "✻ Privvy")
+        #expect(CLISessionText.header(tag: "test profile", color: false) == "✻ Privvy  test profile")
         #expect(CLISessionText.header(tag: "test profile", color: true)
-            == "\u{1B}[1m✻ \u{1B}[0m\u{1B}[1mFinances\u{1B}[0m\u{1B}[2m  test profile\u{1B}[0m")
+            == "\u{1B}[1m✻ \u{1B}[0m\u{1B}[1mPrivvy\u{1B}[0m\u{1B}[2m  test profile\u{1B}[0m")
     }
 
     @Test func summaryLine() {
@@ -66,9 +66,9 @@ struct CLISessionTextTests {
     }
 
     @Test func exactSessionStrings() {
-        #expect(CLISessionText.alreadyLocked == "Finances isn't running, so it's already locked.")
+        #expect(CLISessionText.alreadyLocked == "Privvy isn't running, so it's already locked.")
         #expect(CLISessionText.note(CLISessionText.alreadyLocked, color: true)
-            == "\u{1B}[2mFinances isn't running, so it's already locked.\u{1B}[0m")
+            == "\u{1B}[2mPrivvy isn't running, so it's already locked.\u{1B}[0m")
     }
 
     @Test func tooLongAndPickerSavingStrings() {
@@ -95,8 +95,8 @@ struct CLISessionTextTests {
 
     @Test func plainIsOneSafeLineWithNoStyle() {
         // For the status line: what went wrong, as one line that can't drive the terminal.
-        #expect(CLISessionText.plain("Finances was updated while open. Quit and reopen it.")
-            == "Finances was updated while open. Quit and reopen it.")
+        #expect(CLISessionText.plain("Privvy was updated while open. Quit and reopen it.")
+            == "Privvy was updated while open. Quit and reopen it.")
         let shown = CLISessionText.plain("bad\u{1B}[2J\nnews\u{7}")
         #expect(!shown.contains("\u{1B}") && !shown.contains("\n") && !shown.contains("\u{7}"))
     }
@@ -121,7 +121,7 @@ struct CLISessionTextTests {
         let s = CLISettings(access: "read", unlockFor: "7d", lockAfter: "15m", saveQuestions: true)
         #expect(CLISessionText.saved(key: "cli.unlock-for", in: s, color: false) == "Saved: CLI unlock lasts 7 days.")
         #expect(CLISessionText.saved(key: "app.lock-after", in: s, color: false)
-            == "Saved: Lock Finances after 15 minutes.")
+            == "Saved: Lock Privvy after 15 minutes.")
         let off = CLISettings(access: "off", unlockFor: "7d", lockAfter: "15m", saveQuestions: true)
         #expect(CLISessionText.saved(key: "cli.access", in: off, color: false) == "Saved: Access Off.")
         #expect(CLISessionText.saved(key: "cli.unlock-for", in: s, color: true)
@@ -147,7 +147,7 @@ struct CLISessionTextTests {
     /// `/help <command>` is a page for the session, in both looks: the command as it's typed there, never a page or
     /// overview written for the one-shot tool, and no option a session refuses.
     @Test func everySessionCommandHasASessionPage() {
-        let oneShot = ["Usage: finances", "finances [command]", "Options for every command", "See `finances help`",
+        let oneShot = ["Usage: privvy", "privvy [command]", "Options for every command", "See `privvy help`",
                        "--json", "--csv", "--test-profile", "--no-color", "-h/--help", "-h, --help", "--version"]
         for look in CLILook.allCases {
             let overview = CLISessionText.help(color: false, look: look)
@@ -204,7 +204,7 @@ struct CLISessionTextTests {
             for key in ["↑ ↓", "← →", "Enter", "Esc", "Touch ID"] { #expect(text.contains(key), "\(key)") }
             for length in CLIUnlockDuration.allCases { #expect(text.contains(length.title), "\(length)") }
             for after in AppLockAfter.allCases { #expect(text.contains(after.label), "\(after)") }
-            #expect(text.contains("Only Finances › Settings turns Access on."))
+            #expect(text.contains("Only Privvy › Settings turns Access on."))
         }
         #expect(page("settings", .inline).contains("picker"))
         #expect(page("settings", .full).contains("Settings view"))

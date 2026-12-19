@@ -1,4 +1,4 @@
-// How the app builds the CSV text of an export file for `finances ask`.
+// How the app builds the CSV text of an export file for `privvy ask`.
 import Foundation
 
 extension CLIAnswer {

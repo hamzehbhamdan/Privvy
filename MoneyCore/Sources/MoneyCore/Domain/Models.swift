@@ -285,7 +285,7 @@ public struct MerchantMapping: Hashable, Codable, Sendable {
 public enum Cadence: String, Codable, Sendable {
     case weekly, biweekly, semimonthly, monthly, quarterly, yearly, unknown
 
-    /// The words the Spending screens and `finances` tables show.
+    /// The words the Spending screens and `privvy` tables show.
     public var label: String {
         switch self {
         case .weekly: "Weekly"

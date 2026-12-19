@@ -62,7 +62,7 @@ struct MoneyRulesGoldenTests {
                            "cards 256130 acc_harbor,acc_granite", "loans 1200000 x_loan"])
         #expect(p.totalCents == ins.netWorthCents)
 
-        // `finances networth` reads NetWorthParts: checking, savings, investments, other assets (`cashCents`), owed.
+        // `privvy networth` reads NetWorthParts: checking, savings, investments, other assets (`cashCents`), owed.
         let n = try CLIQueries.netWorth(CLIContext(insights: ins, today: ins.today, demo: true, lastSyncWithIPhone: nil),
                                         args: CLIArgs())
         #expect([n.checkingCents, n.savingsCents, n.investmentsCents, n.cashCents, n.owedCents]
@@ -126,7 +126,7 @@ struct MoneyRulesGoldenTests {
 
     // MARK: Budget days left
 
-    /// A month as the budget screens and `finances budget` show it: days left (today counts in the current month),
+    /// A month as the budget screens and `privvy budget` show it: days left (today counts in the current month),
     /// safe per day and free to spend.
     struct Days: Equatable, CustomStringConvertible {
         var shown: Int, safePerDay: Cents, free: Cents

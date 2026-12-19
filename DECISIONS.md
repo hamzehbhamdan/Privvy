@@ -2,6 +2,8 @@
 
 Format: date · decision · why.
 
+The app was called Finances until 2026-12-19 (see the last section). Entries from before then use that name.
+
 - 2026-12-06 · D1: Plaid client_id and secret live in the Keychain on the device (`AfterFirstUnlockThisDeviceOnly`). · Each person uses their own Plaid keys, kept on their own iPhone behind Face ID, so there is no server of ours. If the phone is lost, rotate the secret in the Plaid dashboard.
 - 2026-12-06 · D6: Income-to-categories flow diagram moves to v2. · Keeps v1 small.
 - 2026-12-06 · D7: Store and Keychain use "until first unlock" protection. · Background sync must run while the phone is locked.
@@ -546,3 +548,10 @@ Why: v1 shipped on Dec 9 and was replaced by the sealed v2 on Dec 11. v1 was nev
 - **Deletes.** Delete all conversations leaves tombstones that reach the other device for the conversations both have (any only the other device holds stay there, and the dialog says so); Forget learned wordings stamps every wording and rejection deleted. Delete everything does what it does for the place lists and statement formats: sync goes off first and nothing is marked deleted, so the other device keeps its copies and they come back at the next first sync.
 - **Undo first sync and a restore add Ask's values to what's here** rather than putting them in its place, so nothing said since is lost and nothing is taken for deleted.
 - **A conversations file this build can't read** (set aside as `ask-conversations.unreadable.json`) makes the folder unknown until sync holds no stamp in it, as damaged place lists do; then what's here syncs and the other device's conversations come back.
+
+## 2026-12-19: The app is called Privvy
+- **The name.** People see Privvy where they saw Finances: the home screen, Siri (its phrases use the display name), widgets, notifications, the lock screen, messages, the Mac app (`Privvy.app`) and the command-line tool, now `privvy` (it was `finances`). The wordmark is lowercase and bold, "privvy", as in the logo.
+- **The tagline:** "Your money is personal. Keep it that way." It's on the lock screen, the Mac's About panel, the README and the website.
+- **The logo:** a cream ribbon loop on a green tile. The icons are drawn from the logo artwork's measured shape (`tools/make_icon.swift` writes the iPhone and Mac icons and the website's), and the app draws the same shape in code for the lock screen, the Mac sidebar and the widgets (`BrandMark`).
+- **Nothing that holds or links data was renamed,** so a copy that's already installed keeps its data, bank links and pairing: the bundle IDs, App Groups, Keychain items, the iCloud container, the socket and lock files in the group container (`finances.sock`, `finances.instance.lock`, `finances.launch.lock`), the `FinancesCLI` target and folder, the entitlements files, and the Keychain item the eval tools read. Dated records (eval results, plans) keep the old name.
+- **After updating the Mac app,** run `privvy install` again: a link made by `finances install` points at the old `Finances.app`.

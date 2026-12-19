@@ -16,7 +16,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Finances</string>
+	<string>Privvy</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -40,7 +40,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Finances uses Face ID to keep your financial data private.</string>
+	<string>Privvy uses Face ID to keep your financial data private.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>money.sync</string>
@@ -51,9 +51,9 @@
 		<string>remote-notification</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Finances uses the camera only to scan the pairing code your Mac shows, so the two can sync.</string>
+	<string>Privvy uses the camera only to scan the pairing code your Mac shows, so the two can sync.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Finances finds your paired Mac on this network to sync directly with it.</string>
+	<string>Privvy finds your paired Mac on this network to sync directly with it.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_finsync._tcp</string>

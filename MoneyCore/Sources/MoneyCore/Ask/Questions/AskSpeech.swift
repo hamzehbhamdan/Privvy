@@ -29,7 +29,7 @@ extension TypedOutcome {
 
 extension AskResult {
     /// What a guess about which places count ends with where its list isn't shown to review.
-    static let choosePlaces = "You can choose the places that count in Finances."
+    static let choosePlaces = "You can choose the places that count in Privvy."
 
     /// What Siri says for this result: its sentence as speech (`TypedOutcome.speech`), with a pointer at the list of
     /// places to review (`pointers`) saying where places are chosen instead.

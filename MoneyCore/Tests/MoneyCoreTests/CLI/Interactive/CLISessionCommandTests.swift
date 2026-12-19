@@ -42,7 +42,7 @@ struct CLISessionCommandTests {
     }
 
     @Test func onlyTableCommandsRun() throws {
-        // `--version` would turn `/tx` into `finances version`: refused like the other one-shot options.
+        // `--version` would turn `/tx` into `privvy version`: refused like the other one-shot options.
         #expect(throws: CLIUsageError("`--version` doesn't apply in a session.")) {
             try CLISessionCommands.parse("/tx --version")
         }

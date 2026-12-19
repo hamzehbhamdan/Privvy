@@ -1,4 +1,4 @@
-// Turns the words typed after `finances` into one CLIInvocation, or a usage error that names what is wrong.
+// Turns the words typed after `privvy` into one CLIInvocation, or a usage error that names what is wrong.
 import Foundation
 
 public enum CLICommand: Equatable, Sendable {
@@ -117,7 +117,7 @@ public enum CLIArgumentParser {
         // Words after a lone `--` are plain words, even if they start with a dash.
         let scanned = argv.firstIndex(of: "--").map { Array(argv[..<$0]) } ?? argv
         if !allowsTestProfile, scanned.contains("--test-profile") {
-            throw CLIUsageError("`--test-profile` works only in a development build of finances.")
+            throw CLIUsageError("`--test-profile` works only in a development build of privvy.")
         }
         let wantsHelp = scanned.contains("-h") || scanned.contains("--help")
         let wantsVersion = scanned.contains("--version")
@@ -201,7 +201,7 @@ public enum CLIArgumentParser {
         var look: CLILook?
         if let v = values["--look"] {
             guard let chosen = CLILook(rawValue: v) else { throw CLIUsageError("`--look` takes inline or full.") }
-            guard command == nil else { throw CLIUsageError("`--look` only applies to finances on its own.") }
+            guard command == nil else { throw CLIUsageError("`--look` only applies to privvy on its own.") }
             look = chosen
         }
 
@@ -215,7 +215,7 @@ public enum CLIArgumentParser {
         case .ask:
             let question = positionals.joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
             guard !question.isEmpty else {
-                throw CLIUsageError("`ask` needs a question, like: finances ask \"how much did I spend on food?\"")
+                throw CLIUsageError("`ask` needs a question, like: privvy ask \"how much did I spend on food?\"")
             }
             args.question = question
         case .settings:
@@ -224,7 +224,7 @@ public enum CLIArgumentParser {
                     throw CLIUsageError(unknown: "settings command", word, candidates: ["set"])
                 }
                 guard positionals.count == 3 else {
-                    throw CLIUsageError("`settings set` needs exactly KEY VALUE, like: finances settings set cli.unlock-for 1h")
+                    throw CLIUsageError("`settings set` needs exactly KEY VALUE, like: privvy settings set cli.unlock-for 1h")
                 }
                 inv.command = .settingsSet
                 args.key = positionals[1]

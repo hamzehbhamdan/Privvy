@@ -196,7 +196,7 @@ final class AppModel {
         // The sync test profile shares the app's temporary folder with the real one: it leaves the real exports alone.
         if !AppProfile.isSyncTest { ExportFiles.purge() }
         if let storeOpenError {
-            phase = .failed("Couldn't open your data: \(storeOpenError)\nClose Finances and open it again. Nothing was changed.")
+            phase = .failed("Couldn't open your data: \(storeOpenError)\nClose Privvy and open it again. Nothing was changed.")
             return
         }
         do {
@@ -431,7 +431,7 @@ final class AppModel {
     // MARK: Typing in Ask
 
     /// Whether typed questions can be read: by the bundled question classifier, or else by Apple Intelligence. Ask's
-    /// field, Siri and `finances ask` all go by this.
+    /// field, Siri and `privvy ask` all go by this.
     var typingAvailable: Bool { KindModels.bundledFolder != nil || AIAvailability.isAvailable }
 
     // MARK: Widgets
@@ -551,7 +551,7 @@ final class AppModel {
         if isDemo || isBuildingDemo { show(demo); return nil }
         if !plaidHere { show("Do this on your iPhone."); return nil }
         if keychain && !keychainUsable {
-            show("Finances can't use the Keychain right now, so it can't keep a bank connection. Restart your \(Device.noun) and try again.")
+            show("Privvy can't use the Keychain right now, so it can't keep a bank connection. Restart your \(Device.noun) and try again.")
             return nil
         }
         guard let engine else { show(Self.missingKeys); return nil }
@@ -827,7 +827,7 @@ final class AppModel {
             return
         }
         guard keychainUsable else {
-            show("Finances can't use the Keychain right now, so it can't save keys. Restart your \(Device.noun) and try again.")
+            show("Privvy can't use the Keychain right now, so it can't save keys. Restart your \(Device.noun) and try again.")
             return
         }
         do {
@@ -1072,7 +1072,7 @@ final class AppModel {
         let payload = try await session.store.exportPayload(now: Date())
         let data = try await Task.detached { try BackupCodec.encode(payload, password: password) }.value
         let stamp = today.iso
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Finances-\(stamp).moneybackup")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Privvy-\(stamp).moneybackup")
         try data.write(to: url, options: .privateFile)
         return url
     }
@@ -1096,9 +1096,9 @@ final class AppModel {
             try await reload()
             show("Backup restored. Sign in to each bank again to resume syncing.")
         } catch BackupError.wrongPassword, BackupError.malformed {
-            show("Couldn't restore: wrong password or not a Finances backup.")
+            show("Couldn't restore: wrong password or not a Privvy backup.")
         } catch BackupError.unsupportedVersion {
-            show("Couldn't restore: this backup is from a newer version of Finances.")
+            show("Couldn't restore: this backup is from a newer version of Privvy.")
         } catch {
             show("Couldn't restore: \(error.localizedDescription)")
         }

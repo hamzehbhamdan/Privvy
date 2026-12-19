@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Merged with the generated Info.plist and embedded in the `finances` binary (CREATE_INFOPLIST_SECTION_IN_BINARY). -->
+<!-- Merged with the generated Info.plist and embedded in the `privvy` binary (CREATE_INFOPLIST_SECTION_IN_BINARY). -->
 <plist version="1.0">
 <dict>
 	<key>AppBaseIdentifier</key>

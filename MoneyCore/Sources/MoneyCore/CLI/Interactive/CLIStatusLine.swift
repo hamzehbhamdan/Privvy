@@ -33,11 +33,11 @@ public enum CLIStatusLine {
     }
 
     /// The lock state alone, for the Full-screen title row: `Unlocked until 3:14 AM`,
-    /// `Locked: your next question asks for Touch ID`, `Touch ID off`, or that Finances isn't running. Empty before
+    /// `Locked: your next question asks for Touch ID`, `Touch ID off`, or that Privvy isn't running. Empty before
     /// the first status.
     public static func lockText(_ status: CLIStatus?, running: Bool, now: Date, timeZone: TimeZone,
                                 locale: Locale) -> String {
-        if !running { return "Finances isn't running; your next question opens it." }
+        if !running { return "Privvy isn't running; your next question opens it." }
         guard let status else { return "" }
         if status.unlockFor == CLIUnlockDuration.off.rawValue { return "Touch ID off" }
         if status.cliLocked { return "Locked: your next question asks for Touch ID" }

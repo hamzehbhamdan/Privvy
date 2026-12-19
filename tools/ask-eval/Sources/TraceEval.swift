@@ -35,7 +35,7 @@ enum TraceEval {
         var parts: [[String]] = []
         var details: [String] = []
         var answer: String?
-        /// What `finances ask` prints for it.
+        /// What `privvy ask` prints for it.
         var printed: String?
         var askBack: String?
         var choices: [String] = []

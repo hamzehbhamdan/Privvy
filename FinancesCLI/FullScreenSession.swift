@@ -64,7 +64,7 @@ final class FullScreenSession {
         self.log = log
         color = Interactive.color(invocation)
         painter = ScreenPainter(terminal: terminal)
-        screen.title = invocation.testProfile ? "Finances · test profile" : "Finances"
+        screen.title = invocation.testProfile ? "Privvy · test profile" : "Privvy"
     }
 
     /// Runs until the person leaves or switches look. The first run opens on Summary, which is fetched at once, as
@@ -264,7 +264,7 @@ final class FullScreenSession {
     private func answered(_ response: CLIResponse) {
         let kind = pending
         pending = nil
-        let failure = CLISessionText.failure(response.error?.message ?? "Finances sent an empty answer.",
+        let failure = CLISessionText.failure(response.error?.message ?? "Privvy sent an empty answer.",
                                              color: color)
         switch kind {
         case .view(let i):
@@ -279,7 +279,7 @@ final class FullScreenSession {
             }
         case .settingsSet(let key):
             guard case .settings(let settings)? = response.data else {
-                note = CLISessionText.plain(response.error?.message ?? "Finances sent an empty answer.")
+                note = CLISessionText.plain(response.error?.message ?? "Privvy sent an empty answer.")
                 break
             }
             screen.picker = CLISettingsPicker(settings, row: screen.picker?.row ?? .access)
@@ -321,7 +321,7 @@ final class FullScreenSession {
     /// The title row's lock state, the hint row's activity, and the selected view's content at this size.
     private func updateScreen(width: Int? = nil, height: Int? = nil) {
         if let problem = engine.problem {
-            // Finances is running but didn't answer the status: say why (updated while open, not answering).
+            // Privvy is running but didn't answer the status: say why (updated while open, not answering).
             screen.lockText = CLISessionText.plain(problem.message)
         } else {
             screen.lockText = CLIStatusLine.lockText(engine.status, running: engine.running, now: Date(),

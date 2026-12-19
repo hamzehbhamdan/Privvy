@@ -8,7 +8,7 @@ import AppKit
 /// The person's own Ollama model, on this Mac (Settings › Intelligence). Off unless they turn it on.
 ///
 /// The model only takes memory while something needs it: a "sort again" or a list's "check again" while it runs.
-/// Then it's unloaded. Finances opens Ollama when it isn't running and
+/// Then it's unloaded. Privvy opens Ollama when it isn't running and
 /// leaves it in the menu bar (it ignores a request to quit, and uses little memory without a model loaded).
 /// Everything goes to 127.0.0.1 (`OllamaClient`), and models that run on Ollama's servers are never used.
 @MainActor @Observable
@@ -45,7 +45,7 @@ final class OllamaRuntime {
         }
     }
 
-    /// What needs the model, the model Finances loaded, and the status.
+    /// What needs the model, the model Privvy loaded, and the status.
     private let hold = OllamaHold()
     var status: Status { hold.status }
     /// Every model installed in Ollama, cloud ones included (they're shown as not usable).
@@ -59,7 +59,7 @@ final class OllamaRuntime {
         model = d.string(forKey: Self.modelKey)
         hold.afterUnload = { [weak self] in await self?.refresh() }
         #if os(macOS)
-        // Quitting Finances frees the model at once instead of leaving it in memory for Ollama's 20 minutes.
+        // Quitting Privvy frees the model at once instead of leaving it in memory for Ollama's 20 minutes.
         terminateObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification,
                                                                    object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.stopBeforeQuitting() }
@@ -76,7 +76,7 @@ final class OllamaRuntime {
     /// The chosen model as Ollama lists it, once listed.
     var current: OllamaModel? { models.first { $0.name == model } }
 
-    /// Models Finances can use: on this Mac, and able to call tools.
+    /// Models Privvy can use: on this Mac, and able to call tools.
     var choices: [OllamaModel] { models.filter { !$0.isRemote && $0.supportsTools } }
 
     /// Why a model can't be chosen, nil when it can.
@@ -185,7 +185,7 @@ final class OllamaRuntime {
         #endif
     }
 
-    /// Finances is quitting: unload now, waiting at most a second and a half.
+    /// Privvy is quitting: unload now, waiting at most a second and a half.
     private func stopBeforeQuitting() {
         guard let m = hold.loadedByUs else { return }
         var request = URLRequest(url: OllamaClient.baseURL.appendingPathComponent("api/generate"), timeoutInterval: 1.5)

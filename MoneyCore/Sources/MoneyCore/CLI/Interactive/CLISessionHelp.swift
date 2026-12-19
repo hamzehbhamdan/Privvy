@@ -19,7 +19,7 @@ extension CLISessionText {
         guard CLISessionCommands.menu.contains(where: { $0.name == name }) else { return nil }
         if let own = ownPage(name, look: look) { return own }
         guard let body = CLIHelp.body(name) else { return nil }
-        // The one-shot page as it's typed here: `/tx` for `finances tx`, with no `--csv` and no note on `--json`, both
+        // The one-shot page as it's typed here: `/tx` for `privvy tx`, with no `--csv` and no note on `--json`, both
         // of which a session refuses. A note on `--json` runs from its "In --json" to the end of its paragraph.
         var lines = body.replacingOccurrences(of: #"\n *In --json.*(\n.+)*"#, with: "", options: .regularExpression)
             .components(separatedBy: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("--csv") }
@@ -42,7 +42,7 @@ extension CLISessionText {
             \(look == .inline ? "Switches from Inline to Full screen." : "Switches from Full screen to Inline, like Claude Code.")
             What's on the screen carries over, and the choice is saved: the next session
             opens the same way. For one look once, without saving it, start with
-            `finances --look inline` or `finances --look full`.
+            `privvy --look inline` or `privvy --look full`.
             """
         case "help":
             """
@@ -74,13 +74,13 @@ extension CLISessionText {
         let rows: [(String, String)] = [
             ("Access", "Read only or Off. Off ends the session."),
             ("CLI unlock lasts", list(CLIUnlockDuration.allCases.map(\.title))),
-            ("Lock Finances after", list(AppLockAfter.allCases.map(\.label))),
+            ("Lock Privvy after", list(AppLockAfter.allCases.map(\.label))),
         ]
         let width = rows.map { CLIScreenText.width($0.0) }.max() ?? 0
         let table = rows.map { "  " + CLIScreenText.pad($0.0, to: width + 2) + $0.1 }
         return (["Usage: /settings", ""] + opens + [""] + table + [
             "",
-            "Only Finances › Settings turns Access on. With CLI unlock lasts Off,",
+            "Only Privvy › Settings turns Access on. With CLI unlock lasts Off,",
             "reading and asking need no Touch ID; a change still does.",
         ]).joined(separator: "\n")
     }

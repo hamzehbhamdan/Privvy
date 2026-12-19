@@ -1,8 +1,8 @@
-// One Finances per profile. From the first moment of launch, before the store opens, Finances takes its profile's
+// One Privvy per profile. From the first moment of launch, before the store opens, Privvy takes its profile's
 // instance lock (CLINames) in the group container and holds it for as long as it runs. A second copy on the same
-// profile, however it was started, finds the lock held and quits before it touches anything. `finances` reads the same
-// lock to tell "Finances is running but not answering" from "Finances isn't running". If the lock can't be taken for
-// any other reason, Finances launches anyway.
+// profile, however it was started, finds the lock held and quits before it touches anything. `privvy` reads the same
+// lock to tell "Privvy is running but not answering" from "Privvy isn't running". If the lock can't be taken for
+// any other reason, Privvy launches anyway.
 import Foundation
 import MoneyCore
 import os
@@ -14,7 +14,7 @@ enum CLIInstanceLock {
     /// Held until the process ends; never released, and its file never deleted.
     private static var held: CLIFileLock?
 
-    /// False only when another Finances on this profile holds the lock. It tries for half a second, so a `finances`
+    /// False only when another Privvy on this profile holds the lock. It tries for half a second, so a `privvy`
     /// that takes the lock for an instant to see whether it's held can't make a launch quit.
     static func take() -> Bool {
         guard held == nil else { return true }
@@ -30,7 +30,7 @@ enum CLIInstanceLock {
             held = lock
             return true
         case .held:
-            log.notice("another Finances runs this profile; quitting code=\(0, privacy: .public)")
+            log.notice("another Privvy runs this profile; quitting code=\(0, privacy: .public)")
             return false
         case .failed(let error):
             log.error("instance lock failed code=\(Int(error), privacy: .public)")

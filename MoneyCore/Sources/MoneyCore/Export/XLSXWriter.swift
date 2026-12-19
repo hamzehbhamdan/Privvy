@@ -48,7 +48,7 @@ public enum XLSXWriter {
         + "</Relationships>"
 
     private static let appProps = "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\">"
-        + "<Application>Finances</Application></Properties>"
+        + "<Application>Privvy</Application></Properties>"
 
     private static func workbook(names: [String], tables: [ExportTable]) -> String {
         let sheets = names.enumerated().map { i, n in

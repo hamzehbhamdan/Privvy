@@ -56,9 +56,9 @@ public struct AppIdentity: Equatable, Sendable {
     public var iCloudContainer: String { "iCloud.\(baseID)" }
     /// The Mac app's bundle ID and signing identifier.
     public var macAppID: String { "\(baseID).mac" }
-    /// The `finances` command-line tool's signing identifier.
+    /// The `privvy` command-line tool's signing identifier.
     public var cliID: String { "\(baseID).cli" }
-    /// The App Group the Mac app and `finances` share; its container holds the socket: `$(TeamIdentifierPrefix)…cli`.
+    /// The App Group the Mac app and `privvy` share; its container holds the socket: `$(TeamIdentifierPrefix)…cli`.
     public var cliAppGroup: String { "\(teamID).\(baseID).cli" }
 
     /// A name under the base ID for what isn't registered with Apple: Keychain services, defaults suites, queues.

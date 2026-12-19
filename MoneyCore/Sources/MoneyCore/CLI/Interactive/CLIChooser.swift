@@ -13,7 +13,7 @@ public struct CLIChooser: Equatable, Sendable {
     /// The preview box is 82 columns and 21 rows; with the lines around it the chooser needs 84 × 30.
     public static func fitsPreview(width: Int, height: Int) -> Bool { width >= 84 && height >= 30 }
 
-    static let title = "Welcome to finances. How should it look?"
+    static let title = "Welcome to privvy. How should it look?"
     static let hint = "←→ switch · Enter choose · change it later with /look"
     private static let descriptions: [CLILook: String] = [
         .inline: "Answers print in place, with a box to type in, like Claude Code.",
@@ -39,7 +39,7 @@ public struct CLIChooser: Equatable, Sendable {
     public func frame(step: Int, width: Int, height: Int, color: Bool) -> CLIFrame {
         func printed(_ spans: [CLISpan]) -> String { CLILine(spans: spans).printed(color: color) }
         func fit(_ spans: [CLISpan]) -> String { CLIScreenText.clip(printed(spans), to: width) }
-        let welcome = fit([CLISpan("Welcome to finances.", .bold), CLISpan(" How should it look?")])
+        let welcome = fit([CLISpan("Welcome to privvy.", .bold), CLISpan(" How should it look?")])
         let hint = fit([CLISpan("  " + Self.hint, .dim)])
         func choice(_ look: CLILook) -> CLISpan {
             look == highlighted ? CLISpan("❯ " + look.title + " ", .bold) : CLISpan("  " + look.title + " ")

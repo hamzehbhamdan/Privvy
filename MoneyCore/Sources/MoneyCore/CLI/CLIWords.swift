@@ -1,4 +1,4 @@
-// The words `finances` tables use for the codes `--json` keeps: the app's own words, and days and times on the
+// The words `privvy` tables use for the codes `--json` keeps: the app's own words, and days and times on the
 // person's clock. A code this tool doesn't know (sent by a newer app) is shown as it came, never dropped.
 import Foundation
 

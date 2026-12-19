@@ -19,7 +19,7 @@ struct AccountsView: View {
                 Card("Institutions") {
                     Callout {
                         if Device.isMac {
-                            Text("No institutions yet. Import a statement, or restore a backup from your iPhone in Finances > Settings > Data. Your data stays on this Mac.")
+                            Text("No institutions yet. Import a statement, or restore a backup from your iPhone in Privvy > Settings > Data. Your data stays on this Mac.")
                         } else {
                             Text("No institutions yet. Link a bank to start. Your data stays on this \(Device.noun).")
                         }
@@ -32,7 +32,7 @@ struct AccountsView: View {
             }
             AccountsStatementsCard { pickingStatement = true }.slot(.side)
             AccountsManualAssetsCard(sheet: $manualSheet).slot(.side)
-            // The Mac has its own Settings window (Finances > Settings).
+            // The Mac has its own Settings window (Privvy > Settings).
             if !Device.isMac {
             NavigationLink(value: "settings") {
                 Card("Settings") {
@@ -88,7 +88,7 @@ struct AccountsView: View {
             case .linkedHere:
                 Text("This disconnects the bank and deletes its accounts and transactions from this \(Device.noun).\n\nIt does not free the Plaid slot: Trial allows 10 Items in total, and a removed one still counts.")
             case .othersCopy:
-                Text("This deletes its accounts and transactions from this \(Device.noun). Finances has no sign-in for this bank here, so it stays connected at Plaid.")
+                Text("This deletes its accounts and transactions from this \(Device.noun). Privvy has no sign-in for this bank here, so it stays connected at Plaid.")
             }
         }
     }
@@ -148,7 +148,7 @@ private struct AccountsInstitutionCard: View {
                         Text(Self.onIPhone).font(Typography.tiny).foregroundStyle(Theme.muted)
                     } else if Device.isMac {
                         // Plaid Link runs on the iPhone only for now.
-                        Text("Sign in again from Finances on your iPhone.").font(Typography.tiny).foregroundStyle(Theme.muted)
+                        Text("Sign in again from Privvy on your iPhone.").font(Typography.tiny).foregroundStyle(Theme.muted)
                     } else {
                         Button("Relink") { Task { await app.relink(itemID: item.id) } }
                             .buttonStyle(.pill)

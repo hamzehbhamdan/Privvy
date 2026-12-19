@@ -1,5 +1,5 @@
 // Checks who is on the other end of a connected Unix domain socket, from the connection itself (its audit token),
-// against a code requirement. The Mac app checks the `finances` tool with it, and the tool checks the app. There is no
+// against a code requirement. The Mac app checks the `privvy` tool with it, and the tool checks the app. There is no
 // pid fallback: a pid can be reused, an audit token can't.
 #if os(macOS)
 import Darwin
@@ -7,7 +7,7 @@ import Foundation
 import Security
 
 /// What a peer check found. Every status is kept, so a caller can tell where a check failed (for instance the app's
-/// code on disk changing under the running app, -67034, from a process that isn't Finances at all).
+/// code on disk changing under the running app, -67034, from a process that isn't Privvy at all).
 public struct CLIPeerCheck: Sendable, CustomStringConvertible {
     /// The peer's pid, for the log only (0 when `LOCAL_PEERPID` failed). Never used to decide anything.
     public var pid: pid_t = 0

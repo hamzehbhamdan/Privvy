@@ -80,7 +80,7 @@ public struct BuiltPlan: Hashable, Sendable {
 public enum BudgetStatus: String, Sendable {
     case onTrack, close, overPace
 
-    /// The words the Budget screen and `finances` tables show.
+    /// The words the Budget screen and `privvy` tables show.
     public var label: String {
         switch self {
         case .onTrack: "On track"
@@ -116,7 +116,7 @@ public struct BudgetSummary: Hashable, Sendable {
     public var projectedTotalCents: Cents
     public var status: BudgetStatus
     /// Days left including today (`BudgetEngine.daysLeft(in:today:)`): 0 for a past month, every day for a future
-    /// one. What the budget screens and `finances budget` show, so "Safe per day × days left ≈ Free to spend" holds.
+    /// one. What the budget screens and `privvy budget` show, so "Safe per day × days left ≈ Free to spend" holds.
     public var daysLeft: Int
     public var daysInMonth: Int
 }

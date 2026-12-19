@@ -1,9 +1,9 @@
-// Decides, for each request from the `finances` command-line tool, whether the app answers: the base access level, the
+// Decides, for each request from the `privvy` command-line tool, whether the app answers: the base access level, the
 // CLI's own unlock window (or none, when Touch ID is Off), and the per-action Touch ID for elevated ops.
 
 public enum CLIDecision: Sendable, Equatable {
     case allow
-    /// Needs `finances unlock` (a Touch ID) first.
+    /// Needs `privvy unlock` (a Touch ID) first.
     case locked
     /// Command-line access is off: every op is refused.
     case accessOff
@@ -13,9 +13,9 @@ public enum CLIDecision: Sendable, Equatable {
 
 /// Where a successful Touch ID came from.
 public enum CLIUnlockSource: Sendable {
-    /// Unlocking the Finances window.
+    /// Unlocking the Privvy window.
     case window
-    /// A prompt the CLI asked for (`finances unlock`, or a locked command run from a terminal).
+    /// A prompt the CLI asked for (`privvy unlock`, or a locked command run from a terminal).
     case cli
 }
 
@@ -52,7 +52,7 @@ public struct CLIAccessPolicy: Sendable {
         unlock = Window(start: now, end: now.advanced(by: .seconds(seconds)))
     }
 
-    /// `finances lock`, Lock Finances in the window, or Lock Now. Moves the generation on even while locked, and
+    /// `privvy lock`, Lock Privvy in the window, or Lock Now. Moves the generation on even while locked, and
     /// under Off (which never locks), so an answer being worked out is refused.
     public mutating func lockNow() {
         unlock = nil

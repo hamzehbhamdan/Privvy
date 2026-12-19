@@ -1,7 +1,7 @@
-// The Apple identifiers Finances is built with. The values here are placeholders. Put your own in
+// The Apple identifiers Privvy is built with. The values here are placeholders. Put your own in
 // Config/Local.xcconfig (git-ignored), which is included at the end, so its values win. See BUILDING.md.
 //
-// Changing either value on a device that already has Finances installed strands its data: the Keychain items, the
+// Changing either value on a device that already has Privvy installed strands its data: the Keychain items, the
 // App Group files and the iCloud records are found by names built from these two values.
 
 // A reverse-DNS prefix you own. The products are $(BUNDLE_ID_PREFIX).money, .money.mac, .money.widgets,

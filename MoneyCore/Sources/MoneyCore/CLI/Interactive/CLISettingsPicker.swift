@@ -28,7 +28,7 @@ public struct CLISettingsPicker: Equatable, Sendable {
         switch row {
         case .access: "Access"
         case .unlockFor: "CLI unlock lasts"
-        case .lockAfter: "Lock Finances after"
+        case .lockAfter: "Lock Privvy after"
         }
     }
 

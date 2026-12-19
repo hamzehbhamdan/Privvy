@@ -331,11 +331,11 @@ public struct DataExport: Sendable {
         return "\(label) \(d.title.lowercased())"
     }
 
-    /// "Finances – Starbucks transactions – 2026-12-08.csv". The demo's files say so.
+    /// "Privvy – Starbucks transactions – 2026-12-08.csv". The demo's files say so.
     public func fileName(_ r: ExportRequest, demo: Bool = false) -> String {
         let bad = CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters).union(.newlines)
         let name = title(r).components(separatedBy: bad).joined(separator: " ")
-        return "\(demo ? "Finances Demo" : "Finances") – \(name) – \(today.iso).\(r.fileExtension)"
+        return "\(demo ? "Privvy Demo" : "Privvy") – \(name) – \(today.iso).\(r.fileExtension)"
     }
 
     /// The file's bytes: one CSV, a zip of CSVs (one per table), or an Excel workbook.

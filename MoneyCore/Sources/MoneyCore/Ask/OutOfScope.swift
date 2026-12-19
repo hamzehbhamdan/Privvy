@@ -1,6 +1,6 @@
 import Foundation
 
-/// Questions Finances has no data or tool for: a credit score, working out taxes, market prices, whether to buy or sell
+/// Questions Privvy has no data or tool for: a credit score, working out taxes, market prices, whether to buy or sell
 /// a stock, moving money, and things that aren't about money. Ask answers these itself, with a fixed reply, before any
 /// model sees them. Asked them, models invented answers ("Your credit score is 750") more often than they said they
 /// couldn't tell (Ask eval, 2026-12-10).
@@ -15,11 +15,11 @@ public enum OutOfScope: String, CaseIterable, Sendable {
     /// What Ask says back.
     public var reply: String {
         switch self {
-        case .creditScore: "I don't have your credit score. Finances sees your accounts' balances and transactions, not your credit report."
-        case .taxes: "I can't work out taxes. Finances doesn't know your tax situation, so any figure would be a guess."
+        case .creditScore: "I don't have your credit score. Privvy sees your accounts' balances and transactions, not your credit report."
+        case .taxes: "I can't work out taxes. Privvy doesn't know your tax situation, so any figure would be a guess."
         case .markets: "I don't have market prices or news. I can tell you what your own investment accounts hold."
         case .tradeAdvice: "I can't tell you whether to buy or sell. I can show what you hold and how it's changed."
-        case .actions: "I can't move money or change your accounts. Finances only reads them."
+        case .actions: "I can't move money or change your accounts. Privvy only reads them."
         case .notMoney: "I can only help with your own money: spending, income, budgets, bills, balances and net worth."
         }
     }

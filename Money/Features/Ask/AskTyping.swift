@@ -8,7 +8,7 @@ import AppKit
 
 /// What typed Ask does with the words, the way the measured eval does: `TypoFixer` reads typos and slang as words
 /// the readers know, using the system's spelling dictionary and the person's own category and place words. Ask's
-/// field, Siri and `finances ask` all ask here, so typed words are read and answered one way.
+/// field, Siri and `privvy ask` all ask here, so typed words are read and answered one way.
 enum AskTyping {
     /// A word the system's spelling dictionary knows (UITextChecker on iPhone, NSSpellChecker on the Mac).
     @MainActor static func isWord(_ w: String) -> Bool {
@@ -27,7 +27,7 @@ enum AskTyping {
                              names: TypoFixer.names(qs), isWord: isWord)
     }
 
-    /// Typed words asked over `qs`, for Siri and `finances ask`: code reads them (`normalized`), the bundled type
+    /// Typed words asked over `qs`, for Siri and `privvy ask`: code reads them (`normalized`), the bundled type
     /// classifier (`KindModels`) picks which of the questions they ask and how sure it is, and code answers
     /// (`TypedAsk`) as the chat does: with Apple Intelligence, its two checks in the manifest's bands; without it, the
     /// manifest's cutoff. Either way the gate hides an answer that ignores a named store or category, and a hidden one
@@ -39,7 +39,7 @@ enum AskTyping {
             .ask(text, normalized: nq)
     }
 
-    /// Siri and `finances ask` ask typed words only when Ask would show its field (`typingAvailable`). Otherwise this
+    /// Siri and `privvy ask` ask typed words only when Ask would show its field (`typingAvailable`). Otherwise this
     /// is their reply, which says why: nothing on this device can read the question. Nil when they may ask. Checked
     /// before the questions are built, so a question that isn't asked costs nothing.
     @MainActor static func notAsked(_ app: AppModel) -> String? {

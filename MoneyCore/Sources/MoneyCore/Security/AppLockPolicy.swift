@@ -1,7 +1,7 @@
 import Foundation
 
 /// Whether the app lock comes on when the app comes back to the front (spec 11). `AppLock` asks it on every return.
-/// The lock is also on at every launch, and the Mac locks at once on sleep, screen lock and Lock Finances; those don't
+/// The lock is also on at every launch, and the Mac locks at once on sleep, screen lock and Lock Privvy; those don't
 /// depend on time away, so they aren't decided here.
 public enum AppLockPolicy {
     /// How long the app can be away before it locks: five minutes, unless the Mac's "Lock after" sets another.

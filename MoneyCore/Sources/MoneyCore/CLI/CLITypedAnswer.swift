@@ -1,4 +1,4 @@
-// What Siri says and `finances ask` prints for a typed question, and the response `finances ask` gets for it. The
+// What Siri says and `privvy ask` prints for a typed question, and the response `privvy ask` gets for it. The
 // words come from the outcome alone; nothing here asks Apple or works out a figure.
 import Foundation
 
@@ -18,7 +18,7 @@ extension TypedOutcome {
         }
     }
 
-    /// What `finances ask` prints. An answer says first which question it answered, so a misread shows; a check that
+    /// What `privvy ask` prints. An answer says first which question it answered, so a misread shows; a check that
     /// said no offers that question with no figure. `qs`: the questions it was asked over, for that sentence.
     public func printed(_ qs: Questions) -> String {
         switch self {
@@ -62,7 +62,7 @@ extension SentencePart {
 }
 
 extension CLIResponse {
-    /// `finances ask`'s response to a typed question, in the shape every `finances` tool reads: the printed words are
+    /// `privvy ask`'s response to a typed question, in the shape every `privvy` tool reads: the printed words are
     /// the answer, with no sources, follow-ups, files or note. Who answered is said as those tools already print it:
     /// code worked out an answer ("computed"; Apple Intelligence only picked the question, which the answer names), and
     /// a reply or a closest question answers nothing ("help"). A can't-answer is a failure with its whole text, as
@@ -79,7 +79,7 @@ extension CLIResponse {
         }
     }
 
-    /// `finances ask`'s response to a question it didn't ask (typing off, or Apple Intelligence unavailable): the
+    /// `privvy ask`'s response to a question it didn't ask (typing off, or Apple Intelligence unavailable): the
     /// reply, as `typed` gives any reply.
     public static func notAsked(_ reply: String, question: String, demo: Bool) -> CLIResponse {
         answer(reply, by: "help", question: question, demo: demo)

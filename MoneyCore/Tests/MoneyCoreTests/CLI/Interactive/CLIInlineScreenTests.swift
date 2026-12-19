@@ -126,7 +126,7 @@ struct CLIInlineScreenTests {
         #expect(f.lines[3].contains("Access"))
         #expect(f.lines[3].hasPrefix("❯"))
         #expect(f.lines[4].contains("CLI unlock lasts"))
-        #expect(f.lines[5].contains("Lock Finances after"))
+        #expect(f.lines[5].contains("Lock Privvy after"))
         for line in f.lines { #expect(w(line) <= 80) }
     }
 

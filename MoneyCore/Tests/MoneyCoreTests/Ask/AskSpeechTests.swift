@@ -19,7 +19,7 @@ struct AskSpeechTests {
         let guess = await data.spending(what: "Blue Bottle", context: AskContext(range: DayRange(DayKey(2026, 10, 1), DayKey(2026, 12, 6))))
         #expect(guess.sentence == Self.blueBottleSentence)
         #expect(guess.spoken == "I can't be sure I found every Blue Bottle purchase. Here's what you spent in the "
-            + "last 67 days at the place I matched to Blue Bottle: Blue Bottle: $55.00. You can choose the places that count in Finances.")
+            + "last 67 days at the place I matched to Blue Bottle: Blue Bottle: $55.00. You can choose the places that count in Privvy.")
         // Every answer that guesses which places count says it the same way.
         let guesses = [guess, await data.spending(what: "tea", period: "lastMonth"),
                        await data.monthlyTotals(what: "Blue Bottle", months: 3), await data.monthlyTotals(what: "tea", months: 3)]

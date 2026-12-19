@@ -1,5 +1,5 @@
 // The command-line tool's access state in the Mac app: its settings, its unlock clock and its Touch ID prompts. The
-// socket server asks it about every request; Settings and Lock Finances change it.
+// socket server asks it about every request; Settings and Lock Privvy change it.
 import Foundation
 import MoneyCore
 import os
@@ -70,15 +70,15 @@ final class CLIAccess {
         refresh()
     }
 
-    /// `finances lock`, Lock Finances (⌃⌘L), or Settings' Lock Now. An answer already being worked out is refused.
+    /// `privvy lock`, Lock Privvy (⌃⌘L), or Settings' Lock Now. An answer already being worked out is refused.
     func lockNow() {
         policy.lockNow()
         refresh()
     }
 
-    /// Applies one change, from Settings or from `finances settings set`, after whatever confirmation it needed. A new
+    /// Applies one change, from Settings or from `privvy settings set`, after whatever confirmation it needed. A new
     /// unlock duration never extends the current unlock. Turning access off, or a change that ends the unlock, refuses
-    /// an answer already being worked out. If the Keychain can't be written, the change still holds until Finances
+    /// an answer already being worked out. If the Keychain can't be written, the change still holds until Privvy
     /// quits; so does every change if the item couldn't be read at launch, so the defaults never replace it.
     func apply(_ change: CLISettingChange) {
         let new = change.applied(to: settings)

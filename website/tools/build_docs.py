@@ -150,8 +150,8 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>finances command-line reference: Finances docs</title>
-<meta name="description" content="The full reference for finances, the read-only command-line tool inside Finances for Mac: every command and option, the JSON fields, exit codes, locking and privacy.">
+<title>privvy command-line reference: Privvy docs</title>
+<meta name="description" content="The full reference for privvy, the read-only command-line tool inside Privvy for Mac: every command and option, the JSON fields, exit codes, locking and privacy.">
 <link rel="icon" href="images/icon.png">
 <link rel="alternate" type="text/markdown" href="docs.md" title="This page as Markdown">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -164,9 +164,9 @@ PAGE = """<!doctype html>
 <div id="top" class="page lt">
 <!-- Built from docs.md by tools/build_docs.py. Edit docs.md, not this file. -->
 <header class="wrap nav">
-<a href="index.html" aria-label="Finances home" style="display:flex;align-items:center;gap:10px;color:#ECEFEA;text-decoration:none;margin-right:auto;min-height:44px">
+<a href="index.html" aria-label="Privvy home" style="display:flex;align-items:center;gap:10px;color:#ECEFEA;text-decoration:none;margin-right:auto;min-height:44px">
 <img src="images/icon.png" alt="" style="width:34px;height:34px;border-radius:8px;display:block">
-<span class="serif" style="font-size:25px;letter-spacing:-.01em">Finances</span>
+<span class="wordmark" style="font-size:25px">privvy</span>
 </a>
 <nav class="links" aria-label="Pages">
 <a href="index.html">Overview</a>
@@ -196,7 +196,7 @@ PAGE = """<!doctype html>
 </main>
 </div>
 <footer class="wrap" style="display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center;padding-block:28px 40px;border-top:1px solid rgba(236,239,234,.08);font-size:14px;color:#8D9893">
-<span style="display:flex;align-items:center;gap:10px"><img src="images/icon.png" alt="" style="width:22px;height:22px;border-radius:5px"><span class="serif" style="font-size:18px;color:#ECEFEA">Finances</span><span>for iPhone and Mac</span></span>
+<span style="display:flex;align-items:center;gap:10px"><img src="images/icon.png" alt="" style="width:22px;height:22px;border-radius:5px"><span class="wordmark" style="font-size:18px;color:#ECEFEA">privvy</span><span>for iPhone and Mac</span></span>
 <span style="display:flex;flex-wrap:wrap;gap:6px 20px"><a href="index.html">Overview</a><a href="developers.html">Developer Tools</a><a href="encryption.html">Security</a><a href="ask.html">How Ask works</a></span>
 <span>Examples on this page come from the app's demo mode: made-up banks, made-up money.</span>
 </footer>

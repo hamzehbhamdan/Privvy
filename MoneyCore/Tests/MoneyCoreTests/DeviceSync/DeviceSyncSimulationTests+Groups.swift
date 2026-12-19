@@ -24,7 +24,7 @@ extension DeviceSyncSimulationTests {
 
     // MARK: Set up by an older version
 
-    /// Sync set up by an older version of Finances (v1): each device's records name the other, neither holds a group
+    /// Sync set up by an older version of Privvy (v1): each device's records name the other, neither holds a group
     /// (v1 kept none), and v1 records may be left in iCloud. Made here by syncing, then taking both keyrings and every
     /// v2 record away, putting v1 records in iCloud, and relaunching both. Both say sync has to be set up again, in one
     /// line, and exchange and upload nothing; the iPhone makes no group at launch. Off and On on each, then one scan:
@@ -704,7 +704,7 @@ extension DeviceSyncSimulationTests {
         let refused = world.refused
         try await world.iCloudCycle(world.mac)
         #expect(await world.mac.problem == .unsupportedVersion(3))
-        #expect(await world.problemLine(world.mac) == "Update Finances on your iPhone and Mac so they can sync.")
+        #expect(await world.problemLine(world.mac) == "Update Privvy on your iPhone and Mac so they can sync.")
         #expect(world.refused == refused)
     }
 

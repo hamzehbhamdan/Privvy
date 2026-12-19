@@ -138,10 +138,10 @@ struct ExportTests {
         #expect(nov.detail == "Nov 1–30 · 2 transactions · 4 accounts · Excel")
         #expect(nov.rowCount == 6)
 
-        #expect(export.fileName(ExportRequest(text: "starbucks")) == "Finances – Starbucks transactions – 2026-12-08.csv")
-        #expect(export.fileName(ExportRequest(format: .excel), demo: true) == "Finances Demo – Transactions – 2026-12-08.xlsx")
+        #expect(export.fileName(ExportRequest(text: "starbucks")) == "Privvy – Starbucks transactions – 2026-12-08.csv")
+        #expect(export.fileName(ExportRequest(format: .excel), demo: true) == "Privvy Demo – Transactions – 2026-12-08.xlsx")
         #expect(export.fileName(ExportRequest(datasets: [.transactions, .holdings])).hasSuffix(".zip"))
-        #expect(export.fileName(ExportRequest(text: "a/b:c")) == "Finances – A B C transactions – 2026-12-08.csv")
+        #expect(export.fileName(ExportRequest(text: "a/b:c")) == "Privvy – A B C transactions – 2026-12-08.csv")
     }
 
     // MARK: CSV

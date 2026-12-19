@@ -109,7 +109,7 @@ import Foundation
         #expect(Cents(summedDollars: "0") == 0)
     }
 
-    /// Every place that reads typed dollars reads them as `Cents(dollars:)`: `finances tx --min`, the rule editor's
+    /// Every place that reads typed dollars reads them as `Cents(dollars:)`: `privvy tx --min`, the rule editor's
     /// From and To, search and the budget builder (`Cents(summedDollars:)`), and Ask's tools. An entry point that
     /// takes no negative amount refuses one rather than reading it another way.
     @Test func typedDollarsReadTheSameEverywhere() throws {

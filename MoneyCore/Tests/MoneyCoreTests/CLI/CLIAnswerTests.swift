@@ -1,4 +1,4 @@
-// What `finances ask` gets back: who answered, when files are included, and which file names the tool will write.
+// What `privvy ask` gets back: who answered, when files are included, and which file names the tool will write.
 import Foundation
 import Testing
 @testable import MoneyCore
@@ -43,7 +43,7 @@ struct CLIAnswerTests {
 
     @Test func saveNameIsSanitised() {
         #expect(CLIText.safeFileName("dining.csv") == "dining.csv")
-        #expect(CLIText.safeFileName("Finances – Dining – 2026-12-08.csv") == "Finances – Dining – 2026-12-08.csv")
+        #expect(CLIText.safeFileName("Privvy – Dining – 2026-12-08.csv") == "Privvy – Dining – 2026-12-08.csv")
         // Only the last path component counts, and it must be a plain name.
         #expect(CLIText.safeFileName("../../etc/passwd") == "passwd")
         #expect(CLIText.safeFileName("sub/dir/a.csv") == "a.csv")

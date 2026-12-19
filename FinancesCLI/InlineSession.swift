@@ -214,11 +214,11 @@ final class InlineSession {
                 screen.picker = CLISettingsPicker(settings)
                 redraw()
             } else {
-                printAbove([failure ?? CLISessionText.failure("Finances sent an empty answer.", color: color), ""])
+                printAbove([failure ?? CLISessionText.failure("Privvy sent an empty answer.", color: color), ""])
             }
         case .settingsSet(let key):
             guard case .settings(let settings)? = response.data else {
-                printAbove([failure ?? CLISessionText.failure("Finances sent an empty answer.", color: color), ""])
+                printAbove([failure ?? CLISessionText.failure("Privvy sent an empty answer.", color: color), ""])
                 return
             }
             screen.picker = nil
@@ -234,7 +234,7 @@ final class InlineSession {
                 let columns = max(20, terminal.size.width - 1)
                 printAbove(CLIFormat.lines(data, width: columns, color: color) + [""])
             } else {
-                let line = failure ?? CLISessionText.failure("Finances sent an empty answer.", color: color)
+                let line = failure ?? CLISessionText.failure("Privvy sent an empty answer.", color: color)
                 log.add(.line(line))
                 printAbove([line, ""])
             }
@@ -244,7 +244,7 @@ final class InlineSession {
                 // `.max`: laid out in terminal columns, with nothing dropped; the terminal wraps a wide table.
                 printAbove(CLIFormat.lines(data, width: .max, color: color) + [""])
             } else {
-                printAbove([failure ?? CLISessionText.failure("Finances sent an empty answer.", color: color), ""])
+                printAbove([failure ?? CLISessionText.failure("Privvy sent an empty answer.", color: color), ""])
             }
         }
     }
@@ -281,7 +281,7 @@ final class InlineSession {
         } else if !engine.isBusy, interrupt.isArmed(now: .now) {
             shown = .note(CLIInterrupt.pressAgain)
         } else if !engine.isBusy, let problem = engine.problem {
-            // Finances is running but didn't answer the status: say why (updated while open, not answering).
+            // Privvy is running but didn't answer the status: say why (updated while open, not answering).
             shown = .note(CLISessionText.plain(problem.message))
         }
         screen.status = CLIStatusLine.text(engine.status, running: engine.running, activity: shown, now: Date(),

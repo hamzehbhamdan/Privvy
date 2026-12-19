@@ -14,7 +14,7 @@ public enum DeviceSyncMode: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// The code `finances --json` uses ("off", "icloud", "nearby").
+    /// The code `privvy --json` uses ("off", "icloud", "nearby").
     public var cliCode: String {
         switch self {
         case .off: "off"

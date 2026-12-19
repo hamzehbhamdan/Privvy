@@ -1,4 +1,4 @@
-// The data each `finances` op returns. Money is Int64 cents in fields ending `Cents`; days are `yyyy-MM-dd` strings and
+// The data each `privvy` op returns. Money is Int64 cents in fields ending `Cents`; days are `yyyy-MM-dd` strings and
 // instants are ISO 8601 strings, so the codec needs no date handling. JSON field names are these Swift names.
 import Foundation
 
@@ -371,7 +371,7 @@ public struct CLIAnswer: Codable, Sendable, Equatable {
     public var question: String
     public var answer: String
     /// Who answered: "apple" (Apple Intelligence), "ollama:<model>" (the person's own model), "computed" (worked out
-    /// from the numbers without a model) or "help" (Finances' help text: nothing could answer the question).
+    /// from the numbers without a model) or "help" (Privvy's help text: nothing could answer the question).
     public var answeredBy: String
     public var sources: [CLISource]
     public var followUps: [String]

@@ -5,7 +5,7 @@ import Testing
 @Suite("CLI chooser")
 struct CLIChooserTests {
     private func w(_ s: String) -> Int { CLIScreenText.width(s) }
-    private let title = "Welcome to finances. How should it look?"
+    private let title = "Welcome to privvy. How should it look?"
     private let hint = "←→ switch · Enter choose · change it later with /look"
 
     // MARK: Keys
@@ -218,7 +218,7 @@ struct CLIChooserTests {
 
     private func fullWith(_ configure: (inout CLIFullScreen) -> Void) -> [String] {
         var f = CLIFullScreen()
-        f.title = "Finances · made-up numbers"
+        f.title = "Privvy · made-up numbers"
         f.lockText = "Unlocked until 3:14 AM"
         configure(&f)
         return f.frame(width: 78, height: 19, color: false, enforceMinimum: false).lines
@@ -317,12 +317,12 @@ struct CLIChooserTests {
     @Test func goldenChooserAtTheAnswerStep() {
         let lines = CLIChooser().frame(step: 44, width: 84, height: 30, color: false).lines
         let expected: [String] = [
-            "Welcome to finances. How should it look?",
+            "Welcome to privvy. How should it look?",
             "",
             "  ❯ Inline, like Claude Code        Full screen ",
             "",
             " ╭─ Preview ──────────────────────────────────────────────────────────────────────╮",
-            " │ ✻ Finances  made-up numbers                                                    │",
+            " │ ✻ Privvy  made-up numbers                                                      │",
             " │   Net worth $23,580 · Free to spend $788 · $36/day · Rent due Dec 14           │",
             " │                                                                                │",
             " │ › how much did I spend last month?                                             │",
@@ -351,7 +351,7 @@ struct CLIChooserTests {
     @Test func goldenFullBudgetAfterTheScroll() {
         let expected: [String] = [
             "┌────────────────────────────────────────────────────────────────────────────┐",
-            "│ Finances · made-up numbers                          Unlocked until 3:14 AM │",
+            "│ Privvy · made-up numbers                            Unlocked until 3:14 AM │",
             "├───────────────┬────────────────────────────────────────────────────────────┤",
             "│  Summary      │ Plan           $2,000.00                                   │",
             "│  Accounts     │ Spent          $1,212.40                                   │",

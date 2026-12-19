@@ -11,12 +11,12 @@ extension DeviceSyncCoordinator {
         case bundle(DeviceSyncBundle)
         /// Not a bundle: dropped.
         case malformed
-        /// Made by a newer version of Finances: this one can't read it until it's updated.
+        /// Made by a newer version of Privvy: this one can't read it until it's updated.
         case newerVersion
     }
 
     /// Reads a bundle off the main actor, before anything is written: one that doesn't decode is dropped, the state
-    /// untouched. One from a newer version of Finances says so (`DeviceSyncScreen.bundleNeedsNewerVersion`): updating
+    /// untouched. One from a newer version of Privvy says so (`DeviceSyncScreen.bundleNeedsNewerVersion`): updating
     /// is the only fix.
     public func decode(_ data: Data) async -> Decoded {
         do {

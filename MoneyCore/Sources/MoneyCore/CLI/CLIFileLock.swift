@@ -1,5 +1,5 @@
-// The per-profile locks beside the CLI's socket (CLINames): `finances` takes the launch lock while it starts Finances,
-// and Finances holds the instance lock for as long as it runs. Both are `flock` locks on small files in the group
+// The per-profile locks beside the CLI's socket (CLINames): `privvy` takes the launch lock while it starts Privvy,
+// and Privvy holds the instance lock for as long as it runs. Both are `flock` locks on small files in the group
 // container.
 #if os(macOS)
 import Darwin

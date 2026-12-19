@@ -1,4 +1,4 @@
-[33mDemo data (Finances is showing its demo).[0m
+[33mDemo data (Privvy is showing its demo).[0m
 Profile           test
 Command line      [32mUnlocked[0m
 Unlocked until    2:30 AM

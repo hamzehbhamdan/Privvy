@@ -122,7 +122,7 @@ struct LockScreen: View {
             Theme.page.ignoresSafeArea()
             VStack(spacing: 18) {
                 Wordmark(size: 34)
-                Text("Your money, on this \(Device.noun) only.")
+                Text("Your money is personal. Keep it that way.")
                     .font(Typography.sub).foregroundStyle(Theme.muted)
                 Button {
                     Task { await lock.unlock() }
@@ -137,7 +137,7 @@ struct LockScreen: View {
             }
         }
         .task {
-            // The Mac asks only while Finances is the app in front: a Touch ID prompt shouldn't pop up over
+            // The Mac asks only while Privvy is the app in front: a Touch ID prompt shouldn't pop up over
             // whatever else you're doing when the lock comes on in the background. It asks when you come back.
             #if os(macOS)
             guard NSApplication.shared.isActive else { return }
@@ -156,13 +156,11 @@ struct Wordmark: View {
     var size: CGFloat = 22
 
     var body: some View {
-        HStack(spacing: 10) {
-            Text("F")
-                .font(.system(size: size * 0.5, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: size * 1.25, height: size * 1.25)
-                .background(Theme.accent, in: .rect(cornerRadius: size * 0.35))
-            Text("Finances").font(Typography.title(size)).foregroundStyle(Theme.ink)
+        HStack(spacing: size * 0.4) {
+            BrandMark(size: size * 1.25)
+            // Lowercase and bold, as in the logo.
+            Text("privvy").font(.system(size: size, weight: .bold)).tracking(-0.03 * size).foregroundStyle(Theme.ink)
+                .accessibilityLabel("Privvy")
         }
     }
 }

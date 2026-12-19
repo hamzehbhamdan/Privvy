@@ -158,7 +158,7 @@ public enum CLIDemo {
 
     private static func fullScreen(_ s: Int, color: Bool) -> [String] {
         var screen = CLIFullScreen()
-        screen.title = "Finances · made-up numbers"
+        screen.title = "Privvy · made-up numbers"
         screen.lockText = status(.ready).components(separatedBy: " · ").first ?? ""
         var activity = CLIActivity.ready
         switch s {

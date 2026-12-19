@@ -69,7 +69,7 @@ public enum SyncGroupRules {
     }
 
     /// Sync's records name another device (bound to it, or let go of it by a new code) and this device holds no group:
-    /// sync was set up here by an older version of Finances, which kept no group, or the keyring is gone. It exchanges
+    /// sync was set up here by an older version of Privvy, which kept no group, or the keyring is gone. It exchanges
     /// nothing and makes no group at launch (`DeviceSyncCoordinator.createGroupAtLaunch`) until sync is turned off and
     /// on: Off starts the records over with the same engine ID, and they name no other device then. A main whose only
     /// other member was removed still holds its group of one, so it isn't one.

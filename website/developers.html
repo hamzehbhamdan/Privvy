@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The finances command: Finances for developers</title>
-<meta name="description" content="finances is a read-only command-line tool inside Finances for Mac. It asks the running app over a local socket, so terminals, scripts and AI agents see the same numbers as the screens.">
+<title>The privvy command: Privvy for developers</title>
+<meta name="description" content="privvy is a read-only command-line tool inside Privvy for Mac. It asks the running app over a local socket, so terminals, scripts and AI agents see the same numbers as the screens.">
 <link rel="icon" href="images/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,9 +17,9 @@
 
 <section class="dhero">
 <header class="wrap nav">
-<a href="index.html" aria-label="Finances home" style="display:flex;align-items:center;gap:10px;color:#ECEFEA;text-decoration:none;margin-right:auto;min-height:44px">
+<a href="index.html" aria-label="Privvy home" style="display:flex;align-items:center;gap:10px;color:#ECEFEA;text-decoration:none;margin-right:auto;min-height:44px">
 <img src="images/icon.png" alt="" style="width:34px;height:34px;border-radius:8px;display:block">
-<span class="serif" style="font-size:25px;letter-spacing:-.01em">Finances</span>
+<span class="wordmark" style="font-size:25px">privvy</span>
 </a>
 <nav class="links" aria-label="Pages">
 <a href="index.html">Overview</a>
@@ -28,9 +28,9 @@
 </nav>
 </header>
 <div class="wrap">
-<span class="eyebrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-5-6-5M12 19h8"></path></svg>For developers · Finances for Mac</span>
+<span class="eyebrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l6-5-6-5M12 19h8"></path></svg>For developers · Privvy for Mac</span>
 <h1 class="serif">Your money, one command away.</h1>
-<p class="lead"><code>finances</code> is a small command-line tool that lives inside Finances for Mac. It asks the running app, so your terminal, your scripts and your AI agents get the same numbers as the screens. It only reads, holds no keys and never touches the network.</p>
+<p class="lead"><code>privvy</code> is a small command-line tool that lives inside Privvy for Mac. It asks the running app, so your terminal, your scripts and your AI agents get the same numbers as the screens. It only reads, holds no keys and never touches the network.</p>
 <div class="cta"><a class="btn" href="#try">Try the commands</a><a class="btn ghost" href="docs.html">Read the docs</a></div>
 <div class="facts">
 <div class="fact"><b>Read-only</b><span>It can look at your finances, never change them.</span></div>
@@ -71,7 +71,7 @@
 </div>
 </div>
 <div class="sessmain">
-<div class="screenbox"><pre id="screen" role="img" aria-label="The finances session, playing its welcome demo"></pre></div>
+<div class="screenbox"><pre id="screen" role="img" aria-label="The privvy session, playing its welcome demo"></pre></div>
 <div class="playerbar">
 <button type="button" class="btnx" id="playbtn" aria-label="Pause the demo"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"></path></svg><span>Pause</span></button>
 <button type="button" class="btnx" id="restartbtn">Start over</button>
@@ -115,15 +115,15 @@
 <p>No web API and no port. The tool holds no data and no keys: it asks the running app over one local socket, and the app checks who's asking before it answers.</p>
 </div>
 <div class="conn" id="conn" aria-label="How a command travels">
-<div class="cnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M7 9l3 3-3 3M12.5 15H17"></path></svg></span><b>Your terminal or script</b><span>Runs <code>finances</code>.</span></div>
+<div class="cnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"></rect><path d="M7 9l3 3-3 3M12.5 15H17"></path></svg></span><b>Your terminal or script</b><span>Runs <code>privvy</code>.</span></div>
 <div class="cline one" aria-hidden="true"><i class="q"></i><i class="a"></i></div>
-<div class="cnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l-5 8 5 8M16 4l5 8-5 8"></path></svg></span><b>The <code>finances</code> tool</b><span>Inside Finances.app. Starts the app if it isn't open.</span></div>
+<div class="cnode"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l-5 8 5 8M16 4l5 8-5 8"></path></svg></span><b>The <code>privvy</code> tool</b><span>Inside Privvy.app. Starts the app if it isn't open.</span></div>
 <div class="cline two" aria-hidden="true"><em>local socket</em><i class="q"></i><i class="a"></i></div>
 <div class="cpanel">
-<div class="pt"><b>Finances for Mac</b></div>
+<div class="pt"><b>Privvy for Mac</b></div>
 <div class="sub"><span class="lbl">First, three checks</span><em>Tap one to see it fail.</em></div>
 <div class="chks" id="chks">
-<button type="button" class="ck" data-c="0" aria-pressed="false"><span class="top"><span class="st"></span><b>Real tool?</b></span><span class="t">Its code signature: the genuine <code>finances</code>, same developer.</span></button>
+<button type="button" class="ck" data-c="0" aria-pressed="false"><span class="top"><span class="st"></span><b>Real tool?</b></span><span class="t">Its code signature: the genuine <code>privvy</code>, same developer.</span></button>
 <span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
 <button type="button" class="ck" data-c="1" aria-pressed="false"><span class="top"><span class="st"></span><b>Access on?</b></span><span class="t">Off until you turn it on in Settings.</span></button>
 <span class="ar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
@@ -150,12 +150,12 @@
 <div class="wrap">
 <div class="head"><h2 class="serif">Set it up in three steps.</h2></div>
 <ol class="track">
-<li><span class="n">1</span><h3>Turn it on</h3><p>In Finances, Settings › General.</p>
-<div class="stepvis macset"><div class="hd">Command-Line Tool</div><div class="row"><div><b>Command-line access</b><small>Lets finances in Terminal read your finances after Touch ID. It can't change them.</small></div><span class="pop">Read only<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"></path></svg></span></div></div></li>
+<li><span class="n">1</span><h3>Turn it on</h3><p>In Privvy, Settings › General.</p>
+<div class="stepvis macset"><div class="hd">Command-Line Tool</div><div class="row"><div><b>Command-line access</b><small>Lets privvy in Terminal read your finances after Touch ID. It can't change them.</small></div><span class="pop">Read only<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10l4-4 4 4M8 14l4 4 4-4"></path></svg></span></div></div></li>
 <li><span class="n">2</span><h3>Add it to your PATH</h3><p>Settings shows this command. Run it once.</p>
-<div class="stepvis"><small class="f">To use finances in Terminal, run this once:</small><div class="copyrow"><code id="inst">"/Applications/Finances.app/Contents/Helpers/finances" install</code><button type="button" id="copybtn">Copy</button></div></div></li>
-<li><span class="n">3</span><h3>Unlock it</h3><p>Touch the sensor, then try <code>finances</code>.</p>
-<div class="stepvis tid"><span class="fp"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 25v-5a14 14 0 0 1 24.5-9.3"></path><path d="M33.2 15.5c.5 1.4.8 2.9.8 4.5v3"></path><path d="M10.5 31v-11a9.5 9.5 0 0 1 19 0v8"></path><path d="M15 35V20a5 5 0 0 1 10 0v13"></path><path d="M20 20v16"></path></svg></span><pre><span class="p">$</span> finances unlock
+<div class="stepvis"><small class="f">To use privvy in Terminal, run this once:</small><div class="copyrow"><code id="inst">"/Applications/Privvy.app/Contents/Helpers/privvy" install</code><button type="button" id="copybtn">Copy</button></div></div></li>
+<li><span class="n">3</span><h3>Unlock it</h3><p>Touch the sensor, then try <code>privvy</code>.</p>
+<div class="stepvis tid"><span class="fp"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 25v-5a14 14 0 0 1 24.5-9.3"></path><path d="M33.2 15.5c.5 1.4.8 2.9.8 4.5v3"></path><path d="M10.5 31v-11a9.5 9.5 0 0 1 19 0v8"></path><path d="M15 35V20a5 5 0 0 1 10 0v13"></path><path d="M20 20v16"></path></svg></span><pre><span class="p">$</span> privvy unlock
 <span class="d">Waiting for Touch ID on your Mac…</span>
 Unlocked until 3:14 AM.</pre></div></li>
 </ol>
@@ -164,7 +164,7 @@ Unlocked until 3:14 AM.</pre></div></li>
 </section>
 
 <footer class="wrap" style="display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center;padding-block:28px 40px;border-top:1px solid rgba(236,239,234,.08);font-size:14px;color:#8D9893">
-<span style="display:flex;align-items:center;gap:10px"><img src="images/icon.png" alt="" style="width:22px;height:22px;border-radius:5px"><span class="serif" style="font-size:18px;color:#ECEFEA">Finances</span><span>for iPhone and Mac</span></span>
+<span style="display:flex;align-items:center;gap:10px"><img src="images/icon.png" alt="" style="width:22px;height:22px;border-radius:5px"><span class="wordmark" style="font-size:18px;color:#ECEFEA">privvy</span><span>for iPhone and Mac</span></span>
 <span style="display:flex;flex-wrap:wrap;gap:6px 20px"><a href="index.html">Overview</a><a href="docs.html">Docs</a><a href="encryption.html">Security</a><a href="ask.html">How Ask works</a></span>
 <span>Every number on this page comes from the app's demo mode: made-up banks, made-up money.</span>
 </footer>

@@ -1,4 +1,4 @@
-// The local socket between `finances` and the Mac app, on real sockets in the temp folder: the peer check gate, many
+// The local socket between `privvy` and the Mac app, on real sockets in the temp folder: the peer check gate, many
 // exchanges on one connection, cancellation when the client hangs up or sends a cancel frame, timeouts, and the socket
 // file's lifecycle. The code-signing verifier has its own tests (CLIPeerTests); here the gate is a test double. Every
 // wait is bounded, so a bug fails a test within seconds instead of hanging the suite. Test code never removes a file.
@@ -466,7 +466,7 @@ struct CLITransportTests {
             let fd = Raw.connect(path)
             guard fd >= 0 else { throw CLITransportError.refused }
             defer { Darwin.close(fd) }
-            // A `finances` from before the cancel frame.
+            // A `privvy` from before the cancel frame.
             let body = Data(#"{"args":{},"interactive":false,"op":"status","v":1}"#.utf8)
             let n = UInt32(body.count)
             Raw.send(fd, Data([0, 0, UInt8(n >> 8 & 0xFF), UInt8(n & 0xFF)]) + body)
@@ -475,7 +475,7 @@ struct CLITransportTests {
         }
         #expect(outcome.0 == CLIResponse(v: CLICodec.version, op: nil, data: nil, error: CLIError(
             kind: .appUpdated,
-            message: "Finances and the finances command are different versions. Quit Finances and open it again.")))
+            message: "Privvy and the privvy command are different versions. Quit Privvy and open it again.")))
         #expect(outcome.0.error?.kind.exitCode == 6)
         #expect(outcome.1.bytes == 0 && outcome.1.eof, "one reply, then the connection is closed")
         #expect(await Self.eventually { handler.closed.count == 1 })
@@ -506,7 +506,7 @@ struct CLITransportTests {
     }
 
     @Test func idleOrHalfSentFrameTimesOut() async throws {
-        // What `finances chat` measures its quiet time against.
+        // What `privvy chat` measures its quiet time against.
         #expect(CLIServerTransport.idleTimeout == .seconds(600))
         let path = Self.socketPath()
         let handler = Handler()
@@ -1194,7 +1194,7 @@ struct CLITransportTests {
                 return nil
             }
             let unchecked = attempt()
-            // The test process isn't signed as Finances, so the real check runs, fails, and says where.
+            // The test process isn't signed as Privvy, so the real check runs, fails, and says where.
             let check = client.checkServer(identifier: CLINames.appIdentifier)
             let failed = attempt()
             let refused = client.checkServer(with: DenyAll()) ? nil : attempt()

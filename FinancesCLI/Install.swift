@@ -1,4 +1,4 @@
-// `finances install`: links `<dir>/finances` to this copy, so the command works from any terminal. It never deletes or
+// `privvy install`: links `<dir>/privvy` to this copy, so the command works from any terminal. It never deletes or
 // overwrites anything. Every path it prints goes through `CLIText.safe`, as a name can hold control characters.
 import Foundation
 import MoneyCore
@@ -7,16 +7,16 @@ enum Install {
     static func run(to directory: String?) -> Never {
         let fm = FileManager.default
         guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else {
-            installFail("Couldn't find where this copy of finances is.")
+            installFail("Couldn't find where this copy of privvy is.")
         }
-        // Only the copy inside Finances.app is linked: a loose copy couldn't start the app, and would be left behind
+        // Only the copy inside Privvy.app is linked: a loose copy couldn't start the app, and would be left behind
         // when the app moves or updates.
         guard Launcher.enclosingApp() != nil else {
-            installFail("This copy of finances isn't inside Finances.app. Run `finances install` from "
-                + "Finances.app/Contents/Helpers/finances.")
+            installFail("This copy of privvy isn't inside Privvy.app. Run `privvy install` from "
+                + "Privvy.app/Contents/Helpers/privvy.")
         }
         let dir = URL(fileURLWithPath: NSString(string: directory ?? "~/.local/bin").expandingTildeInPath).standardizedFileURL
-        let link = dir.appendingPathComponent("finances")
+        let link = dir.appendingPathComponent("privvy")
 
         // `attributesOfItem` doesn't follow links, so a dangling link still counts as something that's there.
         if (try? fm.attributesOfItem(atPath: link.path)) != nil {
@@ -62,7 +62,7 @@ enum Install {
     private static func safe(_ line: String) -> String { CLIText.safe(line, keep: []) }
 
     private static func installFail(_ message: String) -> Never {
-        writeErr("finances: " + safe(message) + "\n")
+        writeErr("privvy: " + safe(message) + "\n")
         exit(1)
     }
 }

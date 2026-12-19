@@ -1,10 +1,10 @@
-# Contributing to Finances
+# Contributing to Privvy
 
-Thanks for your interest. Finances handles people's money, so changes go in carefully. This page says how.
+Thanks for your interest. Privvy handles people's money, so changes go in carefully. This page says how.
 
 ## Before you start
 
-- **Bugs and ideas:** open an [issue](https://github.com/hamzehbhamdan/Finances/issues). The templates ask for what's
+- **Bugs and ideas:** open an [issue](https://github.com/hamzehbhamdan/Privvy/issues). The templates ask for what's
   needed.
 - **Code:** open an issue first and wait for a reply before you start a pull request, so no one spends time on a change
   that won't go in.

@@ -13,7 +13,7 @@ struct CLIFullScreenTests {
 
     private func sample() -> CLIFullScreen {
         var s = CLIFullScreen()
-        s.title = "Finances · test profile"
+        s.title = "Privvy · test profile"
         s.lockText = "Unlocked until 3:14 AM"
         s.selected = 3
         s.content = (1 ... 40).map { "line \($0)" }
@@ -64,16 +64,16 @@ struct CLIFullScreenTests {
 
     @Test func titleLeftLockTextRight() {
         let line = sample().frame(width: 100, height: 30, color: false).lines[1]
-        #expect(line.hasPrefix("│ Finances · test profile"))
+        #expect(line.hasPrefix("│ Privvy · test profile"))
         #expect(line.hasSuffix("Unlocked until 3:14 AM │"))
         var plain = sample()
-        plain.title = "Finances"
-        #expect(plain.frame(width: 100, height: 30, color: false).lines[1].hasPrefix("│ Finances "))
+        plain.title = "Privvy"
+        #expect(plain.frame(width: 100, height: 30, color: false).lines[1].hasPrefix("│ Privvy "))
     }
 
     @Test func titleIsBoldAndLockTextDimWithColor() {
         let line = sample().frame(width: 100, height: 30, color: true).lines[1]
-        #expect(line.contains("\u{1B}[1mFinances\u{1B}[0m"))
+        #expect(line.contains("\u{1B}[1mPrivvy\u{1B}[0m"))
         #expect(line.contains("\u{1B}[2mUnlocked until 3:14 AM\u{1B}[0m"))
     }
 

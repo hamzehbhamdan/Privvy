@@ -1,9 +1,9 @@
-// What `finances` prints: JSON with a fixed schema, plain tables, and CSV. The program around it only picks one.
+// What `privvy` prints: JSON with a fixed schema, plain tables, and CSV. The program around it only picks one.
 import Foundation
 
 public enum CLIFormat {
     public static let schema = 1
-    static let demoBanner = "Demo data (Finances is showing its demo)."
+    static let demoBanner = "Demo data (Privvy is showing its demo)."
 
     /// `payload` as `output`. Tables use the app's words, with days and times on the clock of `timeZone` as of `now`;
     /// `color` adds terminal colour to them (see `wantsColor`). JSON and CSV keep the codes, and never take colour.
@@ -39,11 +39,11 @@ public enum CLIFormat {
             && environment["TERM"] != "dumb"
     }
 
-    /// An error as JSON (`{"error":{"code":3,"kind":"locked","message":"…"},"schema":1}`), or as `finances: message`
+    /// An error as JSON (`{"error":{"code":3,"kind":"locked","message":"…"},"schema":1}`), or as `privvy: message`
     /// for standard error.
     public static func renderError(_ e: CLIError, json: Bool) -> String {
         let message = CLIText.safe(e.message, keep: [])
-        guard json else { return "finances: \(message)\n" }
+        guard json else { return "privvy: \(message)\n" }
         struct Body: Encodable { var code: Int32; var kind: CLIErrorKind; var message: String }
         struct Envelope: Encodable { var error: Body; var schema: Int }
         return encode(Envelope(error: Body(code: e.kind.exitCode, kind: e.kind, message: message), schema: schema))
@@ -338,7 +338,7 @@ public enum CLIFormat {
             lines.append(.blank)
             switch p.answeredBy {
             case "computed": lines.append(CLILine("Answered by computing from your data.", .dim))
-            case "help": lines.append(CLILine("This is Finances' help text; the question wasn't answered.", .dim))
+            case "help": lines.append(CLILine("This is Privvy's help text; the question wasn't answered.", .dim))
             default: lines.append(CLILine("Answered by " + CLITable.clean(w.engine(p.answeredBy)) + ".", .dim))
             }
         case .settings(let p):

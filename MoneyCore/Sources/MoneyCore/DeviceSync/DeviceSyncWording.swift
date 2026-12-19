@@ -33,10 +33,10 @@ public enum DeviceSyncWording {
 
     /// A recovery copy (its seals) that couldn't be deleted from iCloud yet (`ICloudOwedDeletes`).
     public static let oldRecoveryCopyLeftInICloud =
-        "Finances couldn't remove your old recovery copy from iCloud yet. It will keep trying."
+        "Privvy couldn't remove your old recovery copy from iCloud yet. It will keep trying."
     /// This device's own copy left when it stopped using iCloud, that couldn't be deleted from iCloud yet
     /// (`ICloudOwedDeletes`).
-    public static let oldDataLeftInICloud = "Finances couldn't remove your old synced data from iCloud yet. It will keep trying."
+    public static let oldDataLeftInICloud = "Privvy couldn't remove your old synced data from iCloud yet. It will keep trying."
     /// A recovery copy owed for deletion in another iCloud account than the one signed in (`ICloudOwedDeletes`): only
     /// that account can delete it.
     public static let oldRecoveryCopyInAnotherAccount =
@@ -50,20 +50,20 @@ public enum DeviceSyncWording {
         if let e = error as? DeviceSyncError {
             switch e {
             case .malformed:
-                return moment == .pairing ? "That isn't a pairing code from Finances on your \(otherDevice)."
+                return moment == .pairing ? "That isn't a pairing code from Privvy on your \(otherDevice)."
                     : "Something from your \(otherDevice) couldn't be read. Try again."
             case .unsupportedVersion(let version):
                 // Pairing: an old-format code (the older one) or a newer one (this device is the older one). Syncing:
                 // a newer bundle from the other device can't say which device is older, so name both.
-                guard moment == .pairing else { return "Update Finances on your iPhone and Mac so they can sync." }
+                guard moment == .pairing else { return "Update Privvy on your iPhone and Mac so they can sync." }
                 return version > Int(SyncCrypto.formatVersion) ? Keys.newerVersionCode(thisDevice: thisDevice)
                     : Keys.olderVersionCode
             case .connectionFailed, .timedOut:
                 // Only the iPhone reaches out (Nearby), and the Mac listens only with Nearby on there. A pairing reaches
                 // the Mac while it shows the code, in either mode: no Nearby advice then (final review, I6).
-                guard otherDevice == "Mac" else { return "Your \(otherDevice) wasn't found. Open Finances on your \(otherDevice)." }
+                guard otherDevice == "Mac" else { return "Your \(otherDevice) wasn't found. Open Privvy on your \(otherDevice)." }
                 if moment == .pairing { return "Your Mac wasn't found. Check that it still shows the code, then scan again." }
-                return "Your Mac wasn't found. Open Finances on your Mac and check that Nearby is on in Settings \u{203A} Sync."
+                return "Your Mac wasn't found. Open Privvy on your Mac and check that Nearby is on in Settings \u{203A} Sync."
             case .noAnswer:
                 return "Your \(otherDevice) didn't answer. If it shows a new pairing code, pair again."
             case .filesUnavailable:

@@ -2,7 +2,7 @@ import Foundation
 
 /// A short question typed Ask asks back when the words leave open one thing that changes the figures, with two or
 /// three answers to tap. Each answer is a reading whose answer is already worked out, so a tap shows it at once. The
-/// first is what the app would show if nobody picked, and what Siri and `finances ask` show (they can't ask back).
+/// first is what the app would show if nobody picked, and what Siri and `privvy ask` show (they can't ask back).
 public struct AskBack: Sendable, Equatable {
     /// One answer to tap: its words, the reading it stands for, and that reading's answer.
     public struct Choice: Sendable, Equatable {

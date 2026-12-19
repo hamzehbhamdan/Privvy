@@ -16,7 +16,7 @@ import Testing
     // MARK: When it's on
 
     @Test func testProfileOnlyInADebugBuildLaunchedForIt() {
-        let both = ["Finances", "-syncTestStore", "-syncTestSeed"]
+        let both = ["Privvy", "-syncTestStore", "-syncTestSeed"]
         let debug = DeviceSyncTestProfile(arguments: both, debugBuild: true)
         #expect(debug.isActive && debug.seeds)
 
@@ -25,20 +25,20 @@ import Testing
         #expect(!release.isActive && !release.seeds)
 
         // No arguments: the real profile.
-        let plain = DeviceSyncTestProfile(arguments: ["Finances"], debugBuild: true)
+        let plain = DeviceSyncTestProfile(arguments: ["Privvy"], debugBuild: true)
         #expect(!plain.isActive && !plain.seeds)
         #expect(plain == .real)
 
         // Seeding only ever happens in the test profile.
-        let seedOnly = DeviceSyncTestProfile(arguments: ["Finances", "-syncTestSeed"], debugBuild: true)
+        let seedOnly = DeviceSyncTestProfile(arguments: ["Privvy", "-syncTestSeed"], debugBuild: true)
         #expect(!seedOnly.isActive && !seedOnly.seeds)
 
         // The store argument alone: the test profile, nothing seeded.
-        let storeOnly = DeviceSyncTestProfile(arguments: ["Finances", "-syncTestStore"], debugBuild: true)
+        let storeOnly = DeviceSyncTestProfile(arguments: ["Privvy", "-syncTestStore"], debugBuild: true)
         #expect(storeOnly.isActive && !storeOnly.seeds)
 
         // A value that merely contains the word isn't the argument.
-        let lookalike = DeviceSyncTestProfile(arguments: ["Finances", "-syncTestStoreX", "x-syncTestStore"], debugBuild: true)
+        let lookalike = DeviceSyncTestProfile(arguments: ["Privvy", "-syncTestStoreX", "x-syncTestStore"], debugBuild: true)
         #expect(!lookalike.isActive)
     }
 

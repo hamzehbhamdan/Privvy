@@ -101,7 +101,7 @@ struct MacIntelligenceSettings: View {
                         .foregroundStyle(.secondary)
                 }
                 Section("Privacy") {
-                    Text("Finances talks to Ollama only at 127.0.0.1, on this Mac, and never uses Ollama's cloud models. Your model sees what Apple Intelligence sees when it sorts: merchant names and categories, never your transactions one by one. Finances opens Ollama if it isn't running, loads the model when it has merchants to sort or a list to pick, and frees the model's memory when it's done or when you quit Finances.")
+                    Text("Privvy talks to Ollama only at 127.0.0.1, on this Mac, and never uses Ollama's cloud models. Your model sees what Apple Intelligence sees when it sorts: merchant names and categories, never your transactions one by one. Privvy opens Ollama if it isn't running, loads the model when it has merchants to sort or a list to pick, and frees the model's memory when it's done or when you quit Privvy.")
                         .foregroundStyle(.secondary)
                 }
             }

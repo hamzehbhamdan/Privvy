@@ -1,4 +1,4 @@
-// How the `finances` tool and the Mac app frame their messages on the local socket: a 4-byte big-endian body length,
+// How the `privvy` tool and the Mac app frame their messages on the local socket: a 4-byte big-endian body length,
 // then that many bytes of compact JSON with sorted keys. The length is checked against a cap before anything is read.
 import Foundation
 

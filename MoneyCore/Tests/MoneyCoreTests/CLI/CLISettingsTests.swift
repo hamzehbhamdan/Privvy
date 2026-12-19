@@ -1,4 +1,4 @@
-// The CLI's settings: defaults, storage (fail closed), the `finances settings set` keys, the Touch ID reason, strictness.
+// The CLI's settings: defaults, storage (fail closed), the `privvy settings set` keys, the Touch ID reason, strictness.
 import Foundation
 import Synchronization
 import Testing
@@ -148,7 +148,7 @@ struct CLISettingsTests {
     }
 
     /// After a read that failed, the defaults that loaded instead must never replace the stored values (which could
-    /// silently lengthen the unlock or lock-after): changes hold in memory until Finances quits.
+    /// silently lengthen the unlock or lock-after): changes hold in memory until Privvy quits.
     @Test func aFailedReadIsNeverWrittenOver() throws {
         let store = UnreadableStore()
         #expect(CLISettingsModel.load(from: store) == CLISettingsModel())
@@ -266,9 +266,9 @@ struct CLISettingsTests {
         #expect(CLISettingChange.unlockFor(.m5).reason(from: s)
             == "change how long the CLI stays unlocked to 5 minutes")
         #expect(CLISettingChange.lockAfter(.m15).reason(from: s)
-            == "change how long Finances waits before locking to 15 minutes")
+            == "change how long Privvy waits before locking to 15 minutes")
         #expect(CLISettingChange.lockAfter(.m1).reason(from: s)
-            == "change how long Finances waits before locking to 1 minute")
+            == "change how long Privvy waits before locking to 1 minute")
         #expect(CLISettingChange.access(.off).reason(from: s) == "turn off command-line access")
         #expect(CLISettingChange.access(.read).reason(from: CLISettingsModel())
             == "turn on read-only command-line access")

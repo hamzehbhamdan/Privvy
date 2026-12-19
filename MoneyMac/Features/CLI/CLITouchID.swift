@@ -1,5 +1,5 @@
-// Shows the Touch ID prompts the `finances` command-line tool asks for. The app always shows them, never the CLI, and
-// they may appear while Finances is hidden. One prompt at a time; each is withdrawn after 60 seconds, or as soon as the
+// Shows the Touch ID prompts the `privvy` command-line tool asks for. The app always shows them, never the CLI, and
+// they may appear while Privvy is hidden. One prompt at a time; each is withdrawn after 60 seconds, or as soon as the
 // CLI hangs up (Ctrl-C).
 import Foundation
 import LocalAuthentication
@@ -34,7 +34,7 @@ final class CLITouchID {
     /// The prompt that's up, if any.
     private var prompt: Prompt?
 
-    /// Asks for Touch ID (or the password), with `reason` completing "Finances is trying to …".
+    /// Asks for Touch ID (or the password), with `reason` completing "Privvy is trying to …".
     func authenticate(reason: String, cancellation: CLICancellation) async -> CLITouchIDResult {
         guard prompt == nil else { return .busy }
         guard !cancellation.isCancelled else { return .failed }

@@ -1,4 +1,4 @@
-// The finances CLI's wire protocol: framing, size caps, every request and payload round trip, names and exit codes.
+// The privvy CLI's wire protocol: framing, size caps, every request and payload round trip, names and exit codes.
 import Foundation
 import Testing
 @testable import MoneyCore
@@ -236,7 +236,7 @@ struct CLICodecTests {
         }
     }
 
-    /// Version 2 brought the cancel frame: a `finances` from before it, which can't send one, isn't talked to.
+    /// Version 2 brought the cancel frame: a `privvy` from before it, which can't send one, isn't talked to.
     @Test func versionTwoRequired() throws {
         #expect(CLICodec.version == 2)
         #expect(throws: CLICodecError.unsupportedVersion(1)) {
@@ -306,8 +306,8 @@ struct CLICodecTests {
     /// The tool asks again with a Touch ID prompt only after the plain "locked" refusal, never after a lock that came
     /// while the app was answering, or a Touch ID that wasn't confirmed.
     @Test func onlyThePlainLockedRefusalMayBeAskedAgain() {
-        #expect(CLIError.lockedMessage == "Finances is locked. Run `finances unlock` and touch the sensor.")
-        #expect(CLIError.lockedWhileAnsweringMessage == "Finances was locked while answering.")
+        #expect(CLIError.lockedMessage == "Privvy is locked. Run `privvy unlock` and touch the sensor.")
+        #expect(CLIError.lockedWhileAnsweringMessage == "Privvy was locked while answering.")
         #expect(CLIError(kind: .locked, message: CLIError.lockedMessage).mayAskForTouchID)
         #expect(!CLIError(kind: .locked, message: CLIError.lockedWhileAnsweringMessage).mayAskForTouchID)
         #expect(!CLIError(kind: .locked, message: "Touch ID wasn't confirmed.").mayAskForTouchID)

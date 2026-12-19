@@ -1,4 +1,4 @@
-// The finances CLI's read-only answers. Every number comes from the same calculators the app's screens use
+// The privvy CLI's read-only answers. Every number comes from the same calculators the app's screens use
 // (`Insights`, `SpendingSummary`, `NetWorthParts`, `NetWorthSeries`, `TransactionFilter`, `InvestmentReturns`), so the
 // CLI and the app can't disagree. Nothing here adds up money a second way.
 import Foundation

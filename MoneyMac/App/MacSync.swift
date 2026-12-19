@@ -2,7 +2,7 @@ import Foundation
 import MoneyCore
 
 /// The Mac stays running, so instead of the iPhone's light background task it runs the normal full sync every few
-/// hours while Finances is open, when macOS says it's a good time (on power, not busy). With device sync on it syncs
+/// hours while Privvy is open, when macOS says it's a good time (on power, not busy). With device sync on it syncs
 /// with the iPhone instead (DeviceSync), which owns the banks.
 @MainActor
 enum MacSync {

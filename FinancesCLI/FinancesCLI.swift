@@ -1,4 +1,4 @@
-// The `finances` command-line tool: a thin shell. It parses the arguments, finds the running Finances app's socket
+// The `privvy` command-line tool: a thin shell. It parses the arguments, finds the running Privvy app's socket
 // (starting the app hidden if needed), checks the app's code signature, sends one request, prints the answer and exits
 // with the matching code. Everything it prints that came from the app goes through CLIFormat.
 import Darwin
@@ -29,17 +29,17 @@ enum FinancesCLI {
     }
 
     static func main() {
-        // `finances tx | head` should end quietly; the socket itself already has SO_NOSIGPIPE.
+        // `privvy tx | head` should end quietly; the socket itself already has SO_NOSIGPIPE.
         signal(SIGPIPE, SIG_IGN)
 
         let argv = Array(CommandLine.arguments.dropFirst())
         let invocation: CLIInvocation
         do { invocation = try CLIArgumentParser.parse(argv, testProfile: hasTestProfile) } catch {
-            fail(.usage, "\(error.message) Try `finances help`.", json: CLIArgumentParser.wantsJSON(argv))
+            fail(.usage, "\(error.message) Try `privvy help`.", json: CLIArgumentParser.wantsJSON(argv))
         }
         let json = invocation.output == .json
 
-        // Bare `finances` with a person at a terminal opens the interactive session; anything else runs as before.
+        // Bare `privvy` with a person at a terminal opens the interactive session; anything else runs as before.
         if invocation.isBare, let terminal = Terminal.open() { Interactive.run(invocation, terminal: terminal) }
 
         switch invocation.command {
@@ -67,7 +67,7 @@ enum FinancesCLI {
             fail(failure.kind, failure.message, json: json)
         }
         if let error = response.error { fail(error.kind, error.message, json: json) }
-        guard let data = response.data else { fail(.other, "Finances sent an empty answer.", json: json) }
+        guard let data = response.data else { fail(.other, "Privvy sent an empty answer.", json: json) }
         finish(stdout: render(data, invocation))
     }
 
@@ -152,9 +152,9 @@ enum FinancesCLI {
         case .codec(.unsupportedVersion):
             CLIError(kind: .appUpdated, message: Launcher.updatedMessage)
         case .codec, .peerRejected:
-            CLIError(kind: .other, message: "Finances sent an answer that couldn't be read.")
+            CLIError(kind: .other, message: "Privvy sent an answer that couldn't be read.")
         case .timedOut:
-            CLIError(kind: .unavailable, message: "Finances didn't answer in time.")
+            CLIError(kind: .unavailable, message: "Privvy didn't answer in time.")
         default:
             CLIError(kind: .unavailable, message: Launcher.unreachableMessage)
         }

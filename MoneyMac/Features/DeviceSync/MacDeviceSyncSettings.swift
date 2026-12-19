@@ -2,7 +2,7 @@ import AppKit
 import MoneyCore
 import SwiftUI
 
-/// Finances › Settings › Sync: the iPhone's Sync with Mac card, for the Mac. The iPhone links and refreshes the banks;
+/// Privvy › Settings › Sync: the iPhone's Sync with Mac card, for the Mac. The iPhone links and refreshes the banks;
 /// this Mac gets them from it, by iCloud or Nearby. Joining shows a code for the iPhone to scan, in either mode.
 struct MacDeviceSyncSettings: View {
     @Environment(AppModel.self) private var app

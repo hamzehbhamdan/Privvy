@@ -1,4 +1,4 @@
-// `finances chat`: one connection, one question per line. Each line typed is an `ask` on that connection, and each
+// `privvy chat`: one connection, one question per line. Each line typed is an `ask` on that connection, and each
 // question stands alone. Answers go to stdout only (text, or one JSON object per line); the prompt goes to stderr.
 import Darwin
 import Foundation
@@ -54,7 +54,7 @@ enum Chat {
             }
             guard case .answer(let answer)? = response.data else {
                 connection.close()
-                fail(.other, "Finances sent an empty answer.", json: json)
+                fail(.other, "Privvy sent an empty answer.", json: json)
             }
             writeOut(FinancesCLI.render(.answer(answer), invocation))
         }

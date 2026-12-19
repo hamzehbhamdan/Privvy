@@ -2,11 +2,11 @@ import AppKit
 import SwiftUI
 
 /// The Mac's version of the iPhone lock rules (spec 11): locked at launch, right away when the Mac sleeps or its
-/// screen locks, and after "Lock after" (`AppLock.awayTimeout`, 5 minutes by default) with Finances not the active app.
+/// screen locks, and after "Lock after" (`AppLock.awayTimeout`, 5 minutes by default) with Privvy not the active app.
 @MainActor
 enum MacLockMonitor {
     private static var installed = false
-    /// Locks the window `awayTimeout` after Finances stops being the active app.
+    /// Locks the window `awayTimeout` after Privvy stops being the active app.
     private static var awayTimer: Task<Void, Never>?
 
     static func install(lock: AppLock) {
@@ -41,7 +41,7 @@ enum MacLockMonitor {
         }
     }
 
-    /// After the CLI's Touch ID unlocked the window while Finances is in the background (often hidden, started by the
+    /// After the CLI's Touch ID unlocked the window while Privvy is in the background (often hidden, started by the
     /// CLI): the away time counts from now, so the window doesn't stay unlocked behind other apps.
     static func startAwayTimerIfInactive(lock: AppLock) {
         guard !NSApplication.shared.isActive else { return }

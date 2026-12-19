@@ -119,7 +119,7 @@ public protocol DeviceSyncScreen: AnyObject {
     /// A bundle from a device of the other kind that this one isn't bound to (another iPhone syncing through the same
     /// iCloud) was turned away: the problem line says another device is syncing.
     func strayBundleIgnored()
-    /// A bundle arrived from a newer version of Finances (`DeviceSyncError.unsupportedVersion`): updating is the only
+    /// A bundle arrived from a newer version of Privvy (`DeviceSyncError.unsupportedVersion`): updating is the only
     /// fix, and the problem line says so.
     func bundleNeedsNewerVersion(_ error: Error)
     /// A bundle opened from iCloud after one in a newer format was seen: the problem line that said to update goes.

@@ -22,11 +22,11 @@ extension DeviceSyncWording {
 
         public static let codeUsed = "That code was already used. Show a new one."
 
-        public static let olderVersionCode = "That code is from an older version of Finances. Update both devices."
+        public static let olderVersionCode = "That code is from an older version of Privvy. Update both devices."
 
         /// A pairing code with a newer prefix: this device is the older one.
         public static func newerVersionCode(thisDevice: String) -> String {
-            "That code is from a newer version of Finances. Update Finances on this \(thisDevice)."
+            "That code is from a newer version of Privvy. Update Privvy on this \(thisDevice)."
         }
 
         public static func removePrompt(name: String) -> String {
@@ -59,7 +59,7 @@ extension DeviceSyncWording {
         public static let restoreTitle = "Restore with recovery key"
 
         /// On a device showing a join code, over it: the other device (`device`, "iPhone") scans it.
-        public static func scanThis(onYour device: String) -> String { "Scan this with Finances on your \(device)." }
+        public static func scanThis(onYour device: String) -> String { "Scan this with Privvy on your \(device)." }
 
         /// The iCloud choice's line under "Works anywhere. ".
         public static let iCloudChoiceDetail = "Works anywhere. " + encryptedNote
@@ -148,7 +148,7 @@ extension DeviceSyncWording {
         /// A restore whose recovery seals and epoch record are of different epochs: the newer one of the two isn't saved
         /// yet (final review, I4). Only the old main saves them, so it's what to open. `device` is the old main's kind.
         public static func restorePartlySaved(device: String) -> String {
-            "The copy in iCloud was only partly saved. If your old \(device) works, open Finances on it, then try again."
+            "The copy in iCloud was only partly saved. If your old \(device) works, open Privvy on it, then try again."
         }
 
         // MARK: The recovery row (final review, I4)
@@ -183,6 +183,6 @@ extension DeviceSyncWording {
 
         /// Under the Mac's code.
         public static let keepOpenWhileJoining =
-            "Keep this Mac's Finances open while your iPhone connects. Show this code only to your own iPhone."
+            "Keep this Mac's Privvy open while your iPhone connects. Show this code only to your own iPhone."
     }
 }

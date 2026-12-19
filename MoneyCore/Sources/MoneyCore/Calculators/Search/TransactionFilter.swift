@@ -1,6 +1,6 @@
 import Foundation
 
-/// The transaction list's search and filters: the iPhone and Mac lists, `finances tx` and Ask's transaction search all
+/// The transaction list's search and filters: the iPhone and Mac lists, `privvy tx` and Ask's transaction search all
 /// run this. A query (typed words, or a sentence read into one) narrowed by the list's own filters, over the rows from
 /// counted accounts.
 public struct TransactionFilter: Hashable, Sendable {
@@ -29,7 +29,7 @@ public struct TransactionFilter: Hashable, Sendable {
     }
 
     /// The matching rows, newest first, with their totals. Periods and the month end at `today`: the day `insights`
-    /// was computed for unless given (`finances tx` passes the day it was asked on).
+    /// was computed for unless given (`privvy tx` passes the day it was asked on).
     public func run(_ insights: Insights, today: DayKey? = nil) -> TransactionSearchResult {
         let today = today ?? insights.today
         var q = query

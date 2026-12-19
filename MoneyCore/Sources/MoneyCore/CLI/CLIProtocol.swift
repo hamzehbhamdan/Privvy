@@ -1,4 +1,4 @@
-// What the `finances` command-line tool may ask the Mac app, and the shape of the answer. See CLIPayloads for the data.
+// What the `privvy` command-line tool may ask the Mac app, and the shape of the answer. See CLIPayloads for the data.
 import Foundation
 
 public enum CLIOp: String, Codable, Sendable, CaseIterable {
@@ -101,10 +101,10 @@ public struct CLIError: Codable, Sendable, Equatable {
 
 extension CLIError {
     /// The app's refusal for a command that needs the unlock while the CLI is locked, when no prompt may be shown.
-    public static let lockedMessage = "Finances is locked. Run `finances unlock` and touch the sensor."
+    public static let lockedMessage = "Privvy is locked. Run `privvy unlock` and touch the sensor."
     /// The app's refusal when Lock, or a change that ended the unlock, came while it worked out an answer it had
     /// already let through. (Access turned Off meanwhile gets the access-off refusal instead.)
-    public static let lockedWhileAnsweringMessage = "Finances was locked while answering."
+    public static let lockedWhileAnsweringMessage = "Privvy was locked while answering."
     /// What a request stopped by the CLI's cancel frame answers (kind `other`).
     public static let cancelledMessage = "Cancelled."
 

@@ -11,7 +11,7 @@ struct FinancesApp: App {
     @State private var router = MacRouter()
 
     init() {
-        // One Finances per profile: a second copy quits here, before the store opens or anything starts.
+        // One Privvy per profile: a second copy quits here, before the store opens or anything starts.
         guard CLIInstanceLock.take() else { exit(0) }
         let model = AppModel()
         _app = State(initialValue: model)
@@ -21,8 +21,8 @@ struct FinancesApp: App {
         // unlock clock too: one Touch ID, both clocks.
         CLIAccess.shared.attach(lock: lock)
         lock.onAuthenticated = { CLIAccess.shared.recordWindowUnlock() }
-        // The `finances` command-line tool's socket, in every build and both profiles; it needs the model and the lock.
-        // It listens even while command-line access is off, and Finances launches whether or not it could start.
+        // The `privvy` command-line tool's socket, in every build and both profiles; it needs the model and the lock.
+        // It listens even while command-line access is off, and Privvy launches whether or not it could start.
         CLIServer.start(app: model, lock: lock)
         // Siri and Shortcuts answer from the same model the window uses (real data, or the demo while it's on).
         AppDependencyManager.shared.add(dependency: model)
@@ -32,8 +32,8 @@ struct FinancesApp: App {
     }
 
     var body: some Scene {
-        // One window: closing it keeps Finances running so it can sync and notify; the Dock icon brings it back.
-        Window("Finances", id: "main") {
+        // One window: closing it keeps Privvy running so it can sync and notify; the Dock icon brings it back.
+        Window("Privvy", id: "main") {
             MacRootView()
                 .environment(app)
                 .environment(lock)
@@ -42,7 +42,7 @@ struct FinancesApp: App {
                 .defaultAppStorage(AppProfile.defaults)
                 .preferredColorScheme(.light)
                 // Left open overnight, or a background refresh couldn't rebuild the numbers: they're rebuilt when
-                // Finances comes to the front, as on the iPhone, and at midnight, since a Mac window often stays in front.
+                // Privvy comes to the front, as on the iPhone, and at midnight, since a Mac window often stays in front.
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     Task { await app.refreshIfOutOfDate() }
                 }

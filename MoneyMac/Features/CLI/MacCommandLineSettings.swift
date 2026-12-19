@@ -1,4 +1,4 @@
-// Settings › General: how long the window waits before locking, and the `finances` command-line tool's access, unlock
+// Settings › General: how long the window waits before locking, and the `privvy` command-line tool's access, unlock
 // time and Ask saving. A change that loosens anything asks for Touch ID first; a stricter one applies at once.
 import AppKit
 import MoneyCore
@@ -43,7 +43,7 @@ struct MacLockAfterRow: View {
             ForEach(AppLockAfter.allCases, id: \.self) { Text($0.label).tag($0) }
         } label: {
             Text("Lock after")
-            Text("How long Finances can be in another app before it locks.")
+            Text("How long Privvy can be in another app before it locks.")
         }
         .id("lockAfter-\(revision)")
     }
@@ -57,9 +57,9 @@ struct MacCommandLineSection: View {
 
     private var access: CLIAccess { .shared }
 
-    /// The bundled tool, run once to put `finances` on the PATH.
+    /// The bundled tool, run once to put `privvy` on the PATH.
     static var installCommand: String {
-        "\"\(Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/finances").path)\" install"
+        "\"\(Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/privvy").path)\" install"
     }
 
     var body: some View {
@@ -69,7 +69,7 @@ struct MacCommandLineSection: View {
                 ForEach(CLIAccessLevel.selectable, id: \.self) { Text($0.title).tag($0) }
             } label: {
                 Text("Command-line access")
-                Text("Lets `finances` in Terminal read your finances after Touch ID. It can't change them.")
+                Text("Lets `privvy` in Terminal read your finances after Touch ID. It can't change them.")
             }
             // Each row needs its own identity: rows sharing one `.id` in a Form all draw as the first.
             .id("access-\(revision)")
@@ -84,11 +84,11 @@ struct MacCommandLineSection: View {
                 ForEach(CLIUnlockDuration.allCases, id: \.self) { Text($0.title).tag($0) }
             } label: {
                 Text("CLI unlock lasts")
-                Text("Within this time, anything running as you can read your finances through `finances`.")
+                Text("Within this time, anything running as you can read your finances through `privvy`.")
             }
             .id("unlockFor-\(revision)")
             if access.settings.unlockFor == .off {
-                Text("Anything you run can read your finances through the finances command without Touch ID.")
+                Text("Anything you run can read your finances through the privvy command without Touch ID.")
                     .font(.callout)
                     .foregroundStyle(.orange)
             }
@@ -103,7 +103,7 @@ struct MacCommandLineSection: View {
             Text("Command-Line Tool")
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
-                Text("To use `finances` in Terminal, run this once:").settingsFooter()
+                Text("To use `privvy` in Terminal, run this once:").settingsFooter()
                 HStack(alignment: .firstTextBaseline) {
                     Text(verbatim: Self.installCommand)
                         .font(.system(size: 11.5, design: .monospaced))

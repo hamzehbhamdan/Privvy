@@ -30,14 +30,14 @@ struct MacCommands: Commands {
             }
             .disabled(lock.isLocked)
             Divider()
-            Button(router.showAsk ? "Hide Ask" : "Ask Finances") { router.showAsk.toggle() }
+            Button(router.showAsk ? "Hide Ask" : "Ask Privvy") { router.showAsk.toggle() }
                 .keyboardShortcut("k")
                 .disabled(lock.isLocked)
         }
         CommandGroup(after: .appSettings) {
             // Locks the window and ends the command-line tool's unlock. Still there with the window's lock off, while
             // the CLI is unlocked.
-            Button("Lock Finances") {
+            Button("Lock Privvy") {
                 lock.lockNow()
                 CLIAccess.shared.lockNow()
             }

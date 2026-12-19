@@ -1,5 +1,5 @@
-// The settings that govern the `finances` command-line tool and the Mac window's lock, how they're stored, and the
-// changes `finances settings set` may ask for.
+// The settings that govern the `privvy` command-line tool and the Mac window's lock, how they're stored, and the
+// changes `privvy settings set` may ask for.
 import Foundation
 
 /// The base level of command-line access. The CLI can lower it but never raise it; only the Mac's Settings can.
@@ -73,7 +73,7 @@ public enum CLIUnlockDuration: String, Sendable, Equatable, CaseIterable {
     }
 }
 
-/// How long the Mac window waits, once Finances is in the background, before it locks.
+/// How long the Mac window waits, once Privvy is in the background, before it locks.
 public enum AppLockAfter: String, Sendable, Equatable, CaseIterable {
     case m1 = "1m", m5 = "5m", m15 = "15m", m30 = "30m", h1 = "1h"
 
@@ -169,10 +169,10 @@ public struct CLISettingsModel: Sendable, Equatable {
     }
 }
 
-/// The settings as Finances holds them: read once from their store, kept in memory, and written back on each change.
+/// The settings as Privvy holds them: read once from their store, kept in memory, and written back on each change.
 /// After a read that failed with anything but "no item", the defaults loaded instead, and writing them would replace
 /// the stored values (and could silently lengthen the unlock or lock-after); so nothing is ever written back, and
-/// changes hold in memory until Finances quits.
+/// changes hold in memory until Privvy quits.
 public struct CLISettingsPersistence: Sendable {
     public private(set) var settings: CLISettingsModel
     /// False after a read that failed: changes stay in memory only.
@@ -206,7 +206,7 @@ public enum CLISettingParseError: Error, Sendable, Equatable {
     case cannotRaiseAccess
 }
 
-/// One settings change, from `finances settings set <key> <value>` or from the Mac's Settings.
+/// One settings change, from `privvy settings set <key> <value>` or from the Mac's Settings.
 public enum CLISettingChange: Sendable, Equatable {
     case unlockFor(CLIUnlockDuration)
     case lockAfter(AppLockAfter)
@@ -249,7 +249,7 @@ public enum CLISettingChange: Sendable, Equatable {
         switch self {
         case .unlockFor(.off): "turn off Touch ID for the command line"
         case .unlockFor(let duration): "change how long the CLI stays unlocked to \(duration.label)"
-        case .lockAfter(let after): "change how long Finances waits before locking to \(after.label)"
+        case .lockAfter(let after): "change how long Privvy waits before locking to \(after.label)"
         case .access(.off): "turn off command-line access"
         case .access(.read): "turn on read-only command-line access"
         case .access(.readWrite): "turn on read-and-write command-line access"

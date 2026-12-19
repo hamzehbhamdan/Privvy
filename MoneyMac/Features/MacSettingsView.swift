@@ -2,7 +2,7 @@ import MoneyCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Finances > Settings (⌘,): the iPhone's Settings screen as a Mac settings window, one tab per kind of setting.
+/// Privvy > Settings (⌘,): the iPhone's Settings screen as a Mac settings window, one tab per kind of setting.
 struct MacSettingsView: View {
     @Environment(AppLock.self) private var lock
     /// The tab showing, kept so Ask can open Settings at Intelligence.
@@ -16,7 +16,7 @@ struct MacSettingsView: View {
             if lock.isLocked {
                 VStack(spacing: 14) {
                     Image(systemName: "lock.fill").font(.system(size: 28)).foregroundStyle(Theme.muted)
-                    Text("Finances is locked").font(.system(size: 15, weight: .semibold))
+                    Text("Privvy is locked").font(.system(size: 15, weight: .semibold))
                     Button("Unlock") { Task { await lock.unlock() } }
                         .keyboardShortcut(.defaultAction)
                 }
@@ -82,7 +82,7 @@ private struct MacGeneralSettings: View {
             MacCommandLineSection()
 
             Section("Siri & Shortcuts") {
-                Text("Ask Siri \u{201C}What's my net worth in Finances\u{201D}, \u{201C}How much did I spend in Finances\u{201D}, \u{201C}What's due in Finances\u{201D} or \u{201C}Ask Finances\u{201D}. The same questions are in the Shortcuts app.")
+                Text("Ask Siri \u{201C}What's my net worth in Privvy\u{201D}, \u{201C}How much did I spend in Privvy\u{201D}, \u{201C}What's due in Privvy\u{201D} or \u{201C}Ask Privvy\u{201D}. The same questions are in the Shortcuts app.")
                     .foregroundStyle(Theme.muted)
             }
         }
@@ -138,7 +138,7 @@ private struct MacNotificationSettings: View {
             }
             if app.notificationsDenied {
                 Section {
-                    LabeledContent("Notifications for Finances are off in System Settings.") {
+                    LabeledContent("Notifications for Privvy are off in System Settings.") {
                         Button("Open System Settings") { if let url = PlatformLinks.notificationSettings { openURL(url) } }
                     }
                     .foregroundStyle(Theme.rust)
@@ -310,7 +310,7 @@ private struct MacDataSettings: View {
                 let signIns = sync.isMain && sync.isRecoveryOn
                     ? DeviceSyncWording.Keys.signIns(recoveryOn: true, this: "Mac")
                     : "Plaid keys and bank sign-ins are kept in the Keychain and never leave the device."
-                Text(DeviceSyncWording.Keys.dataStays(this: "Mac") + " " + signIns + " Finances has no analytics.")
+                Text(DeviceSyncWording.Keys.dataStays(this: "Mac") + " " + signIns + " Privvy has no analytics.")
                     .foregroundStyle(Theme.muted)
             }
         }

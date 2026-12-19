@@ -5,7 +5,7 @@ public struct UpcomingItem: Identifiable, Hashable, Sendable {
     public enum Kind: String, Sendable {
         case bill, cardPayment, income
 
-        /// The words Home and `finances` tables show.
+        /// The words Home and `privvy` tables show.
         public var label: String {
             switch self {
             case .bill: "Bill"

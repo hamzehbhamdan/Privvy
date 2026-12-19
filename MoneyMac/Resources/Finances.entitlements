@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Both App Groups are team-prefixed: macOS refuses a sandboxed app a `group.` container its provisioning profile
      doesn't list, and the team's Mac profiles list none. $(TeamIdentifierPrefix)$(APP_BASE_ID) holds the widgets'
-     snapshot; $(TeamIdentifierPrefix)$(APP_BASE_ID).cli holds the socket the `finances` command-line tool talks to.
+     snapshot; $(TeamIdentifierPrefix)$(APP_BASE_ID).cli holds the socket the `privvy` command-line tool talks to.
      Every configuration needs both, Release included. -->
 <plist version="1.0">
 <dict>

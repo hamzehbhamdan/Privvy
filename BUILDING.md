@@ -1,6 +1,6 @@
-# Building Finances
+# Building Privvy
 
-Finances is an iPhone app and a Mac app (with widgets and a `finances` command-line tool), built from `project.yml`
+Privvy is an iPhone app and a Mac app (with widgets and a `privvy` command-line tool), built from `project.yml`
 with [XcodeGen](https://github.com/yonaskolb/XcodeGen). The generated `Money.xcodeproj` isn't kept in git.
 
 ## Your Apple identifiers
@@ -21,7 +21,7 @@ Your team ID is in Xcode › Settings › Accounts. Every identifier is built fr
 - iCloud container: `iCloud.<prefix>.money`
 - Keychain items and logs: named from `<prefix>.money`
 
-Choose them once. Changing either value on a device that already has Finances installed strands its data: its
+Choose them once. Changing either value on a device that already has Privvy installed strands its data: its
 Keychain items, App Group files and iCloud records are found by these names.
 
 ## Build

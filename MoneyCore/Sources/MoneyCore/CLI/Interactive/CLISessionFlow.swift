@@ -4,10 +4,10 @@
 // - the person's request goes out first with no prompt allowed; if the app answers with the plain locked refusal it
 //   goes again, this time letting the app ask for Touch ID (`unlock` and `settings set` always ask);
 // - after a stop, the one response that follows ends the request: an answer that won the race is shown as it is;
-// - `lock` never starts Finances (as the one-shot `lock`); with Finances not running it's answered as already locked;
+// - `lock` never starts Privvy (as the one-shot `lock`); with Privvy not running it's answered as already locked;
 // - `status` after every request, and as the keepalive when the session is idle (every few seconds while the status
-//   says Locked, so an unlock made elsewhere shows); neither ever starts Finances;
-// - a request stopped while Finances is still being reached never went out;
+//   says Locked, so an unlock made elsewhere shows); neither ever starts Privvy;
+// - a request stopped while Privvy is still being reached never went out;
 // - a request too long to send (a long paste) is refused before anything goes out, and the connection is kept.
 // Pure: the engine performs the effects and reports back what happened, including each new connection.
 import Foundation
@@ -16,7 +16,7 @@ public struct CLISessionFlow: Equatable, Sendable {
     /// What the engine does next, in order.
     public enum Effect: Equatable, Sendable {
         /// Put `request` on the wire, connecting first if there's no connection; `mayLaunch` says whether that may
-        /// start Finances. The engine reports its answer with `received`, or `failed`/`notRunning`.
+        /// start Privvy. The engine reports its answer with `received`, or `failed`/`notRunning`.
         case send(CLIRequest, mayLaunch: Bool)
         /// Write the cancel frame for the request on the wire.
         case sendCancel
@@ -29,9 +29,9 @@ public struct CLISessionFlow: Equatable, Sendable {
         case response(CLIResponse)
         /// Stopped by the person.
         case stopped
-        /// Finances couldn't be reached, or the connection failed.
+        /// Privvy couldn't be reached, or the connection failed.
         case failed(CLIError)
-        /// Finances isn't running and the request doesn't start it (`lock`): the one-shot's answer, already locked.
+        /// Privvy isn't running and the request doesn't start it (`lock`): the one-shot's answer, already locked.
         case notRunning
     }
 
@@ -41,17 +41,17 @@ public struct CLISessionFlow: Equatable, Sendable {
 
     /// How long the session waits for the person before it sends `status` to keep the connection.
     public static let keepaliveInterval: Duration = .seconds(60)
-    /// The wait while the status says Locked, so an unlock made elsewhere (Touch ID in the window, another `finances`)
+    /// The wait while the status says Locked, so an unlock made elsewhere (Touch ID in the window, another `privvy`)
     /// shows within it. 3 s is about the time it takes to get back to the terminal, and each look is cheap: `status`
-    /// never asks for Touch ID, and Finances' access check only reads, so it uses nothing up.
+    /// never asks for Touch ID, and Privvy's access check only reads, so it uses nothing up.
     public static let lockedKeepaliveInterval: Duration = .seconds(3)
 
     /// The app's last `status`, for the status line; nil until one came, or after one was refused.
     public private(set) var status: CLIStatus?
-    /// False once Finances was found not running, until it answers again.
+    /// False once Privvy was found not running, until it answers again.
     public private(set) var running = true
-    /// Why the session's own `status` failed with Finances running (updated while open, not answering), for the status
-    /// line; nil once Finances answers, or is found not running.
+    /// Why the session's own `status` failed with Privvy running (updated while open, not answering), for the status
+    /// line; nil once Privvy answers, or is found not running.
     public private(set) var problem: CLIError?
     /// What the person's request is waiting for.
     public private(set) var phase: Phase = .idle
@@ -124,7 +124,7 @@ public struct CLISessionFlow: Equatable, Sendable {
 
     // MARK: The session's own status
 
-    /// The keepalive: `status`, only when nothing else is out or waiting. It never starts Finances.
+    /// The keepalive: `status`, only when nothing else is out or waiting. It never starts Privvy.
     public mutating func keepalive() -> [Effect] {
         guard isIdle else { return [] }
         wire = .status
@@ -157,7 +157,7 @@ public struct CLISessionFlow: Equatable, Sendable {
         }
     }
 
-    /// The request on the wire failed: Finances couldn't be reached, or the connection broke.
+    /// The request on the wire failed: Privvy couldn't be reached, or the connection broke.
     public mutating func failed(_ error: CLIError) -> [Effect] {
         switch wire {
         case .none:
@@ -171,7 +171,7 @@ public struct CLISessionFlow: Equatable, Sendable {
         }
     }
 
-    /// Finances isn't running, and the request on the wire may not start it: the session's own `status`, or `lock`.
+    /// Privvy isn't running, and the request on the wire may not start it: the session's own `status`, or `lock`.
     public mutating func notRunning() -> [Effect] {
         running = false
         problem = nil
@@ -186,7 +186,7 @@ public struct CLISessionFlow: Equatable, Sendable {
         }
     }
 
-    /// The person's request was stopped before it went out, while Finances was still being reached.
+    /// The person's request was stopped before it went out, while Privvy was still being reached.
     public mutating func notSent() -> [Effect] {
         guard case .user = wire else { return [] }
         wire = .none
@@ -222,7 +222,7 @@ public struct CLISessionFlow: Equatable, Sendable {
         problem = nil
     }
 
-    /// `lock` never starts Finances: not running, it's already locked. Everything else may.
+    /// `lock` never starts Privvy: not running, it's already locked. Everything else may.
     private static func mayLaunch(_ request: CLIRequest) -> Bool {
         request.op != .lock
     }

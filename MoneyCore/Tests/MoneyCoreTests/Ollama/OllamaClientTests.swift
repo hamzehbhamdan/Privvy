@@ -133,7 +133,7 @@ struct OllamaClientTests {
         await #expect(throws: OllamaError.timedOut) { try await OllamaClient(transport: slow).load("llama3.1:8b") }
     }
 
-    /// A request stopped on purpose (Esc in `finances` while the model loads cancels the task, and URLSession then
+    /// A request stopped on purpose (Esc in `privvy` while the model loads cancels the task, and URLSession then
     /// fails the request with `cancelled`) is a stop, not "Ollama isn't running": it comes back as CancellationError,
     /// so the caller can tell the two apart.
     @Test func aCancelledRequestIsAStopNotAFailure() async {

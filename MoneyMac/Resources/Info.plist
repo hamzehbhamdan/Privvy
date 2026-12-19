@@ -16,7 +16,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Finances</string>
+	<string>Privvy</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -42,12 +42,12 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Finances lets your paired iPhone find this Mac on this network to sync directly with it.</string>
+	<string>Privvy lets your paired iPhone find this Mac on this network to sync directly with it.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_finsync._tcp</string>
 	</array>
 	<key>NSHumanReadableCopyright</key>
-	<string>Your money, on this Mac only.</string>
+	<string>Your money is personal. Keep it that way.</string>
 </dict>
 </plist>

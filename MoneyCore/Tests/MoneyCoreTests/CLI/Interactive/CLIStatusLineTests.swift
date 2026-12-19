@@ -40,9 +40,9 @@ struct CLIStatusLineTests {
     }
 
     @Test func notRunning() {
-        #expect(text(status(), running: false) == "Finances isn't running; your next question opens it.")
+        #expect(text(status(), running: false) == "Privvy isn't running; your next question opens it.")
         #expect(text(status(profile: "test"), running: false)
-            == "test profile · Finances isn't running; your next question opens it.")
+            == "test profile · Privvy isn't running; your next question opens it.")
     }
 
     @Test func lockTextIsTheLockStateAlone() {
@@ -54,8 +54,8 @@ struct CLIStatusLineTests {
         #expect(lock(status(until: nil)) == "Unlocked")
         #expect(lock(status(locked: true, until: nil)) == "Locked: your next question asks for Touch ID")
         #expect(lock(status(until: nil, unlockFor: "off")) == "Touch ID off")
-        #expect(lock(status(), running: false) == "Finances isn't running; your next question opens it.")
-        #expect(lock(nil, running: false) == "Finances isn't running; your next question opens it.")
+        #expect(lock(status(), running: false) == "Privvy isn't running; your next question opens it.")
+        #expect(lock(nil, running: false) == "Privvy isn't running; your next question opens it.")
         #expect(lock(nil) == "")
         // The status line is the lock state, the engine and the hint.
         #expect(text(status()) == lock(status()) + " · Apple Intelligence · / for commands")

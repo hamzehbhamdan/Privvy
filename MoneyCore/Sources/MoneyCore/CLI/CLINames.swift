@@ -1,4 +1,4 @@
-// Names the Mac app and the `finances` command-line tool agree on: who may talk to whom, and where the socket is.
+// Names the Mac app and the `privvy` command-line tool agree on: who may talk to whom, and where the socket is.
 import Foundation
 
 public enum CLINames {
@@ -28,13 +28,13 @@ public enum CLINames {
         return path.utf8.count <= maxSocketPathBytes ? path : nil
     }
 
-    /// `finances` holds this lock while it connects, starts Finances and waits for it, so two runs at once start
-    /// Finances only once.
+    /// `privvy` holds this lock while it connects, starts Privvy and waits for it, so two runs at once start
+    /// Privvy only once.
     public static func launchLockName(testProfile: Bool) -> String {
         testProfile ? "finances-test.launch.lock" : "finances.launch.lock"
     }
 
-    /// Finances holds this lock for as long as it runs, so a second copy on the same profile quits at launch.
+    /// Privvy holds this lock for as long as it runs, so a second copy on the same profile quits at launch.
     public static func instanceLockName(testProfile: Bool) -> String {
         testProfile ? "finances-test.instance.lock" : "finances.instance.lock"
     }

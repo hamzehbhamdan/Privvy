@@ -47,7 +47,7 @@ struct SafeToSpendView: View {
                 small(s, budget: budget, perDay: perDay)
             }
         } else if family.isInline {
-            Text("Open Finances to update")
+            Text("Open Privvy to update")
         } else if family.isLockScreen {
             Image(systemName: "dollarsign.circle")
         } else {

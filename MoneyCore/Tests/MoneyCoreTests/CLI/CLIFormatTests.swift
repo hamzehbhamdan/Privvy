@@ -1,4 +1,4 @@
-// What the finances tool prints: JSON with a fixed schema (pinned by golden files), plain tables, and CSV.
+// What the privvy tool prints: JSON with a fixed schema (pinned by golden files), plain tables, and CSV.
 import Foundation
 import Testing
 @testable import MoneyCore
@@ -142,19 +142,19 @@ struct CLIFormatTests {
     }
 
     @Test func errorGolden() throws {
-        let e = CLIError(kind: .locked, message: "Finances is locked. Run `finances unlock` and touch the sensor.")
+        let e = CLIError(kind: .locked, message: "Privvy is locked. Run `privvy unlock` and touch the sensor.")
         #expect(CLIFormat.renderError(e, json: true) == (try Self.golden("error")))
     }
 
     @Test func errorJSONShape() {
-        let e = CLIError(kind: .locked, message: "Finances is locked. Run `finances unlock` and touch the sensor.")
+        let e = CLIError(kind: .locked, message: "Privvy is locked. Run `privvy unlock` and touch the sensor.")
         #expect(CLIFormat.renderError(e, json: true) ==
-            "{\"error\":{\"code\":3,\"kind\":\"locked\",\"message\":\"Finances is locked. Run `finances unlock` and touch the sensor.\"},\"schema\":1}\n")
+            "{\"error\":{\"code\":3,\"kind\":\"locked\",\"message\":\"Privvy is locked. Run `privvy unlock` and touch the sensor.\"},\"schema\":1}\n")
         let n = CLIError(kind: .notAllowed, message: "x/y")
         #expect(CLIFormat.renderError(n, json: true) ==
             "{\"error\":{\"code\":4,\"kind\":\"not-allowed\",\"message\":\"x/y\"},\"schema\":1}\n")
         #expect(CLIFormat.renderError(e, json: false) ==
-            "finances: Finances is locked. Run `finances unlock` and touch the sensor.\n")
+            "privvy: Privvy is locked. Run `privvy unlock` and touch the sensor.\n")
     }
 
     // MARK: Tables
@@ -218,7 +218,7 @@ struct CLIFormatTests {
     }
 
     @Test func demoBanner() {
-        let banner = "Demo data (Finances is showing its demo)."
+        let banner = "Demo data (Privvy is showing its demo)."
         for (type, payload) in CLISamples.payloads {
             let out = CLIFormat.render(payload, as: .table, locale: Self.en)
             // Only the status sample is a demo one.
@@ -283,7 +283,7 @@ struct CLIFormatTests {
         let out = CLIFormat.render(.answer(CLIAnswer(
             demo: false, question: "q", answer: "Ask about your spending.", answeredBy: "help", sources: [],
             followUps: [], exports: [], files: [], note: nil)), as: .table, locale: Self.en)
-        #expect(out.hasSuffix("\nThis is Finances' help text; the question wasn't answered.\n"))
+        #expect(out.hasSuffix("\nThis is Privvy's help text; the question wasn't answered.\n"))
         #expect(!out.contains("Answered by"))
     }
 

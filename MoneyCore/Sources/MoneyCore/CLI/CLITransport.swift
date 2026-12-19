@@ -1,4 +1,4 @@
-// The local socket between the Mac app and the `finances` tool. The app listens on a Unix socket (mode 0600) in its App
+// The local socket between the Mac app and the `privvy` tool. The app listens on a Unix socket (mode 0600) in its App
 // Group container; each side checks the other's code signature from the connection itself before anything else
 // happens, and an unverified peer gets no byte at all. Frames are CLICodec's: a 4-byte length, then JSON.
 //
@@ -15,7 +15,7 @@ import Synchronization
 public enum CLITransportError: Error, Equatable, Sendable {
     /// The socket path doesn't fit in `sun_path` (`CLINames.maxSocketPathBytes`).
     case pathTooLong
-    /// Nothing at the socket path: no Finances is listening for this profile.
+    /// Nothing at the socket path: no Privvy is listening for this profile.
     case notFound
     /// A socket file is there, but nobody is listening on it.
     case refused
@@ -29,7 +29,7 @@ public enum CLITransportError: Error, Equatable, Sendable {
     case system(Int32)
 }
 
-/// One accepted connection, for as long as it's open. A `finances` run uses one connection for all its requests.
+/// One accepted connection, for as long as it's open. A `privvy` run uses one connection for all its requests.
 public struct CLIConnectionID: Hashable, Sendable, CustomStringConvertible {
     public let uuid: UUID
     public init() { uuid = UUID() }
@@ -233,7 +233,7 @@ public final class CLIServerTransport: Sendable {
         guard info.st_mode & S_IFMT == S_IFSOCK else { throw .system(EEXIST) }
         let file = FileID(device: info.st_dev, inode: info.st_ino)
         switch probe(path) {
-        case 0: throw .system(EADDRINUSE)  // another copy of Finances is answering there
+        case 0: throw .system(EADDRINUSE)  // another copy of Privvy is answering there
         case ECONNREFUSED: break           // left behind by a copy that's gone
         case ENOENT: return                // gone meanwhile
         case let error: throw .system(error)
@@ -365,7 +365,7 @@ public final class CLIServerTransport: Sendable {
             do {
                 request = try CLICodec.request(from: body)
             } catch CLICodecError.unsupportedVersion {
-                // A verified `finances` from another build: tell it why, once, in this side's version, then close.
+                // A verified `privvy` from another build: tell it why, once, in this side's version, then close.
                 if let frame = Self.versionMismatch {
                     try? CLISocket.writeAll(fd, frame, deadline: .now + writeTimeout)
                 }
@@ -434,7 +434,7 @@ public final class CLIServerTransport: Sendable {
     private static let versionMismatch = try? CLICodec.frame(CLIResponse(
         v: CLICodec.version, op: nil, data: nil,
         error: CLIError(kind: .appUpdated,
-                        message: "Finances and the finances command are different versions. Quit Finances and open it again.")))
+                        message: "Privvy and the privvy command are different versions. Quit Privvy and open it again.")))
 
     /// Watches the connection while its handler runs, and cancels the call when the client hangs up (end of stream,
     /// `POLLHUP` or an error) or sends a cancel frame. Only a cancel that is the first frame queued behind the running
@@ -547,7 +547,7 @@ public final class CLIServerTransport: Sendable {
 
 // MARK: - Client
 
-/// The `finances` side of one connection: connect, `checkServer`, then any number of `exchange`s (or `send`s, each
+/// The `privvy` side of one connection: connect, `checkServer`, then any number of `exchange`s (or `send`s, each
 /// followed by its `receive`, with `sendCancel` to stop the one running). Nothing is sent until the server passed the
 /// check on this connection. Blocking, and not thread-safe: one connection per run, used from one thread (never from
 /// the Swift concurrency pool).
@@ -596,7 +596,7 @@ public final class CLIClientConnection {
     }
 
     /// Who is listening, checked from the connection against `CLINames.requirement(identifier:)`. The whole check, so
-    /// the caller can tell "Finances was updated while open" from "this isn't Finances".
+    /// the caller can tell "Privvy was updated while open" from "this isn't Privvy".
     public func checkServer(identifier: String) -> CLIPeerCheck {
         let check = CLIPeer.check(socket: fd, requirement: CLINames.requirement(identifier: identifier))
         serverVerified = fd >= 0 && check.passed

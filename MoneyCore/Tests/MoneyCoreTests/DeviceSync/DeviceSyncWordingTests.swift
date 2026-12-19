@@ -36,8 +36,8 @@ import Testing
         func phone(_ e: Error, _ m: DeviceSyncWording.Moment = .syncing) -> String {
             DeviceSyncWording.problem(for: e, during: m, thisDevice: "iPhone", otherDevice: "Mac")
         }
-        // The Mac wasn't found at all (F2): where to look, since Finances may be open there with Nearby off.
-        let notFound = "Your Mac wasn't found. Open Finances on your Mac and check that Nearby is on in Settings \u{203A} Sync."
+        // The Mac wasn't found at all (F2): where to look, since Privvy may be open there with Nearby off.
+        let notFound = "Your Mac wasn't found. Open Privvy on your Mac and check that Nearby is on in Settings \u{203A} Sync."
         #expect(phone(DeviceSyncError.connectionFailed) == notFound)
         #expect(phone(DeviceSyncError.timedOut) == notFound)
         // Pairing (final review, I6): the Mac listens for a code it shows whatever the mode, so no Nearby advice (in
@@ -49,11 +49,11 @@ import Testing
         // It was found but no session finished (F1): a stale pairing code is the likely cause.
         #expect(phone(DeviceSyncError.noAnswer) == "Your Mac didn't answer. If it shows a new pairing code, pair again.")
         // A newer bundle from the other device can't say which one is older, so the sentence names both.
-        #expect(phone(DeviceSyncError.unsupportedVersion(9)) == "Update Finances on your iPhone and Mac so they can sync.")
+        #expect(phone(DeviceSyncError.unsupportedVersion(9)) == "Update Privvy on your iPhone and Mac so they can sync.")
         #expect(phone(DeviceSyncError.unsupportedVersion(1), .pairing)
-            == "That code is from an older version of Finances. Update both devices.")
+            == "That code is from an older version of Privvy. Update both devices.")
         #expect(phone(DeviceSyncError.filesUnavailable) == "Unlock your iPhone, then try again.")
-        #expect(phone(DeviceSyncError.malformed, .pairing) == "That isn't a pairing code from Finances on your Mac.")
+        #expect(phone(DeviceSyncError.malformed, .pairing) == "That isn't a pairing code from Privvy on your Mac.")
         #expect(phone(DeviceSyncError.malformed) == "Something from your Mac couldn't be read. Try again.")
         // The pairing couldn't be kept on this device.
         #expect(phone(VaultError.keychain(-25_299), .pairing) == "Couldn't save the pairing on this iPhone. Try again.")
@@ -62,7 +62,7 @@ import Testing
         // On the Mac the other device is the iPhone, and its wording is as it was (only the iPhone connects).
         let mac = DeviceSyncWording.problem(for: DeviceSyncError.connectionFailed, during: .syncing, thisDevice: "Mac",
                                             otherDevice: "iPhone")
-        #expect(mac == "Your iPhone wasn't found. Open Finances on your iPhone.")
+        #expect(mac == "Your iPhone wasn't found. Open Privvy on your iPhone.")
     }
 
     /// The sync-encryption sentences (design §12 and its edge cases), from each side.
@@ -84,8 +84,8 @@ import Testing
         #expect(say(.cancelled, .pairing) == "Your Mac didn't add this iPhone.")
         #expect(say(.wrongPair, .pairing) == "Pair an iPhone with a Mac. One shows the code and the other scans it.")
         #expect(say(.unsupportedVersion(1), .pairing, on: "Mac")
-            == "That code is from an older version of Finances. Update both devices.")
-        #expect(say(.unsupportedVersion(3), on: "Mac") == "Update Finances on your iPhone and Mac so they can sync.")
+            == "That code is from an older version of Privvy. Update both devices.")
+        #expect(say(.unsupportedVersion(3), on: "Mac") == "Update Privvy on your iPhone and Mac so they can sync.")
     }
 
     /// The main's own line for a join it refused without asking: what to do first, never the guest's "didn't add".
@@ -208,8 +208,8 @@ import Testing
         #expect(K.worksOnce(secondsLeft: -3) == "Works once \u{00B7} 0:00 left")
         #expect(K.codeExpired == "Code expired \u{00B7} Show a new code")
         #expect(K.codeUsed == "That code was already used. Show a new one.")
-        #expect(K.olderVersionCode == "That code is from an older version of Finances. Update both devices.")
-        #expect(K.newerVersionCode(thisDevice: "Mac") == "That code is from a newer version of Finances. Update Finances on this Mac.")
+        #expect(K.olderVersionCode == "That code is from an older version of Privvy. Update both devices.")
+        #expect(K.newerVersionCode(thisDevice: "Mac") == "That code is from a newer version of Privvy. Update Privvy on this Mac.")
         #expect(K.removePrompt(name: "Jordan's MacBook Pro")
             == "Remove 'Jordan's MacBook Pro'? It won't get anything synced from now on. It keeps what it already has.")
         #expect(K.addOrRemoveOnMain(device: "iPhone") == "Add or remove devices on your iPhone, the main device.")
@@ -222,7 +222,7 @@ import Testing
         #expect(K.wrongRecoveryKey == "That key doesn't match. Check it and try again.")
         #expect(K.confirmLastGroup == "Type the last group of four to confirm.")
         #expect(K.restoreTitle == "Restore with recovery key")
-        #expect(K.scanThis(onYour: "iPhone") == "Scan this with Finances on your iPhone.")
+        #expect(K.scanThis(onYour: "iPhone") == "Scan this with Privvy on your iPhone.")
         #expect(K.iCloudChoiceDetail == "Works anywhere. Encrypted on your devices with a key only your devices have. Apple can't read it.")
         #expect(K.iCloudInfo == "iCloud works anywhere, encrypted on your devices with a key only your devices have. Apple can't read it.")
         #expect(K.newRecoveryKeyOffer == "Make a new recovery key so you can restore again.")
@@ -255,9 +255,9 @@ import Testing
     /// Task 16, fix round 1: iCloud deletes still owed after a few tries are said plainly, with no ID or code.
     @Test func owedDeleteLinesAreExact() {
         #expect(DeviceSyncWording.oldRecoveryCopyLeftInICloud
-            == "Finances couldn't remove your old recovery copy from iCloud yet. It will keep trying.")
+            == "Privvy couldn't remove your old recovery copy from iCloud yet. It will keep trying.")
         #expect(DeviceSyncWording.oldDataLeftInICloud
-            == "Finances couldn't remove your old synced data from iCloud yet. It will keep trying.")
+            == "Privvy couldn't remove your old synced data from iCloud yet. It will keep trying.")
         // Q2: what waits in another account says what to do.
         #expect(DeviceSyncWording.oldRecoveryCopyInAnotherAccount
             == "Your old recovery copy is still in another iCloud account. Sign back in to it here to remove it.")
@@ -279,20 +279,20 @@ import Testing
         #expect(say(.unsupportedVersion(2), .pairing) == K.olderVersionCode)
     }
 
-    /// A code from a newer Finances says so, and to update this device; an older one still says to update both.
+    /// A code from a newer Privvy says so, and to update this device; an older one still says to update both.
     @Test func newerPairingCodeSaysUpdateThisDevice() {
         func say(_ n: Int, this: String = "iPhone", other: String = "Mac") -> String {
             DeviceSyncWording.problem(for: DeviceSyncError.unsupportedVersion(n), during: .pairing, thisDevice: this,
                                       otherDevice: other)
         }
-        #expect(say(3) == "That code is from a newer version of Finances. Update Finances on this iPhone.")
-        #expect(say(9, this: "Mac", other: "iPhone") == "That code is from a newer version of Finances. Update Finances on this Mac.")
-        #expect(say(1) == "That code is from an older version of Finances. Update both devices.")
-        #expect(say(2) == "That code is from an older version of Finances. Update both devices.")
+        #expect(say(3) == "That code is from a newer version of Privvy. Update Privvy on this iPhone.")
+        #expect(say(9, this: "Mac", other: "iPhone") == "That code is from a newer version of Privvy. Update Privvy on this Mac.")
+        #expect(say(1) == "That code is from an older version of Privvy. Update both devices.")
+        #expect(say(2) == "That code is from an older version of Privvy. Update both devices.")
         // Syncing still can't say which device is older.
         #expect(DeviceSyncWording.problem(for: DeviceSyncError.unsupportedVersion(3), during: .syncing,
                                           thisDevice: "iPhone", otherDevice: "Mac")
-            == "Update Finances on your iPhone and Mac so they can sync.")
+            == "Update Privvy on your iPhone and Mac so they can sync.")
     }
 
     // MARK: Final review fix wave (2026-12-11)
@@ -371,7 +371,7 @@ import Testing
         #expect(K.recoveryState(on: true, saved: true) == "On")
         #expect(K.recoveryState(on: true, saved: false) == "On \u{00B7} not saved to iCloud yet")
         let partly = K.restorePartlySaved(device: "iPhone")
-        #expect(partly == "The copy in iCloud was only partly saved. If your old iPhone works, open Finances on it, then try again.")
+        #expect(partly == "The copy in iCloud was only partly saved. If your old iPhone works, open Privvy on it, then try again.")
         #expect(partly != K.wrongRecoveryKey && partly != DeviceSyncWording.fallback)
         for s in sentences(partly) { #expect(isPlainSentence(s), "\(s)") }
     }
@@ -390,12 +390,12 @@ import Testing
         for s in sentences(both ?? "") { #expect(isPlainSentence(s), "\(s)") }
     }
 
-    /// Minor 17: the code that couldn't be drawn says so, and the Mac's code sheet says to keep Finances open.
+    /// Minor 17: the code that couldn't be drawn says so, and the Mac's code sheet says to keep Privvy open.
     @Test func theJoinCodeLinesAreSpecific() {
         typealias K = DeviceSyncWording.Keys
         #expect(K.codeNotShown == "Couldn't show the code. Close this and try again.")
         #expect(K.keepOpenWhileJoining
-            == "Keep this Mac's Finances open while your iPhone connects. Show this code only to your own iPhone.")
+            == "Keep this Mac's Privvy open while your iPhone connects. Show this code only to your own iPhone.")
         for s in [K.codeNotShown, K.keepOpenWhileJoining] {
             #expect(isPlainSentence(s), "\(s)")
             #expect(s != DeviceSyncWording.fallback)

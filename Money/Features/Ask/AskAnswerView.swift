@@ -230,7 +230,7 @@ struct AskAnswerView: View {
         return out
     }
 
-    /// The question as plain words, as Siri and `finances ask` say it too.
+    /// The question as plain words, as Siri and `privvy ask` say it too.
     static func plain(_ parts: [SentencePart]) -> String { SentencePart.plain(parts) }
 }
 

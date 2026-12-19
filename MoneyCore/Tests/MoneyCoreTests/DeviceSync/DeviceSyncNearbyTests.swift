@@ -896,18 +896,18 @@ import Testing
         #expect(String(decoding: base.identity, as: UTF8.self).allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") })
     }
 
-    /// The Bonjour name is the group's (this epoch's random one), never the old `Finances-…` tied to one Mac.
+    /// The Bonjour name is the group's (this epoch's random one), never the old `Privvy-…` tied to one Mac.
     @Test func serviceNameIsTheGroups() async throws {
         let duo = NearbyDuo.make(serviceName: "QRSTVWXYZ012")
         let keys = duo.keys
         #expect(keys.serviceName == duo.group.serviceName)
-        #expect(!keys.serviceName.hasPrefix("Finances-"))
+        #expect(!keys.serviceName.hasPrefix("Privvy-"))
         #expect(NearbyTLS.endpoint(keys) == NearbyTLS.endpoint(serviceName: "QRSTVWXYZ012"))
 
         let listener = NearbyListener(keys: keys, hello: duo.macHello, acceptPeer: { _ in true }, outgoing: { Data() },
                                       onReceive: { _, _ in })
         #expect(listener.advertisedServiceName == duo.group.serviceName)
-        #expect(!listener.advertisedServiceName.hasPrefix("Finances-"))
+        #expect(!listener.advertisedServiceName.hasPrefix("Privvy-"))
         // Another epoch's group has its own name.
         let next = NearbyDuo.make(epoch: 4, serviceName: "012ZYXWVTSRQ")
         #expect(NearbySessionKeys(group: next.group).serviceName == "012ZYXWVTSRQ")

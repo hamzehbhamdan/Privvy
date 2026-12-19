@@ -4,8 +4,8 @@
 import Foundation
 
 public enum CLISessionText {
-    /// `/lock` with Finances not running, as the one-shot `finances lock` says it.
-    public static let alreadyLocked = "Finances isn't running, so it's already locked."
+    /// `/lock` with Privvy not running, as the one-shot `privvy lock` says it.
+    public static let alreadyLocked = "Privvy isn't running, so it's already locked."
     /// A question (or a command's options) longer than one request may carry: nothing was sent.
     public static let questionTooLong = "That question is too long."
     public static let commandTooLong = "That command is too long."
@@ -17,9 +17,9 @@ public enum CLISessionText {
         CLITable.clean(text)
     }
 
-    /// `✻ Finances`, with a dim tag after it (`test profile`, or the demo's `made-up numbers`).
+    /// `✻ Privvy`, with a dim tag after it (`test profile`, or the demo's `made-up numbers`).
     public static func header(tag: String?, color: Bool) -> String {
-        var spans = [CLISpan("✻ ", .bold), CLISpan("Finances", .bold)]
+        var spans = [CLISpan("✻ ", .bold), CLISpan("Privvy", .bold)]
         if let tag { spans.append(CLISpan("  " + tag, .dim)) }
         return CLILine(spans: spans).printed(color: color)
     }

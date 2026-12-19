@@ -161,7 +161,7 @@ struct QuestionWords: Sendable {
 
     // MARK: What no figure answers
 
-    /// A sentence saying what Finances can't tell, when the question asks for a judgment, a reason, usage, a sync
+    /// A sentence saying what Privvy can't tell, when the question asks for a judgment, a reason, usage, a sync
     /// time or who paid. Nil when the figures answer it.
     func unknowable(_ q: String, skill: String) -> String? {
         if has(q, " sync", "synced", "last updated", "refreshed", "last refresh") { return "I can't see when your accounts last synced." }

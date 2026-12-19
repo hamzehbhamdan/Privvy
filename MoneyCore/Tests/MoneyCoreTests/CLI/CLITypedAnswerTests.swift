@@ -1,4 +1,4 @@
-// What Siri says and `finances ask` prints for a typed question, and the response older `finances` tools read for it.
+// What Siri says and `privvy ask` prints for a typed question, and the response older `privvy` tools read for it.
 import Foundation
 import Testing
 @testable import MoneyCore
@@ -71,14 +71,14 @@ struct CLITypedAnswerTests {
         #expect(TypedOutcome.needsAppleIntelligence(nil) == .reply("Typed questions need Apple Intelligence."))
     }
 
-    // MARK: What `finances ask` gets
+    // MARK: What `privvy ask` gets
 
     static func answer(_ text: String, by: String, demo: Bool = false) -> CLIAnswer {
         CLIAnswer(demo: demo, question: lastMonth, answer: text, answeredBy: by, sources: [], followUps: [],
                   exports: [], files: [], note: nil)
     }
 
-    /// Every outcome in the shape every `finances` tool reads: the printed words and nothing else. Code's answer is
+    /// Every outcome in the shape every `privvy` tool reads: the printed words and nothing else. Code's answer is
     /// "computed" (Apple Intelligence only picked the question); a closest question or a reply answers nothing, so it's
     /// "help". A can't-answer is a failure with its whole text, as "couldn't answer" was.
     @Test func eachOutcomeMapsToTheOldAnswerShape() async throws {
@@ -108,7 +108,7 @@ struct CLITypedAnswerTests {
 
         // Not asked (typing off, or Apple Intelligence unavailable): the reply as help, built with no questions, the
         // same as `typed` gives the reply.
-        let offWords = "Typed questions are off. Turn on Type a question in Finances' Settings › Intelligence."
+        let offWords = "Typed questions are off. Turn on Type a question in Privvy's Settings › Intelligence."
         let notAsked = CLIResponse.notAsked(offWords, question: Self.lastMonth, demo: false)
         #expect(notAsked == CLIResponse(v: CLICodec.version, op: .ask, data: .answer(Self.answer(offWords, by: "help")),
                                         error: nil))
@@ -118,7 +118,7 @@ struct CLITypedAnswerTests {
             == CLIResponse(v: CLICodec.version, op: .ask, data: .answer(Self.answer(noAI, by: "help", demo: true)), error: nil))
     }
 
-    /// What every `finances` tool prints under each: computed for code's answer, help text for the rest.
+    /// What every `privvy` tool prints under each: computed for code's answer, help text for the rest.
     @Test func answeredByLinesAreTrue() async throws {
         let (qs, answered) = try await Self.ask(Self.lastMonth, FakeModel(kind: "spendTotal"))
         let (_, didYouMean) = try await Self.ask(Self.lastMonth, FakeModel(kind: "spendTotal", verdict: "no"))
@@ -130,7 +130,7 @@ struct CLITypedAnswerTests {
         #expect(!answer.contains("Apple Intelligence"))
         for r in [CLIResponse.typed(didYouMean, question: Self.lastMonth, in: qs, demo: false),
                   .notAsked("Typed questions are off.", question: Self.lastMonth, demo: false)] {
-            #expect(try printed(r).hasSuffix("\nThis is Finances' help text; the question wasn't answered.\n"))
+            #expect(try printed(r).hasSuffix("\nThis is Privvy's help text; the question wasn't answered.\n"))
         }
     }
 

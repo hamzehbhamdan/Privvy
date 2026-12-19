@@ -229,7 +229,7 @@ import Testing
         // The public init refuses what it couldn't write.
         let deviceID = try SyncDeviceID(bytes: id)
         #expect(throws: DeviceSyncError.malformed) {
-            try JoinCode(deviceID: deviceID, serviceName: "Finances-abc", secret: SymmetricKey(size: .bits256),
+            try JoinCode(deviceID: deviceID, serviceName: "Privvy-abc", secret: SymmetricKey(size: .bits256),
                          expires: Self.t0)
         }
         #expect(throws: DeviceSyncError.malformed) {

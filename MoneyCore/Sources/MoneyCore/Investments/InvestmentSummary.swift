@@ -1,6 +1,6 @@
 import Foundation
 
-/// The Investments screen's totals and return, in one place so the screen and the `finances` CLI show the same numbers.
+/// The Investments screen's totals and return, in one place so the screen and the `privvy` CLI show the same numbers.
 public enum InvestmentSummary {
     /// The accounts the screen lists, with their holdings: visible investment accounts, by name.
     public static func shownAccounts(_ ledger: Ledger) -> [Account] {

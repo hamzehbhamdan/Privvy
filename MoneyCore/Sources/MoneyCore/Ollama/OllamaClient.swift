@@ -9,14 +9,14 @@ public struct OllamaModel: Sendable, Equatable, Identifiable, Hashable {
     public var family: String?
     /// "completion", "tools", "thinking", "vision"...
     public var capabilities: Set<String>
-    /// Runs on Ollama's servers rather than this computer (a "cloud" model). Finances never uses these: money
+    /// Runs on Ollama's servers rather than this computer (a "cloud" model). Privvy never uses these: money
     /// questions would leave the computer.
     public var isRemote: Bool
 
     public var id: String { name }
     /// Can call tools, which Ask needs to look anything up.
     public var supportsTools: Bool { capabilities.contains("tools") }
-    /// Thinks before answering when asked to; Finances turns that off for speed.
+    /// Thinks before answering when asked to; Privvy turns that off for speed.
     public var canThink: Bool { capabilities.contains("thinking") }
 
     public init(name: String, sizeBytes: Int64 = 0, parameterSize: String? = nil, family: String? = nil,
@@ -143,7 +143,7 @@ public enum OllamaError: Error, Equatable, LocalizedError {
     case notRunning
     /// The model isn't installed (Ollama answered 404).
     case modelMissing(String)
-    /// A cloud model: Finances refuses to send money questions off this computer.
+    /// A cloud model: Privvy refuses to send money questions off this computer.
     case remoteModel(String)
     case timedOut
     /// The answer reached its length cap (`ChatOptions.maxTokens`) before it ended: a model that ran on.
@@ -155,7 +155,7 @@ public enum OllamaError: Error, Equatable, LocalizedError {
         switch self {
         case .notRunning: "Ollama isn't running on this Mac."
         case .modelMissing(let m): "\(m) isn't installed in Ollama."
-        case .remoteModel(let m): "\(m) runs on Ollama's servers, so Finances won't use it."
+        case .remoteModel(let m): "\(m) runs on Ollama's servers, so Privvy won't use it."
         case .timedOut: "The model took too long to answer."
         case .answerTooLong: "Its answer ran on too long, so it was stopped."
         case .http(let code, let message): message.isEmpty ? "Ollama answered with an error (\(code))." : message
@@ -164,13 +164,13 @@ public enum OllamaError: Error, Equatable, LocalizedError {
     }
 }
 
-/// Talks to Ollama on this computer only. The address is fixed to the loopback interface: Finances never sends
+/// Talks to Ollama on this computer only. The address is fixed to the loopback interface: Privvy never sends
 /// your money data to another machine, and a remote Ollama (OLLAMA_HOST elsewhere) is never used.
 public struct OllamaClient: Sendable {
     public static let baseURL = URL(string: "http://127.0.0.1:11434")!
 
-    /// How long Ollama keeps a model loaded after a chat request if Finances never says to unload it (if it quits
-    /// unexpectedly, say). Finances unloads it as soon as you leave the chat.
+    /// How long Ollama keeps a model loaded after a chat request if Privvy never says to unload it (if it quits
+    /// unexpectedly, say). Privvy unloads it as soon as you leave the chat.
     public static let keepAlive = "20m"
 
     private let transport: HTTPTransport
@@ -180,7 +180,7 @@ public struct OllamaClient: Sendable {
     }
 
     public struct ChatOptions: Sendable, Equatable {
-        /// The context size every Finances chat asks for (merchant sorting and Ask). Ollama may reload a model when
+        /// The context size every Privvy chat asks for (merchant sorting and Ask). Ollama may reload a model when
         /// the size changes, so they all use this one.
         public static let sharedContextTokens = 16_384
 

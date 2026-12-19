@@ -1,1 +1,1 @@
-{"error":{"code":3,"kind":"locked","message":"Finances is locked. Run `finances unlock` and touch the sensor."},"schema":1}
+{"error":{"code":3,"kind":"locked","message":"Privvy is locked. Run `privvy unlock` and touch the sensor."},"schema":1}

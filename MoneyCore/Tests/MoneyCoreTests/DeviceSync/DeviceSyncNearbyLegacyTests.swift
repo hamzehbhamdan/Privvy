@@ -4,10 +4,10 @@ import Network
 import Testing
 @testable import MoneyCore
 
-/// Nearby pairings made by an older version of Finances (v1): their QR text is refused as an older version, and nothing
+/// Nearby pairings made by an older version of Privvy (v1): their QR text is refused as an older version, and nothing
 /// connects with their key. Loopback only, every wait bounded.
 @Suite(.timeLimit(.minutes(3))) struct DeviceSyncNearbyLegacyTests {
-    /// A v1 pairing as that version kept it: the Mac's device ID, a `Finances-` service name and a random 32-byte key.
+    /// A v1 pairing as that version kept it: the Mac's device ID, a `Privvy-` service name and a random 32-byte key.
     struct OldPairing: Codable {
         var macDeviceID: String
         var serviceName: String
@@ -15,7 +15,7 @@ import Testing
 
         static func make(macDeviceID: String) -> OldPairing {
             let tag = (0..<3).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
-            return OldPairing(macDeviceID: macDeviceID, serviceName: "Finances-" + tag,
+            return OldPairing(macDeviceID: macDeviceID, serviceName: "Privvy-" + tag,
                               key: Data((0..<32).map { _ in UInt8.random(in: 0...255) }))
         }
     }

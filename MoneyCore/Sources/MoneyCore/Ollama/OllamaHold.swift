@@ -1,4 +1,4 @@
-// The person's Ollama model as the Mac holds it: what needs it, whether Finances loaded it, and the status Settings and
+// The person's Ollama model as the Mac holds it: what needs it, whether Privvy loaded it, and the status Settings and
 // Ask show. The Mac app's `OllamaRuntime` starts Ollama and lists its models; this loads the model and unloads it, and
 // keeps the status true when a start or a load is stopped. It lives here, not in the app, so a fake Ollama can test it.
 import Foundation
@@ -22,7 +22,7 @@ public final class OllamaHold {
         /// Installed but not running.
         case stopped
         case starting
-        /// Running, with this version; no model loaded by Finances.
+        /// Running, with this version; no model loaded by Privvy.
         case running(String)
         case loading(String)
         /// The model is in memory.
@@ -40,11 +40,11 @@ public final class OllamaHold {
 
     public var status: Status = .unknown
     public private(set) var holders: Set<Holder> = []
-    /// The model Finances loaded (one that was already loaded is left as it was).
+    /// The model Privvy loaded (one that was already loaded is left as it was).
     public private(set) var loadedByUs: String?
     /// The model `stop` is unloading: Ollama lists it until the unload lands, but it's going.
     private var unloading: String?
-    /// Run after the model Finances loaded is unloaded while it showed as ready: the runtime checks Ollama again.
+    /// Run after the model Privvy loaded is unloaded while it showed as ready: the runtime checks Ollama again.
     @ObservationIgnored public var afterUnload: @MainActor () async -> Void = {}
     @ObservationIgnored private let client: OllamaClient
 
@@ -69,7 +69,7 @@ public final class OllamaHold {
         Task { await stop() }
     }
 
-    /// The model Finances loaded isn't the chosen one any more: it's freed now rather than when the chat closes.
+    /// The model Privvy loaded isn't the chosen one any more: it's freed now rather than when the chat closes.
     public func unloadOther(than model: String?) {
         guard let old = loadedByUs, old != model else { return }
         loadedByUs = nil
@@ -77,11 +77,11 @@ public final class OllamaHold {
     }
 
     /// Loads `model` unless it's already in memory (and not being unloaded), then shows it ready. A model that was
-    /// already loaded isn't Finances' own, and is left as it was.
+    /// already loaded isn't Privvy's own, and is left as it was.
     public func load(_ model: String) async throws {
         let inMemory = (try? await client.loaded()) ?? []
         // Stopped while asking, the list came back empty: going on would load (and later unload) a model something
-        // else may have loaded. Only a model Finances loaded itself is ever unloaded.
+        // else may have loaded. Only a model Privvy loaded itself is ever unloaded.
         try Task.checkCancellation()
         if !inMemory.contains(model) || model == unloading {
             do {
@@ -91,8 +91,8 @@ public final class OllamaHold {
                     status = .failed(error.localizedDescription)
                     throw error
                 }
-                // Stopped while it loaded (Esc in `finances`): nothing failed. Ollama may finish the load anyway, so
-                // the model counts as Finances' own. If everything that needed it let go meanwhile (the chat closed
+                // Stopped while it loaded (Esc in `privvy`): nothing failed. Ollama may finish the load anyway, so
+                // the model counts as Privvy's own. If everything that needed it let go meanwhile (the chat closed
                 // while it loaded), it's unloaded now: `release` found nothing to unload then, and nothing will use it.
                 loadedByUs = model
                 if holders.isEmpty { Task { await stop() } }
@@ -119,7 +119,7 @@ public final class OllamaHold {
         }
     }
 
-    /// Unloads the model Finances loaded, unless something needs it again by then.
+    /// Unloads the model Privvy loaded, unless something needs it again by then.
     public func stop() async {
         guard let m = loadedByUs, holders.isEmpty else { return }
         loadedByUs = nil

@@ -639,7 +639,7 @@ import Testing
         #expect(try KeychainSyncKeyringStore.keyring(status: errSecSuccess, data: saved as CFData)?.group == p.b2)
 
         // Its item: the sync service and its own account, never the account of the pairing item an older version of
-        // Finances kept under the same service.
+        // Privvy kept under the same service.
         let keychain = KeychainSyncKeyringStore()
         #expect(keychain.service == "com.example.money.devicesync" && keychain.account == "sync.keyring")
         #expect(keychain.account != "nearby.pairing")

@@ -1,6 +1,6 @@
 # Security
 
-Finances holds people's bank data, so security reports are taken seriously.
+Privvy holds people's bank data, so security reports are taken seriously.
 
 ## Reporting a problem
 
@@ -15,14 +15,14 @@ rather stay anonymous.
 
 ## Supported versions
 
-Finances has no releases yet. Reports should be against the `main` branch.
+Privvy has no releases yet. Reports should be against the `main` branch.
 
 ## What's in scope
 
 - Data stored on the device: the store, the Keychain, App Group files and encrypted backups
 - Sync between the iPhone and the Mac, over iCloud or Wi-Fi, and the recovery key
 - How Plaid tokens and secrets are kept
-- The `finances` command line and its access to the Mac app
+- The `privvy` command line and its access to the Mac app
 - Anything that sends data off the device that shouldn't leave it
 
 Problems in Plaid's or Apple's own services belong with them.

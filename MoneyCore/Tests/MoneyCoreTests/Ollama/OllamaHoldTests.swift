@@ -35,7 +35,7 @@ private final class ScriptedOllama: HTTPTransport {
     func setInMemory(_ models: [String]) { state.withLock { $0.inMemory = models } }
     func addGate(_ gate: Gate) { state.withLock { $0.gates.append(gate) } }
     func addUnloadGate(_ gate: Gate) { state.withLock { $0.unloadGates.append(gate) } }
-    /// The next `api/ps` is stopped, as Esc in `finances` stops the request it lands on.
+    /// The next `api/ps` is stopped, as Esc in `privvy` stops the request it lands on.
     func stopWhileListing() { state.withLock { $0.stopWhileListing = true } }
     func failLoads() { state.withLock { $0.failLoads = true } }
 
@@ -96,7 +96,7 @@ struct OllamaHoldTests {
         return condition()
     }
 
-    @Test func aModelFinancesLoadedIsUnloadedWhenNothingNeedsIt() async throws {
+    @Test func aModelPrivvyLoadedIsUnloadedWhenNothingNeedsIt() async throws {
         hold.hold(.sorting)
         hold.hold(.lists)
         try await hold.load("m")
@@ -128,7 +128,7 @@ struct OllamaHoldTests {
     }
 
     /// Stopped while it asks what's in memory: the empty answer it got isn't taken as "not loaded", so a model
-    /// something else loaded is never loaded again, counted as Finances' own, and unloaded when Finances lets go.
+    /// something else loaded is never loaded again, counted as Privvy's own, and unloaded when Privvy lets go.
     @Test func aStopWhileListingNeverClaimsAModel() async {
         ollama.setInMemory(["m"])
         ollama.stopWhileListing()
@@ -142,7 +142,7 @@ struct OllamaHoldTests {
         #expect(ollama.sent == ["ps"])
     }
 
-    /// Two prepares at once (Ask and `finances`): the second puts up "loading" over the first's. The first finishes;
+    /// Two prepares at once (Ask and `privvy`): the second puts up "loading" over the first's. The first finishes;
     /// then the second is stopped. The status stays the true one, ready, instead of going back to the first's
     /// "loading", which `refresh` would never clear.
     @Test func overlappingLoadsEndReady() async throws {
@@ -195,7 +195,7 @@ struct OllamaHoldTests {
     }
 
     /// The chat closed while the model loaded, but the load finished: its question is about to use the model, so it
-    /// stays, as Finances' own, and the next release unloads it (unloading it now would make the question load it
+    /// stays, as Privvy's own, and the next release unloads it (unloading it now would make the question load it
     /// again, with no owner to unload it after).
     @Test func aLoadThatFinishesAfterTheChatClosedStaysForItsQuestion() async throws {
         let gate = Gate()
@@ -215,10 +215,10 @@ struct OllamaHoldTests {
         #expect(await eventually { ollama.sent.last == "unload m" && hold.loadedByUs == nil })
     }
 
-    /// A question starts while the model Finances loaded is being unloaded (the chat closed and opened again). Ollama
-    /// still lists the model, but it's going: it's loaded again, as Finances' own, so the next release unloads it
+    /// A question starts while the model Privvy loaded is being unloaded (the chat closed and opened again). Ollama
+    /// still lists the model, but it's going: it's loaded again, as Privvy's own, so the next release unloads it
     /// rather than leaving the question's reload in memory for Ollama's 20 minutes.
-    @Test func aLoadDuringTheUnloadIsFinancesOwn() async throws {
+    @Test func aLoadDuringTheUnloadIsPrivvyOwn() async throws {
         let unload = Gate()
         ollama.addUnloadGate(unload)
         hold.hold(.sorting)
@@ -235,7 +235,7 @@ struct OllamaHoldTests {
     }
 
     /// Stopped while it loads: nothing failed, so what showed before is put back; Ollama may finish the load, so the
-    /// model counts as Finances' own.
+    /// model counts as Privvy's own.
     @Test func aLoadStoppedPutsTheStatusBack() async {
         let gate = Gate()
         ollama.addGate(gate)

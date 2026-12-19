@@ -187,7 +187,7 @@ struct DeviceSyncSection: View {
     static func info(recoveryOn: Bool) -> String {
         "Your iPhone links and refreshes your banks, and your Mac gets them from it. Categories, notes, rules and budgets you change on either one reach the other. "
             + DeviceSyncWording.Keys.signIns(recoveryOn: recoveryOn, this: "phone")
-            + "\n\nNearby needs Finances open on your Mac, on the same Wi-Fi or close by. "
+            + "\n\nNearby needs Privvy open on your Mac, on the same Wi-Fi or close by. "
             + DeviceSyncWording.Keys.iCloudInfo(recoveryOn: recoveryOn)
     }
 

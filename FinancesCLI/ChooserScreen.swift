@@ -1,5 +1,5 @@
 // The first-run chooser: CLIChooser's frame on the alternate screen, its preview playing CLIDemo on a timer, redrawn
-// on resize. It runs before any connection to Finances and before any Touch ID: it reads only the keyboard and the
+// on resize. It runs before any connection to Privvy and before any Touch ID: it reads only the keyboard and the
 // terminal's wake pipe. Enter saves the highlighted look in the CLI's group container and shows
 // `✓ <look>. Switch any time with /look.` on the main screen; Esc or Ctrl-C leaves with nothing saved.
 import Darwin

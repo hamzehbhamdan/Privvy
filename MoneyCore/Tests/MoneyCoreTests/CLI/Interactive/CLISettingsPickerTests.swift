@@ -11,7 +11,7 @@ struct CLISettingsPickerTests {
     @Test func labelsAndChoices() {
         let p = CLISettingsPicker(settings())
         #expect(CLISettingsPicker.Row.allCases.map { p.label($0) }
-            == ["Access", "CLI unlock lasts", "Lock Finances after"])
+            == ["Access", "CLI unlock lasts", "Lock Privvy after"])
         #expect(p.choices(.access) == ["read", "off"])
         #expect(CLISettingsPicker(settings(access: "off")).choices(.access) == ["off"])
         #expect(p.choices(.unlockFor) == ["5m", "1h", "8h", "24h", "7d", "14d", "off"])

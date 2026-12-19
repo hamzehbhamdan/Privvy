@@ -1,4 +1,4 @@
-// The per-profile locks beside the CLI's socket: one launch at a time from `finances`, and one Finances per profile.
+// The per-profile locks beside the CLI's socket: one launch at a time from `privvy`, and one Privvy per profile.
 // On real files in the temp folder. A lock file is made when missing and never deleted, by the code or by these tests.
 #if os(macOS)
 import Darwin

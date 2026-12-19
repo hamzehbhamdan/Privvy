@@ -11,7 +11,7 @@ struct NotificationPrefs: Equatable, Sendable {
     var alerts: Bool
     var kinds: Set<MoneyAlert.Kind>
     var largeChargeCents: Cents
-    /// Notifications say only "Open Finances to see it", with no merchant or amount.
+    /// Notifications say only "Open Privvy to see it", with no merchant or amount.
     var hideDetails: Bool
 
     static let recapKey = "notify.recap"
@@ -43,7 +43,7 @@ struct NotificationPrefs: Equatable, Sendable {
 /// Local notifications: a recap every Sunday at 6 PM and heads-ups for large or unusual charges, new subscriptions and
 /// price increases. Built on the phone from the same numbers as the screens after each sync; nothing is sent anywhere.
 /// Bodies never carry account numbers, and when previews are hidden (the iPhone default while locked) they show
-/// only "Open Finances to see it".
+/// only "Open Privvy to see it".
 enum MoneyNotifier {
     static let recapID = "money.recap"
     static let recapCategory = "money.recap"
@@ -63,7 +63,7 @@ enum MoneyNotifier {
 
     /// Placeholders for hidden previews. Called once at launch.
     static func registerCategories() {
-        let placeholder = "Open Finances to see it"
+        let placeholder = "Open Privvy to see it"
         UNUserNotificationCenter.current().setNotificationCategories([
             UNNotificationCategory(identifier: recapCategory, actions: [], intentIdentifiers: [],
                                    hiddenPreviewsBodyPlaceholder: placeholder, options: []),
@@ -148,7 +148,7 @@ enum MoneyNotifier {
         content.title = recap.title
         // Fewer than three days of the week synced: a recap would be mostly empty, so just point at the app.
         let thin = recap.throughDay < recap.range.start.adding(days: 2)
-        content.body = hideDetails || thin ? "Your weekly recap is ready. Open Finances to see how your week went." : recap.body
+        content.body = hideDetails || thin ? "Your weekly recap is ready. Open Privvy to see how your week went." : recap.body
         if thin { content.title = "Your week" }
         content.categoryIdentifier = recapCategory
         content.threadIdentifier = recapCategory
@@ -174,7 +174,7 @@ enum MoneyNotifier {
     static func alertContent(_ alert: MoneyAlert, hideDetails: Bool) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = alert.title
-        content.body = hideDetails ? "Open Finances to see it." : alert.body
+        content.body = hideDetails ? "Open Privvy to see it." : alert.body
         content.categoryIdentifier = alertCategory
         content.threadIdentifier = alertCategory
         var info: [String: String] = [tabKey: Tab.spending.rawValue]

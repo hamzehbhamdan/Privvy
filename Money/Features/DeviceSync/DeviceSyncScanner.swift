@@ -4,7 +4,7 @@ import MoneyCore
 import SwiftUI
 import VisionKit
 
-/// Settings › Sync with Mac › Pair with Mac: reads the QR code Finances shows on the Mac and pairs with it. Asks for the
+/// Settings › Sync with Mac › Pair with Mac: reads the QR code Privvy shows on the Mac and pairs with it. Asks for the
 /// camera the first time. Debug builds also take the code pasted as text (the Mac's Debug "Copy pairing code"), for the
 /// Simulator, which has no camera.
 struct DeviceSyncScanner: View {
@@ -107,7 +107,7 @@ struct DeviceSyncScanner: View {
                 .buttonStyle(.pillGhost)
             }
         case .restricted:
-            // Turned off by Screen Time or a profile: Settings › Finances can't change it.
+            // Turned off by Screen Time or a profile: Settings › Privvy can't change it.
             Text("Camera access is turned off on this \(Device.model).")
                 .font(Typography.sub).foregroundStyle(Theme.muted)
         case .unsupported:

@@ -1,4 +1,4 @@
-// Answers the `finances` command-line tool. Each request is decided on the main actor by CLIAccess (the access level,
+// Answers the `privvy` command-line tool. Each request is decided on the main actor by CLIAccess (the access level,
 // the CLI's own unlock, a Touch ID for each settings change) before the data is opened or read: a refused request never
 // opens the store. Lock, access Off, or a settings change that ends the unlock, coming while an answer is worked out,
 // stops that answer too (CLIAccess's generation). The numbers come from CLIQueries, over the same Insights the window
@@ -16,12 +16,12 @@ struct CLIRequestHandler: CLIRequestHandling {
 
     /// What the CLI shows, as it is.
     enum Message {
-        /// The one refusal after which `finances`, with a person at the terminal, asks again allowing a prompt.
+        /// The one refusal after which `privvy`, with a person at the terminal, asks again allowing a prompt.
         static let locked = CLIError.lockedMessage
-        static let accessOff = "Command-line access is off. Turn it on in Finances › Settings › General."
+        static let accessOff = "Command-line access is off. Turn it on in Privvy › Settings › General."
         static let busy = "A Touch ID prompt is already showing on your Mac."
         static let notConfirmed = "Touch ID wasn't confirmed."
-        static let unavailable = "Finances couldn't open your data. Open the Finances window to see why."
+        static let unavailable = "Privvy couldn't open your data. Open the Privvy window to see why."
         static let lockedWhileAnswering = CLIError.lockedWhileAnsweringMessage
         /// A request the client stopped (Esc's cancel frame) or hung up on. After a hang-up nobody sees it.
         static let cancelled = CLIError.cancelledMessage
@@ -29,7 +29,7 @@ struct CLIRequestHandler: CLIRequestHandling {
         static let nothingToCancel = "Nothing to cancel."
     }
 
-    /// Completes "Finances is trying to …" on the prompt for `finances unlock` and for a locked command.
+    /// Completes "Privvy is trying to …" on the prompt for `privvy unlock` and for a locked command.
     static let readReason = "let the command-line tool read your finances"
 
     /// How long a stopped question gets to stop before `Cancelled.` goes back anyway. Ask stops at its next step, so
@@ -206,12 +206,12 @@ struct CLIRequestHandler: CLIRequestHandling {
         return nil
     }
 
-    /// `finances ask`, and each line of `finances chat` and of the interactive session: one typed question, asked as
+    /// `privvy ask`, and each line of `privvy chat` and of the interactive session: one typed question, asked as
     /// Ask's field asks it (`AskTyping`), only while typing is on, over the same data as the window. Each question
     /// stands alone: `newChat` and `engine` are read and do nothing, and nothing is saved. If the
     /// client stops it (Esc's cancel frame) or hangs up, the question stops too, and this waits for that (up to
     /// `stopGrace`) before answering `Cancelled.`; an answer finished before the stop reached it goes back as usual. If
-    /// Finances is locked meanwhile, the answer is refused. Nothing here is logged but the op.
+    /// Privvy is locked meanwhile, the answer is refused. Nothing here is logged but the op.
     @MainActor
     private func ask(_ request: CLIRequest, admittedAt generation: UInt64, cancelled: CLICancellation) async -> CLIResponse {
         let question = (request.args.question ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -249,7 +249,7 @@ struct CLIRequestHandler: CLIRequestHandling {
         return CLIResponse.typed(outcome, question: question, in: qs, demo: demo)
     }
 
-    /// `finances settings set KEY VALUE`: its own Touch ID every time, naming the change. Approving it changes that one
+    /// `privvy settings set KEY VALUE`: its own Touch ID every time, naming the change. Approving it changes that one
     /// setting and grants nothing else: it never starts the CLI's unlock or unlocks the window.
     @MainActor
     private func changeSetting(_ request: CLIRequest, cancelled: CLICancellation) async -> CLIResponse {
@@ -307,7 +307,7 @@ struct CLIRequestHandler: CLIRequestHandling {
             case .investments: payload = .investments(try CLIQueries.investments(c, args: args))
             case .status, .unlock, .lock, .ask, .settingsGet, .settingsSet:
                 // Never sent here: `allowed` answers these itself.
-                return failure(request, .other, "Finances couldn't answer that.")
+                return failure(request, .other, "Privvy couldn't answer that.")
             case .cancel:
                 // Never handed over at all: the transport reads a cancel itself.
                 return failure(request, .usage, Message.nothingToCancel)
@@ -367,7 +367,7 @@ struct CLIRequestHandler: CLIRequestHandling {
         case .badValue(let key, let value):
             "`\(key)` must be \(choices(for: key)), not `\(value)`."
         case .cannotRaiseAccess:
-            "The command-line tool can only turn its own access off. Turn it on in Finances › Settings › General."
+            "The command-line tool can only turn its own access off. Turn it on in Privvy › Settings › General."
         }
     }
 

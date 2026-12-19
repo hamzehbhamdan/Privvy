@@ -65,7 +65,7 @@ struct WidgetEmpty: View {
         VStack(alignment: .leading, spacing: 6) {
             Wordmark(size: compact ? 14 : 16)
             Spacer(minLength: 0)
-            Text("Open Finances to update")
+            Text("Open Privvy to update")
                 .font(.system(size: compact ? 12 : 13))
                 .foregroundStyle(Theme.muted)
         }
@@ -77,12 +77,10 @@ struct Wordmark: View {
     var size: CGFloat = 16
     var body: some View {
         HStack(spacing: 6) {
-            Text("F")
-                .font(.system(size: size * 0.55, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: size * 1.2, height: size * 1.2)
-                .background(Theme.accent, in: .rect(cornerRadius: size * 0.33))
-            Text("Finances").font(.system(size: size, weight: .medium, design: .serif)).foregroundStyle(Theme.ink)
+            BrandMark(size: size * 1.2)
+            // Lowercase and bold, as in the logo.
+            Text("privvy").font(.system(size: size, weight: .bold)).tracking(-0.03 * size).foregroundStyle(Theme.ink)
+                .accessibilityLabel("Privvy")
         }
     }
 }

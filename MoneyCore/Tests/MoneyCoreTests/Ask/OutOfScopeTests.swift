@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import MoneyCore
 
-/// Questions Finances has no data or tool for get a fixed reply, before any model sees them. Ask eval (2026-12-10):
+/// Questions Privvy has no data or tool for get a fixed reply, before any model sees them. Ask eval (2026-12-10):
 /// asked these, the models invented answers ("Your credit score is 750") more often than they said they couldn't tell.
 @Suite struct OutOfScopeTests {
     @Test func theEvalsQuestionsTheAppCantAnswer() {
@@ -83,11 +83,11 @@ import Testing
     }
 
     @Test func eachTopicHasItsReply() {
-        #expect(OutOfScope.creditScore.reply == "I don't have your credit score. Finances sees your accounts' balances and transactions, not your credit report.")
-        #expect(OutOfScope.taxes.reply == "I can't work out taxes. Finances doesn't know your tax situation, so any figure would be a guess.")
+        #expect(OutOfScope.creditScore.reply == "I don't have your credit score. Privvy sees your accounts' balances and transactions, not your credit report.")
+        #expect(OutOfScope.taxes.reply == "I can't work out taxes. Privvy doesn't know your tax situation, so any figure would be a guess.")
         #expect(OutOfScope.markets.reply == "I don't have market prices or news. I can tell you what your own investment accounts hold.")
         #expect(OutOfScope.tradeAdvice.reply == "I can't tell you whether to buy or sell. I can show what you hold and how it's changed.")
-        #expect(OutOfScope.actions.reply == "I can't move money or change your accounts. Finances only reads them.")
+        #expect(OutOfScope.actions.reply == "I can't move money or change your accounts. Privvy only reads them.")
         #expect(OutOfScope.notMoney.reply == "I can only help with your own money: spending, income, budgets, bills, balances and net worth.")
     }
 }

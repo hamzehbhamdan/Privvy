@@ -1,4 +1,4 @@
-// The finances command line: every command and flag parses, and bad input says what is wrong.
+// The privvy command line: every command and flag parses, and bad input says what is wrong.
 import Foundation
 import Testing
 @testable import MoneyCore
@@ -222,7 +222,7 @@ struct CLIArgumentsTests {
         for (name, command) in CLICommand.named {
             #expect(overview.contains(name), "\(name)")
             #expect(!CLIHelp.text(for: command).isEmpty)
-            #expect(CLIHelp.text(topic: name).contains("finances"), "\(name)")
+            #expect(CLIHelp.text(topic: name).contains("privvy"), "\(name)")
         }
         #expect(CLIHelp.text(topic: "privacy").contains("Terminal scrollback and your shell history"))
         #expect(CLIHelp.text(topic: "privacy").contains("any program or AI agent running as you"))
@@ -234,7 +234,7 @@ struct CLIArgumentsTests {
         #expect(json.contains("count") && json.contains("matched"))
         #expect(CLIHelp.text(for: .settingsSet) == CLIHelp.text(for: .settings))
         #expect(CLIHelp.text(topic: "tx").contains("--min"))
-        #expect(CLIHelp.versionLine == "finances \(CLIHelp.version)\n")
+        #expect(CLIHelp.versionLine == "privvy \(CLIHelp.version)\n")
     }
 
     /// The chat help says what really ends a chat, and how to ask about words that start with a dash.
@@ -243,17 +243,17 @@ struct CLIArgumentsTests {
         #expect(chat.contains("`exit`, `quit` or the end of input ends it; empty lines are skipped."))
         #expect(!chat.contains("An empty line"))
         #expect(chat.contains("no `--` is needed"))
-        #expect(CLIHelp.text(topic: "ask").contains("finances ask -- "))
+        #expect(CLIHelp.text(topic: "ask").contains("privvy ask -- "))
     }
 
-    /// Bare `finances` at a terminal opens the session (with `/help` for its commands and keys); in a pipe or a
+    /// Bare `privvy` at a terminal opens the session (with `/help` for its commands and keys); in a pipe or a
     /// script it shows the summary. `--look` is the session's own option, not one for every command.
     @Test func overviewDescribesTheSession() {
         let overview = CLIHelp.text(topic: nil)
-        #expect(overview.contains("\nWith no command at a terminal, finances opens a session: ask questions, open the tables with\n"
+        #expect(overview.contains("\nWith no command at a terminal, privvy opens a session: ask questions, open the tables with\n"
             + "/ commands and change settings. Type /help in it for its commands and keys.\n"
-            + "With no command in a pipe or a script, finances shows the summary.\n"))
-        #expect(!overview.contains("With no command, finances shows the summary."))
+            + "With no command in a pipe or a script, privvy shows the summary.\n"))
+        #expect(!overview.contains("With no command, privvy shows the summary."))
         #expect(overview.contains("\nOptions for the session:\n  --look inline|full  "))
         let everyCommand = overview.components(separatedBy: "Options for every command:")[1]
             .components(separatedBy: "\n\n")[0]
@@ -331,7 +331,7 @@ struct CLIArgumentsTests {
 
     @Test func lookErrors() {
         #expect(throws: CLIUsageError("`--look` takes inline or full.")) { try CLIArgumentParser.parse(["--look", "wide"]) }
-        #expect(throws: CLIUsageError("`--look` only applies to finances on its own.")) {
+        #expect(throws: CLIUsageError("`--look` only applies to privvy on its own.")) {
             try CLIArgumentParser.parse(["summary", "--look", "full"])
         }
         #expect(throws: CLIUsageError("`--look` needs a value.")) { try CLIArgumentParser.parse(["--look"]) }

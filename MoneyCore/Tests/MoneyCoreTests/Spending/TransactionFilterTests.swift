@@ -1,4 +1,4 @@
-// The transaction list's search and filters, as the iPhone and Mac lists and `finances tx` run them.
+// The transaction list's search and filters, as the iPhone and Mac lists and `privvy tx` run them.
 import Foundation
 import Testing
 @testable import MoneyCore

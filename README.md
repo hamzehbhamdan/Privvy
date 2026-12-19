@@ -1,15 +1,15 @@
 <p align="center">
-  <img src="website/images/icon.png" width="128" height="128" alt="Finances app icon">
+  <img src="website/images/icon.png" width="128" height="128" alt="Privvy app icon">
 </p>
 
-<h1 align="center">Finances</h1>
+<h1 align="center">Privvy</h1>
 
 <p align="center">
-  A clear picture of your money, kept on your own devices.
+  Your money is personal. Keep it that way.
 </p>
 
 <p align="center">
-  <a href="https://github.com/hamzehbhamdan/Finances/actions/workflows/ci.yml"><img src="https://github.com/hamzehbhamdan/Finances/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/hamzehbhamdan/Privvy/actions/workflows/ci.yml"><img src="https://github.com/hamzehbhamdan/Privvy/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/platforms-iOS%2026%2B%20%7C%20macOS%2026%2B-lightgrey.svg?logo=apple" alt="Platforms: iOS 26+ and macOS 26+">
   <img src="https://img.shields.io/badge/Swift-6.2-F05138.svg?logo=swift&logoColor=white" alt="Swift 6.2">
@@ -19,13 +19,13 @@
 </p>
 
 <p align="center">
-  <img src=".github/images/banner.webp" width="900" alt="Finances on a Mac, showing Home with net worth, budget, bills and an Ask answer, and on an iPhone, showing this month's spending">
+  <img src=".github/images/banner.webp" width="900" alt="Privvy on a Mac, showing Home with net worth, budget, bills and an Ask answer, and on an iPhone, showing this month's spending">
 </p>
 
 <p align="center"><sub>All demo data: made-up banks, made-up money. The Mac window is built from the iPhone app's cards.</sub></p>
 
-Finances is an iPhone and Mac app that brings your banks, cards and investments together. It works out spending, net
-worth, budgets and bills right on your devices. There is no Finances server, and nothing is tracked.
+Privvy is an iPhone and Mac app that brings your banks, cards and investments together. It works out spending, net
+worth, budgets and bills right on your devices. There is no Privvy server, and nothing is tracked.
 
 ## Contents
 
@@ -80,8 +80,8 @@ worth, budgets and bills right on your devices. There is no Finances server, and
 ### Build and run
 
 ```bash
-git clone https://github.com/hamzehbhamdan/Finances.git
-cd Finances
+git clone https://github.com/hamzehbhamdan/Privvy.git
+cd Privvy
 xcodegen generate
 open Money.xcodeproj
 ```
@@ -109,14 +109,14 @@ cd MoneyCore && swift test --no-parallel
 
 ## Command line
 
-The `finances` command asks the running Mac app, so it shows the same numbers as the screens. It only reads, stays off
+The `privvy` command asks the running Mac app, so it shows the same numbers as the screens. It only reads, stays off
 until you turn it on, and asks for Touch ID.
 
 ```bash
-finances summary
-finances spending --by merchant
-finances networth --history 1y
-finances ask "what did I spend on groceries this month"
+privvy summary
+privvy spending --by merchant
+privvy networth --history 1y
+privvy ask "what did I spend on groceries this month"
 ```
 
 The [command reference](website/docs.md) lists every command and option.
@@ -128,7 +128,7 @@ The [command reference](website/docs.md) lists every command and option.
 | [`Money/`](Money) | The iPhone app (SwiftUI) |
 | [`MoneyMac/`](MoneyMac) | The Mac app |
 | [`MoneyWidgets/`](MoneyWidgets) | Home Screen and desktop widgets |
-| [`FinancesCLI/`](FinancesCLI) | The `finances` command |
+| [`FinancesCLI/`](FinancesCLI) | The `privvy` command |
 | [`MoneyCore/`](MoneyCore) | The logic and its tests: money math, budgets, recurring bills, sync, Ask, import and export |
 | [`website/`](website) | The website, with the command reference in `docs.md` |
 | [`tools/`](tools) | The Ask evaluation, the training for Ask's models, and small build tools |
@@ -140,11 +140,11 @@ The [command reference](website/docs.md) lists every command and option.
 - [SPEC.md](SPEC.md): what the app does and why
 - [DECISIONS.md](DECISIONS.md): each decision, with its date and reason
 - [BUILDING.md](BUILDING.md): Apple identifiers, signing and builds
-- [Command reference](website/docs.md): the `finances` command
+- [Command reference](website/docs.md): the `privvy` command
 
 ## Contributing
 
-Bug reports and ideas are welcome as [issues](https://github.com/hamzehbhamdan/Finances/issues). For code, please open
+Bug reports and ideas are welcome as [issues](https://github.com/hamzehbhamdan/Privvy/issues). For code, please open
 an issue before you start, so we can agree on the change first. [CONTRIBUTING.md](CONTRIBUTING.md) has the details.
 
 ## Security
@@ -153,4 +153,4 @@ Please don't report security problems in a public issue. [SECURITY.md](SECURITY.
 
 ## License
 
-Finances is released under the [MIT License](LICENSE).
+Privvy is released under the [MIT License](LICENSE).

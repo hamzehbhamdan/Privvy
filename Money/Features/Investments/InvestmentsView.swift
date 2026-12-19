@@ -6,7 +6,7 @@ struct InvestmentsView: View {
     @Environment(AppModel.self) private var app
 
     private var ledger: Ledger { app.ledger }
-    /// The accounts listed, the same ones `finances investments` lists.
+    /// The accounts listed, the same ones `privvy investments` lists.
     private var accounts: [Account] { InvestmentSummary.shownAccounts(ledger) }
     /// The accounts the headline, the change and the chart count: investment accounts included in net worth.
     private var counted: [Account] { InvestmentSummary.countedAccounts(ledger) }

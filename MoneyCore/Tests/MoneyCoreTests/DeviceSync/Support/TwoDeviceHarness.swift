@@ -980,7 +980,7 @@ struct SimCloud: Sendable {
         names.compactMap { records[$0]?.piece }.filter { if case .legacy = $0 { false } else { true } }
     }
 
-    /// The v1 records (format 1, by an older version of Finances), by their owners' engine IDs: a test puts them
+    /// The v1 records (format 1, by an older version of Privvy), by their owners' engine IDs: a test puts them
     /// there. Only their names are ever read, to delete them.
     var v1: Set<String> {
         get { Set(names.compactMap(ICloudChunks.legacyOwner)) }

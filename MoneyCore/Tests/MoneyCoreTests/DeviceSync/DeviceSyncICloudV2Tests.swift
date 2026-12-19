@@ -70,7 +70,7 @@ import Testing
         let engine = w.b.member.engineID
         for r in records {
             let n = r.recordID.recordName
-            #expect(!n.contains(engine) && !n.contains("Finances-") && !n.contains("MacBook") && !n.contains("iPhone"))
+            #expect(!n.contains(engine) && !n.contains("Privvy-") && !n.contains("MacBook") && !n.contains("iPhone"))
             #expect(n.allSatisfy { $0.isHexDigit && !$0.isUppercase || $0 == "-" || "mcerb".contains($0) || $0 == "2" })
             #expect(ICloudRecords2.parse(name: n) != nil)
         }
@@ -111,8 +111,8 @@ import Testing
                                       otherDevice: "Mac")
         }
         #expect(say(.pairing) == DeviceSyncWording.Keys.olderVersionCode)
-        #expect(say(.pairing) == "That code is from an older version of Finances. Update both devices.")
-        #expect(say(.syncing) == "Update Finances on your iPhone and Mac so they can sync.")
+        #expect(say(.pairing) == "That code is from an older version of Privvy. Update both devices.")
+        #expect(say(.syncing) == "Update Privvy on your iPhone and Mac so they can sync.")
     }
 
     /// v1 records the zone is known to hold are what the transport deletes after each fetch (`deleteV1`): every name a

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The `finances` tool isn't sandboxed. The App Group names the container its socket is in; the spike found it isn't
+<!-- The `privvy` tool isn't sandboxed. The App Group names the container its socket is in; the spike found it isn't
      needed to reach the socket itself. -->
 <plist version="1.0">
 <dict>

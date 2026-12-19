@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Finances doesn't work as it should.
+description: Something in Privvy doesn't work as it should.
 labels: [bug]
 body:
   - type: markdown
@@ -34,7 +34,7 @@ body:
         - iPhone app
         - Mac app
         - Widgets
-        - finances command line
+        - privvy command line
         - Sync between iPhone and Mac
     validations:
       required: true

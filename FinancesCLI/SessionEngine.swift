@@ -1,8 +1,8 @@
-// The interactive session's engine, shared by both looks: one connection to Finances (as `finances chat` keeps), the
+// The interactive session's engine, shared by both looks: one connection to Privvy (as `privvy chat` keeps), the
 // requests on it, and one `poll` loop over stdin, the connection and the terminal's
 // wake pipe. The rules for requests (one at a time, the Touch ID resend, stopping, the keepalive)
 // are CLISessionFlow's; this file only performs them. Single-threaded but for one thing: connecting (which may
-// start Finances and wait for it) runs on its own thread, one attempt at a time, and wakes the loop through the
+// start Privvy and wait for it) runs on its own thread, one attempt at a time, and wakes the loop through the
 // terminal's wake pipe, so keys are read meanwhile and Esc stops the wait at once. It never writes to the terminal and
 // never exits: every failure comes back to the look as an event.
 import Darwin
@@ -16,9 +16,9 @@ final class SessionEngine {
         case response(CLIResponse)
         /// The person's request was stopped.
         case stopped
-        /// The person's request failed: Finances couldn't be reached, or the connection broke.
+        /// The person's request failed: Privvy couldn't be reached, or the connection broke.
         case failed(CLIError)
-        /// Finances isn't running and the request doesn't start it (`lock`): already locked.
+        /// Privvy isn't running and the request doesn't start it (`lock`): already locked.
         case notRunning
         case resized
         /// Time passed, or the status changed: redraw if anything shows it.
@@ -38,7 +38,7 @@ final class SessionEngine {
     private var attempt: ConnectAttempt?
     /// The request that attempt was for was stopped: whatever it brings back is closed and dropped.
     private var attemptAbandoned = false
-    /// The request waiting for a connection, and whether connecting for it may start Finances.
+    /// The request waiting for a connection, and whether connecting for it may start Privvy.
     private var waiting: (request: CLIRequest, mayLaunch: Bool)?
 
     /// When the request on the wire must have its answer by.
@@ -52,7 +52,7 @@ final class SessionEngine {
     private var lastInputAt: ContinuousClock.Instant = .now
 
     private static let escapeWait: Duration = .milliseconds(50)
-    /// After a connection is lost, the keepalive looks again this soon, to learn whether Finances is still running.
+    /// After a connection is lost, the keepalive looks again this soon, to learn whether Privvy is still running.
     private static let lostRetry: Duration = .seconds(2)
     /// How long a frame that has started to arrive may take to finish.
     private static let frameWait: Duration = .seconds(30)
@@ -68,7 +68,7 @@ final class SessionEngine {
     var phase: CLISessionFlow.Phase { flow.phase }
     var status: CLIStatus? { flow.status }
     var running: Bool { flow.running }
-    /// Why Finances, running, didn't answer the last `status`.
+    /// Why Privvy, running, didn't answer the last `status`.
     var problem: CLIError? { flow.problem }
 
     /// Starts the person's request; it is sent first with no prompt allowed and, if the app says the command line is
@@ -160,7 +160,7 @@ final class SessionEngine {
     private func readConnection() {
         guard let connection else { return }
         guard flow.awaitingAnswer else {
-            // Nothing was asked: Finances closed the connection (it quit), or sent what nobody asked for.
+            // Nothing was asked: Privvy closed the connection (it quit), or sent what nobody asked for.
             do { _ = try connection.receive(timeout: .seconds(1)) } catch {
                 dropConnection()
             }
@@ -192,7 +192,7 @@ final class SessionEngine {
                 if let connection {
                     do { try connection.sendCancel() } catch { work += lose(error) }
                 } else if waiting != nil {
-                    // Still reaching Finances, so nothing went out: stop waiting now. The attempt can't be stopped;
+                    // Still reaching Privvy, so nothing went out: stop waiting now. The attempt can't be stopped;
                     // what it brings back is dropped.
                     waiting = nil
                     attemptAbandoned = attempt != nil
@@ -228,7 +228,7 @@ final class SessionEngine {
         return []
     }
 
-    /// Connects (starting Finances if `mayLaunch`) on a thread of its own, then wakes the loop.
+    /// Connects (starting Privvy if `mayLaunch`) on a thread of its own, then wakes the loop.
     private func startAttempt(mayLaunch: Bool) {
         let attempt = ConnectAttempt()
         self.attempt = attempt

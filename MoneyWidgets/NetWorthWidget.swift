@@ -58,7 +58,7 @@ struct NetWorthView: View {
                 }
             }
         } else if family.isLockScreen {
-            Text("Open Finances to update").font(.system(size: 13))
+            Text("Open Privvy to update").font(.system(size: 13))
         } else {
             WidgetEmpty(compact: family == .systemSmall)
         }

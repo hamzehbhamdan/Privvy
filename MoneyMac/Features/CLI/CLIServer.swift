@@ -1,4 +1,4 @@
-// Starts the socket the `finances` command-line tool talks to, in every build and both profiles. It always listens,
+// Starts the socket the `privvy` command-line tool talks to, in every build and both profiles. It always listens,
 // even while command-line access is off, so the tool can say why it was refused. The transport (CLITransport) checks
 // each peer's code signature before a byte is read; CLIRequestHandler decides what each request gets.
 import AppKit
@@ -10,11 +10,11 @@ private let log = Logger(subsystem: AppIdentity.main.baseID, category: "cli")
 
 @MainActor
 enum CLIServer {
-    /// Kept for the app's lifetime; stopped when Finances quits.
+    /// Kept for the app's lifetime; stopped when Privvy quits.
     private static var transport: CLIServerTransport?
     private static var terminateObserver: (any NSObjectProtocol)?
 
-    /// Starts listening once. Never stops Finances from launching: if the socket can't be made, it logs a number and
+    /// Starts listening once. Never stops Privvy from launching: if the socket can't be made, it logs a number and
     /// the app carries on without the command-line tool.
     static func start(app: AppModel, lock: AppLock) {
         guard transport == nil else { return }
@@ -60,7 +60,7 @@ enum CLIServer {
     }
 }
 
-/// The gate is `CLICodeSigningVerifier` itself: the genuine `finances`, signed by the team, with the hardened runtime.
+/// The gate is `CLICodeSigningVerifier` itself: the genuine `privvy`, signed by the team, with the hardened runtime.
 /// This only adds a log line when it refuses a peer, with numbers only: never the identifier, team or error text a
 /// check also holds (`CLIPeerCheck.description`), and never the pid.
 private struct LoggingVerifier: CLIPeerVerifier {

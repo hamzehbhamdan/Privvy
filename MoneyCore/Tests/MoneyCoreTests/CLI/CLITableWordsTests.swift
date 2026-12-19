@@ -1,4 +1,4 @@
-// What a person reads in `finances` tables: the app's own words, times on their clock, and colour only on a
+// What a person reads in `privvy` tables: the app's own words, times on their clock, and colour only on a
 // terminal. `--json` and `--csv` keep the codes (pinned by the golden files and CLIFormatTests).
 import Foundation
 import Testing
@@ -194,7 +194,7 @@ struct CLITableWordsTests {
         #expect(by("apple") == "Answered by Apple Intelligence.")
         #expect(by("ollama:llama3.1:8b") == "Answered by Ollama (llama3.1:8b).")
         #expect(by("computed") == "Answered by computing from your data.")
-        #expect(by("help") == "This is Finances' help text; the question wasn't answered.")
+        #expect(by("help") == "This is Privvy's help text; the question wasn't answered.")
     }
 
     /// `cashCents` kept its name when it came to mean other assets, so the networth help says what it holds.
@@ -281,7 +281,7 @@ struct CLITableWordsTests {
         #expect(answer.contains("\u{1B}[2mAnswered by Apple Intelligence.\u{1B}[0m"))
 
         let demo = table(Self.hostile, color: true)
-        #expect(demo.hasPrefix("\u{1B}[33mDemo data (Finances is showing its demo).\u{1B}[0m\n"))
+        #expect(demo.hasPrefix("\u{1B}[33mDemo data (Privvy is showing its demo).\u{1B}[0m\n"))
     }
 
     @Test func colourOnlyOnATerminalThatWantsIt() {

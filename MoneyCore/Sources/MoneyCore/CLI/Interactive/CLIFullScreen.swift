@@ -27,8 +27,8 @@ public struct CLIFullScreen: Equatable, Sendable {
     public var editor = CLILineEditor()
     public var picker: CLISettingsPicker?
     public var activity = CLIActivity.ready
-    /// "Finances", or "Finances · test profile".
-    public var title = "Finances"
+    /// "Privvy", or "Privvy · test profile".
+    public var title = "Privvy"
     /// For example "Unlocked until 3:14 AM".
     public var lockText = ""
 
@@ -161,8 +161,8 @@ public struct CLIFullScreen: Equatable, Sendable {
         let titleShown = String(title.map(CLIScreenText.drawable))
         let titleRoom = max(0, inner - lockWidth - (lockWidth > 0 ? 1 : 0))
         var titleSpans = [CLISpan(titleShown)]
-        if titleShown.hasPrefix("Finances") {
-            titleSpans = [CLISpan("Finances", .bold), CLISpan(String(titleShown.dropFirst("Finances".count)))]
+        if titleShown.hasPrefix("Privvy") {
+            titleSpans = [CLISpan("Privvy", .bold), CLISpan(String(titleShown.dropFirst("Privvy".count)))]
         }
         let titlePart = CLIScreenText.pad(printed(titleSpans), to: titleRoom)
         let gap = String(repeating: " ", count: inner - titleRoom - lockWidth)

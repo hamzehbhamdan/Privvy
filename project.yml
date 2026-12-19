@@ -68,7 +68,7 @@ targets:
 
   # The Mac app. It shares the iPhone app's model, AI, design and screens (Money/), minus the iPhone-only shell
   # (tab bar, shield window, LinkKit, BGTask), and adds a Mac window, sidebar, menus and Settings window (MoneyMac/).
-  # It shows as Finances, like the iPhone app; the target keeps the project's Money naming.
+  # It shows as Privvy, like the iPhone app; the target keeps the project's Money naming.
   MoneyMac:
     type: application
     platform: macOS
@@ -96,20 +96,20 @@ targets:
         link: false
         embed: false
     postBuildScripts:
-      # Every configuration: puts the `finances` tool in Contents/Helpers, its one home, where the sandboxed app may
+      # Every configuration: puts the `privvy` tool in Contents/Helpers, its one home, where the sandboxed app may
       # read it: checking a peer's signature reads its executable, and the sandbox can't read one in the build folder.
-      - name: "Embed finances"
+      - name: "Embed privvy"
         script: |
           mkdir -p "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
           # cp, not ditto: ditto writes a temporary file beside the output, which script sandboxing refuses.
-          cp "$BUILT_PRODUCTS_DIR/finances" "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/finances"
+          cp "$BUILT_PRODUCTS_DIR/privvy" "$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers/privvy"
         inputFiles:
-          - $(BUILT_PRODUCTS_DIR)/finances
+          - $(BUILT_PRODUCTS_DIR)/privvy
         outputFiles:
-          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/finances
+          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/privvy
     settings:
       base:
-        PRODUCT_NAME: Finances
+        PRODUCT_NAME: Privvy
         PRODUCT_MODULE_NAME: MoneyMac
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BASE_ID).mac
         CODE_SIGN_ENTITLEMENTS: MoneyMac/Resources/Finances.entitlements
@@ -125,7 +125,7 @@ targets:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
         # Xcode's base entitlements on the Mac are only `get-task-allow`, which it would add to a Release build signed
-        # with a development identity too. Outside Debug the app and `finances` each refuse a peer that has it.
+        # with a development identity too. Outside Debug the app and `privvy` each refuse a peer that has it.
         Release:
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
     # A shared scheme, so `xcodebuild -scheme MoneyMac` works whatever Xcode's per-user scheme settings say.
@@ -139,6 +139,7 @@ targets:
       - path: MoneyWidgets
       - path: Money/Design/Theme.swift
       - path: Money/Design/Format.swift
+      - path: Money/Design/BrandMark.swift
     dependencies:
       - package: MoneyCore
       - sdk: WidgetKit.framework
@@ -168,6 +169,7 @@ targets:
           - MoneyWidgets.entitlements
       - path: Money/Design/Theme.swift
       - path: Money/Design/Format.swift
+      - path: Money/Design/BrandMark.swift
     dependencies:
       - package: MoneyCore
       - sdk: WidgetKit.framework
@@ -187,8 +189,8 @@ targets:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
 
-  # The `finances` command-line tool (SPEC section 12b). It runs from
-  # Finances.app/Contents/Helpers and talks only to the running app, over the socket in the App Group container.
+  # The `privvy` command-line tool (SPEC section 12b). It runs from
+  # Privvy.app/Contents/Helpers and talks only to the running app, over the socket in the App Group container.
   # Signed with the team's Apple Development identity and no provisioning profile (a bare tool can't carry one), as the
   # spike proved. The hardened runtime is on in every configuration: the app's peer check refuses a tool without it.
   FinancesCLI:
@@ -204,7 +206,7 @@ targets:
       - package: MoneyCore
     settings:
       base:
-        PRODUCT_NAME: finances
+        PRODUCT_NAME: privvy
         PRODUCT_MODULE_NAME: FinancesCLI
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BASE_ID).cli
         CODE_SIGN_ENTITLEMENTS: FinancesCLI/FinancesCLI.entitlements
