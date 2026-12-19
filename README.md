@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="website/images/icon.png" width="128" height="128" alt="Privvy app icon">
+  <img src=".github/images/icon.png" width="128" height="128" alt="Privvy app icon">
 </p>
 
 <h1 align="center">Privvy</h1>

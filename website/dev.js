@@ -1,4 +1,4 @@
-// The developer page: a terminal that plays real `privvy` output, and the session's own welcome demo.
+// The developer page: a terminal that plays real `finances` output, and the session's own welcome demo.
 (function () {
   const D = window.FIN_DEV;
   if (!D) return;
@@ -18,7 +18,7 @@
   D.cmds.forEach((c) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = c.cmd.replace(/^privvy /, '').split(' ')[0];
+    b.textContent = c.cmd.replace(/^finances /, '').split(' ')[0];
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => show(c, true));
     c.button = b;
@@ -75,17 +75,17 @@
   // ---- How it reaches the app: tap a check to make it fail, and the terminal shows what really happens ----
   const conn = $('conn'), checks = [...conn.querySelectorAll('.ck')];
   const pass = [true, true, true];
-  const ACCESS_OFF = 'privvy: Command-line access is off. Turn it on in Privvy › Settings › General.';
+  const ACCESS_OFF = 'finances: Command-line access is off. Turn it on in Finances › Settings › General.';
   const CUR = '<span class="cur"></span>';
   const OUT = [
     { bar: 'Another program', exit: 'no answer', term: PROMPT + 'nc -U finances.sock\n' + PROMPT + CUR,
       note: 'Anything that isn\'t the genuine tool, like this plain socket client, gets nothing: the app hangs up before reading or sending a byte.' },
-    { bar: 'Terminal', exit: 'exit 4', term: PROMPT + 'privvy summary\n' + esc(ACCESS_OFF) + '\n' + PROMPT + CUR,
+    { bar: 'Terminal', exit: 'exit 4', term: PROMPT + 'finances summary\n' + esc(ACCESS_OFF) + '\n' + PROMPT + CUR,
       note: 'Every command gets this, and the app checks it before it opens any data.' },
-    { bar: 'A script', exit: 'exit 3', term: PROMPT + 'privvy summary\n' + D.errLocked + '\n' + PROMPT + CUR,
+    { bar: 'A script', exit: 'exit 3', term: PROMPT + 'finances summary\n' + D.errLocked + '\n' + PROMPT + CUR,
       note: 'From a script it stops at once. At a terminal it says “Waiting for Touch ID on your Mac…” and the app asks.' },
     // A real jq run on the demo data's summary --json.
-    { bar: 'A script', exit: 'exit 0', term: PROMPT + 'privvy summary --json | jq .netWorthCents\n10697323\n' + PROMPT + CUR,
+    { bar: 'A script', exit: 'exit 0', term: PROMPT + 'finances summary --json | jq .netWorthCents\n10697323\n' + PROMPT + CUR,
       note: 'All three pass, so the app answers.' },
   ];
   const MARK = { pass: '✓', fail: '✕', skip: '–' };

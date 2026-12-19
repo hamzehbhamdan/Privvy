@@ -32,7 +32,7 @@
     confirm: `<div class="jc">${ICON}<div class="jalert"><b>Add “MacBook Pro”?</b><span><i>Cancel</i><i class="add">Add</i></span></div></div>`,
     sealed: `<div class="jc">${LOCK}</div>`,
     joined: `<div class="jc">${CHECK}</div>`,
-    code: `<div class="jc"><small>Scan this with Privvy on your iPhone.</small>${qr}<small class="dim">Works once · 1:52 left</small></div>`,
+    code: `<div class="jc"><small>Scan this with Finances on your iPhone.</small>${qr}<small class="dim">Works once · 1:52 left</small></div>`,
     wait: `<div class="jc">${ICON}<small>Waiting for your iPhone to confirm…</small></div>`,
     done: `<div class="jc">${CHECK}<small>Joined. Syncing…</small></div>`,
   };
@@ -92,7 +92,7 @@
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed >> 16 & 0xff; };
   const bytes = (n) => Array.from({ length: n }, rnd);
   const FIELDS = [
-    { n: 'Magic', b: [0x46, 0x53, 0x42, 0x32], c: '#9DCBB6', x: 'The letters FSB2, marking a Privvy sync bundle.' },
+    { n: 'Magic', b: [0x46, 0x53, 0x42, 0x32], c: '#9DCBB6', x: 'The letters FSB2, marking a Finances sync bundle.' },
     { n: 'Version', b: [2], c: '#E9C46A', x: 'The format version, 2. Anything else is refused: there\'s no older format to fall back to.' },
     { n: 'Group ID', b: bytes(16), c: '#7FB2E5', x: 'Which group this belongs to: 16 random bytes made when sync was set up.' },
     { n: 'Epoch', b: [0, 0, 0, 3], c: '#F08B7A', x: 'Which sync key sealed it. The epoch picks the key, so nothing is ever opened by trial and error, and a bundle from an older epoch is ignored.' },

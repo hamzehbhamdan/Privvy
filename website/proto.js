@@ -28,7 +28,7 @@
   const SCREENS = {
     home: {
       src: 'images/s-home-full.webp', tall: 3213, name: 'Home',
-      alt: 'The Privvy Home screen in demo mode: net worth of $108,473, spending this week, the budget, the next seven days and the latest transactions',
+      alt: 'The Finances Home screen in demo mode: net worth of $108,473, spending this week, the budget, the next seven days and the latest transactions',
       content: [ASK],
       fixed: TABS,
     },
