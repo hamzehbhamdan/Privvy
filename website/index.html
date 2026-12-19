@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="top" style="background:#0E1311;color:#ECEFEA;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,'Segoe UI',system-ui,sans-serif;font-size:16px;line-height:1.55;overflow:hidden">
+<div id="top" class="ov" style="background:#0E1311;color:#ECEFEA;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,'Segoe UI',system-ui,sans-serif;font-size:16px;line-height:1.55;overflow:hidden">
 
 <section style="position:relative;padding-bottom:clamp(56px,7vw,96px);background:linear-gradient(180deg,#0E1311 0%,#111A16 62%,#0E1311 100%)">
 <header class="wrap nav">
@@ -26,11 +26,11 @@
 </header>
 
 <div class="wrap" style="text-align:center;padding-top:clamp(24px,3.6vw,52px)">
-<p style="display:inline-flex;align-items:center;gap:10px;margin:0;padding:7px 16px;border-radius:999px;background:rgba(157,203,182,.1);color:#C8E6D8;font-size:14px;font-weight:500">
-<span style="width:7px;height:7px;border-radius:50%;background:#9DCBB6"></span>For iPhone and Mac, coming to the App Store</p>
-<h1 class="serif" style="margin:22px auto 0;max-width:960px;font-size:clamp(42px,5vw,72px);line-height:1.02;letter-spacing:-.015em;text-wrap:balance">Understand your finances without sacrificing your privacy.</h1>
+<p class="hero-pill" style="display:inline-flex;align-items:center;gap:10px;margin:0;padding:7px 16px;border-radius:999px;background:rgba(157,203,182,.1);color:#C8E6D8;font-size:14px;font-weight:500">
+<span style="width:7px;height:7px;border-radius:50%;background:#9DCBB6"></span><span>For iPhone and Mac<span class="pill-more">, coming to the App Store</span></span></p>
+<h1 class="serif hero-h1" style="margin:22px auto 0;max-width:960px;font-size:clamp(42px,5vw,72px);line-height:1.02;letter-spacing:-.015em;text-wrap:balance">Understand your finances without sacrificing your privacy.</h1>
 <p style="margin:22px auto 0;max-width:640px;font-size:clamp(17px,1.5vw,19px);line-height:1.55;color:#B9C3BE">Privvy connects to your bank and investment accounts and analyzes them privately on your iPhone and Mac. It brings you <span class="nw">AI-powered</span> answers without sharing your data with the AI labs.</p>
-<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:30px">
+<div class="hero-cta" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:30px">
 <!-- At launch: make this a link to the app's App Store page. -->
 <span class="btn soon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Coming soon to the App Store</span>
 <a class="btn ghost" href="https://github.com/hamzehbhamdan/Privvy"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path></svg>View on GitHub</a>
@@ -91,7 +91,7 @@
 </section>
 
 <section class="wrap" style="padding-block:8px 24px">
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:32px;border-top:1px solid rgba(236,239,234,.1);padding-top:44px">
+<div class="trust" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:32px;border-top:1px solid rgba(236,239,234,.1);padding-top:44px">
 <div style="display:flex;gap:16px;align-items:flex-start">
 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#9DCBB6" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18.5h3"></path></svg>
 <div><h3 style="margin:0;font-size:17px;font-weight:600">Kept on your devices</h3><p style="margin:6px 0 0;color:#AAB5AF;font-size:15px;line-height:1.5">Accounts and history are stored on your iPhone and Mac, not on a server of ours.</p></div>
@@ -124,7 +124,7 @@
 <p>Every purchase is sorted into a category. Compare this month with last, then tap a category to see the stores behind it.</p>
 <div class="vis">
 <img class="shot" src="images/c-month.webp" alt="Spending this month: $2,859 so far, $66 more than at this point in November, on a line chart against a $3,600 plan" style="left:6%;top:28px;width:50%">
-<img class="shot" src="images/c-categories.webp" alt="Categories this month: Household $1,999.82 and Groceries $438.81 of $2,858.79" style="left:47%;top:72px;width:47%">
+<img class="shot sec" src="images/c-categories.webp" alt="Categories this month: Household $1,999.82 and Groceries $438.81 of $2,858.79" style="left:47%;top:72px;width:47%">
 </div>
 </article>
 
@@ -157,7 +157,7 @@
 <p>Brokerage and retirement holdings valued daily, with an optional S&amp;P 500 line.</p>
 <div class="vis">
 <img class="shot" src="images/c-invchart.webp" alt="Investment value over six months, between $60K and $70K" style="left:9%;top:92px;width:82%">
-<img class="shot" src="images/c-invtotal.webp" alt="Total invested: $66,487 across 2 accounts and 5 holdings" style="left:4%;top:24px;width:64%">
+<img class="shot sec" src="images/c-invtotal.webp" alt="Total invested: $66,487 across 2 accounts and 5 holdings" style="left:4%;top:24px;width:64%">
 </div>
 </article>
 
@@ -185,7 +185,7 @@
 <p>Twelve months of income against spending, yearly totals, top merchants and where your income comes from.</p>
 <div class="vis">
 <img class="shot" src="images/c-reports.webp" alt="Income and spending over twelve months, as two lines" style="left:6%;top:28px;width:58%">
-<img class="shot" src="images/c-totals.webp" alt="12-month totals: income $75,086, spending $45,767, net $29,319" style="left:50%;top:132px;width:44%">
+<img class="shot sec" src="images/c-totals.webp" alt="12-month totals: income $75,086, spending $45,767, net $29,319" style="left:50%;top:132px;width:44%">
 </div>
 </article>
 
@@ -195,11 +195,11 @@
 
 <section id="ask" class="band" style="padding-top:0">
 <div class="wrap">
-<div class="card" style="flex-direction:row;flex-wrap:wrap;gap:40px;align-items:center;padding:clamp(28px,5vw,64px);background:#141D19;box-shadow:inset 0 0 0 1px rgba(157,203,182,.16)">
+<div class="card ask-card" style="flex-direction:row;flex-wrap:wrap;gap:40px;align-items:center;padding:clamp(28px,5vw,64px);background:#141D19;box-shadow:inset 0 0 0 1px rgba(157,203,182,.16)">
 <div style="flex:1 1 380px">
 <p style="display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 14px;border-radius:999px;background:rgba(157,203,182,.12);color:#C8E6D8;font-size:14px;font-weight:500">
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9DCBB6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg>Built-in AI</p>
-<h2 class="serif" style="margin:20px 0 0;font-size:clamp(34px,4.2vw,56px);line-height:1.04;letter-spacing:-.01em">Have a question? Ask our private, <span class="nw">on-device</span> AI.</h2>
+<h2 class="serif ask-h2" style="margin:20px 0 0;font-size:clamp(34px,4.2vw,56px);line-height:1.04;letter-spacing:-.01em">Have a question? Ask our private, <span class="nw">on-device</span> AI.</h2>
 <p style="margin:26px 0 0;color:#8D9893;font-size:14px;font-weight:600;letter-spacing:.02em">Try asking</p>
 <ul class="ask-try">
 <li>Where did my money go in November?</li>
@@ -368,8 +368,8 @@
 <span style="padding:14px 10px 4px;font-size:12px;color:#6E7179;font-weight:600">Wealth</span>
 <span style="padding:6px 10px">Investments</span><span style="padding:6px 10px">Accounts</span>
 </aside>
-<div style="padding:24px">
-<div class="serif" style="font-size:30px;margin-bottom:16px">Home</div>
+<div class="mac-main" style="padding:24px">
+<div class="serif mac-title" style="font-size:30px;margin-bottom:16px">Home</div>
 <div class="mcols">
 <div style="display:grid;gap:16px"><img src="images/c-networth.webp" alt="Net worth card"><img src="images/c-week.webp" alt="Spend this week card: $504"></div>
 <div style="display:grid;gap:16px"><img src="images/c-budget.webp" alt="Budget card: $665 free to spend, $37 safe per day"><img src="images/c-next7.webp" alt="Next 7 days: paycheck tomorrow, two bills"></div>
@@ -382,11 +382,11 @@
 </div>
 </div>
 
-<div class="two" style="margin-top:40px">
+<div class="two mac-two" style="margin-top:40px">
 <article class="card">
 <h3>Your iPhone talks to the banks. Your Mac gets a copy.</h3>
 <p>Pair once by scanning a code on the Mac. Then sync through iCloud, with an optional recovery key, or Wi-Fi, straight from one device to the other. Either way it's encrypted with a key only your devices have, and Apple can't read it.</p>
-<div style="display:flex;align-items:center;gap:14px;margin-top:28px;flex-wrap:wrap">
+<div class="sync-flow" style="display:flex;align-items:center;gap:14px;margin-top:28px;flex-wrap:wrap">
 <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:16px;background:rgba(236,239,234,.06)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEFEA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"></rect><path d="M10.5 18.5h3"></path></svg><span style="font-size:15px">iPhone</span></div>
 <div style="flex:1 1 60px;display:flex;align-items:center;gap:8px;color:#9DCBB6;font-size:13px;font-weight:500"><span style="flex:1;height:0;border-top:1.5px dashed rgba(157,203,182,.6)"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9DCBB6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path></svg>iCloud or Wi-Fi<span style="flex:1;height:0;border-top:1.5px dashed rgba(157,203,182,.6)"></span></div>
 <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:16px;background:rgba(236,239,234,.06)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEFEA" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M1.5 19.5h21"></path></svg><span style="font-size:15px">Mac</span></div>
@@ -448,7 +448,7 @@
 </div>
 </section>
 
-<section class="band" style="text-align:center;background:radial-gradient(ellipse at 50% 0%,#1B2A24 0%,#0E1311 70%)">
+<section class="band endcta" style="text-align:center;background:radial-gradient(ellipse at 50% 0%,#1B2A24 0%,#0E1311 70%)">
 <div class="wrap" style="display:flex;flex-direction:column;align-items:center">
 <img src="images/icon.png" alt="The Privvy app icon" style="width:96px;height:96px;border-radius:22px;box-shadow:0 24px 50px -16px rgba(0,0,0,.7)">
 <h2 class="serif" style="margin:30px 0 0;font-size:clamp(36px,4.6vw,60px);line-height:1.04;max-width:16ch;letter-spacing:-.01em">Privvy is coming to the App Store.</h2>
