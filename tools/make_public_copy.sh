@@ -5,15 +5,18 @@
 # What gets replaced is listed in Config/Local.scrub.txt (git-ignored), in `git filter-repo --replace-text` form: one
 # `old==>new` or `regex:pattern==>new` per line, no comments; literals apply first, then regexes, each in file order.
 # The same list rewrites commit messages. Config/Local.mailmap (git-ignored, optional) renames commit authors.
+# Config/Local.scrub-paths.txt (git-ignored, optional) lists files and folders to leave out of every commit, in
+# `git filter-repo --paths-from-file` form: one path per line (a folder takes everything under it) or `glob:pattern`.
 #
 # The copy keeps that one branch, as main, without tags, and has no remote. The same main and the same lists always give the same
 # commits, so a later copy publishes as a fast-forward of an earlier one. After rewriting, the copy is checked: no
-# replaced value may be left in any file, file name, commit message or author line of any commit, and its newest
-# commit must hold the same files as main apart from the replacements.
+# replaced value may be left in any file, file name, commit message or author line of any commit, no left-out path may
+# be in any commit, and its newest commit must hold the same files as main apart from the replacements and left-out paths.
 set -euo pipefail
 src=$(git rev-parse --show-toplevel)
 rules=$src/Config/Local.scrub.txt
 mailmap=$src/Config/Local.mailmap
+paths=$src/Config/Local.scrub-paths.txt
 dst=${1:?usage: tools/make_public_copy.sh <new folder> [branch]}
 branch=${2:-main}
 [[ -f $rules ]] || { echo "No $rules: nothing says what to replace."; exit 1; }
@@ -26,11 +29,12 @@ git remote remove origin  # also drops its branches, which filter-repo would oth
 [[ $branch == main ]] || git branch --quiet -m "$branch" main
 args=(--force --replace-text "$rules" --replace-message "$rules")
 [[ -f $mailmap ]] && grep -q '^[^#[:space:]]' "$mailmap" && args+=(--mailmap "$mailmap")
+[[ -f $paths ]] && grep -q '^[^#[:space:]]' "$paths" && args+=(--invert-paths --paths-from-file "$paths")
 git filter-repo --quiet "${args[@]}"
 
-python3 - "$rules" "$src" "$branch" <<'EOF'
-import re, subprocess, sys
-rules_path, src, branch = sys.argv[1], sys.argv[2], sys.argv[3]
+python3 - "$rules" "$src" "$branch" "$paths" <<'EOF'
+import fnmatch, os, re, subprocess, sys
+rules_path, src, branch, paths_path = sys.argv[1:5]
 def git(*a, cwd=".", inp=None):
     return subprocess.run(["git", *a], cwd=cwd, input=inp, capture_output=True, check=True).stdout
 # The rules, parsed as filter-repo parses them.
@@ -40,6 +44,17 @@ for line in open(rules_path, "rb"):
     old, _, new = line.rpartition(b"==>") if b"==>" in line else (line, b"", b"***REMOVED***")
     if old.startswith(b"regex:"): regexes.append((re.compile(old[6:]), new))
     elif old: literals.append((old[8:] if old.startswith(b"literal:") else old, new))
+# The left-out paths, read as filter-repo reads them: a plain line is a file or a folder, `glob:` a pattern.
+dropped_plain, dropped_globs = [], []
+if os.path.isfile(paths_path):
+    for line in open(paths_path, encoding="utf-8"):
+        line = line.rstrip("\r\n")
+        if not line.strip() or line.startswith("#"): continue
+        if line.startswith("glob:"): dropped_globs.append(line[5:])
+        else: dropped_plain.append((line[8:] if line.startswith("literal:") else line).rstrip("/"))
+def dropped(path):
+    return any(path == d or path.startswith(d + "/") for d in dropped_plain) or \
+        any(fnmatch.fnmatchcase(path, g) for g in dropped_globs)
 def leftover(data):
     return [l.decode() for l, _ in literals if l in data] + [r.pattern.decode() for r, _ in regexes if r.search(data)]
 def scrub(data):
@@ -55,6 +70,7 @@ for line in objects:
     if path:
         names.setdefault(sha, path)
         if leftover(path.encode()): problems.append(f"file name {path}")
+        if dropped(path): problems.append(f"left-out path {path} is still in history")
 info = git("cat-file", "--batch-check=%(objectname) %(objecttype)", inp="\n".join(names).encode()).decode().split("\n")
 blobs = [l.split()[0] for l in info if l.endswith(" blob")]
 data = git("cat-file", "--batch", inp="\n".join(blobs).encode())
@@ -69,7 +85,8 @@ for rec in git("log", "--format=%H%x00%an <%ae>%x00%cn <%ce>%x00%B%x01").split(b
         sha = rec.strip().split(b"\x00")[0].decode()
         for hit in leftover(rec): problems.append(f"commit {sha[:8]} still has {hit}")
 # The newest commit holds main's files, apart from the replacements.
-theirs = {p: s for _, _, s, p in (l.split(None, 3) for l in git("ls-tree", "-r", branch, cwd=src).decode().splitlines())}
+theirs = {p: s for _, _, s, p in (l.split(None, 3) for l in git("ls-tree", "-r", branch, cwd=src).decode().splitlines())
+          if not dropped(p)}
 ours = {p: s for _, _, s, p in (l.split(None, 3) for l in git("ls-tree", "-r", "HEAD").decode().splitlines())}
 names_scrubbed = {scrub(p.encode()).decode(): s for p, s in theirs.items()}
 if set(names_scrubbed) != set(ours): problems.append(f"files differ from {branch}: {sorted(set(names_scrubbed) ^ set(ours))[:10]}")
