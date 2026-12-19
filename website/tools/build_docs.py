@@ -150,8 +150,8 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>finances command-line reference: Finances docs</title>
-<meta name="description" content="The full reference for finances, the read-only command-line tool inside Finances for Mac: every command and option, the JSON fields, exit codes, locking and privacy.">
+<title>privvy command-line reference: Privvy docs</title>
+<meta name="description" content="The full reference for privvy, the read-only command-line tool inside Privvy for Mac: every command and option, the JSON fields, exit codes, locking and privacy.">
 <link rel="icon" href="images/icon.png">
 <link rel="alternate" type="text/markdown" href="docs.md" title="This page as Markdown">
 <link rel="preconnect" href="https://fonts.googleapis.com">
