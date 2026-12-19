@@ -7,16 +7,20 @@
 # The same list rewrites commit messages. Config/Local.mailmap (git-ignored, optional) renames commit authors.
 # Config/Local.scrub-paths.txt (git-ignored, optional) lists files and folders to leave out of every commit, in
 # `git filter-repo --paths-from-file` form: one path per line (a folder takes everything under it) or `glob:pattern`.
+# Config/Local.scrub-blobs.txt (git-ignored, optional) lists file versions to leave out by their 40-character blob ID,
+# one per line, for a binary file that text rules can't change; `#` starts a comment.
 #
 # The copy keeps that one branch, as main, without tags, and has no remote. The same main and the same lists always give the same
 # commits, so a later copy publishes as a fast-forward of an earlier one. After rewriting, the copy is checked: no
 # replaced value may be left in any file, file name, commit message or author line of any commit, no left-out path may
-# be in any commit, and its newest commit must hold the same files as main apart from the replacements and left-out paths.
+# be in any commit, no left-out blob may remain, and its newest commit must hold the same files as main apart from the
+# replacements and left-out paths.
 set -euo pipefail
 src=$(git rev-parse --show-toplevel)
 rules=$src/Config/Local.scrub.txt
 mailmap=$src/Config/Local.mailmap
 paths=$src/Config/Local.scrub-paths.txt
+blobs=$src/Config/Local.scrub-blobs.txt
 dst=${1:?usage: tools/make_public_copy.sh <new folder> [branch]}
 branch=${2:-main}
 [[ -f $rules ]] || { echo "No $rules: nothing says what to replace."; exit 1; }
@@ -30,11 +34,15 @@ git remote remove origin  # also drops its branches, which filter-repo would oth
 args=(--force --replace-text "$rules" --replace-message "$rules")
 [[ -f $mailmap ]] && grep -q '^[^#[:space:]]' "$mailmap" && args+=(--mailmap "$mailmap")
 [[ -f $paths ]] && grep -q '^[^#[:space:]]' "$paths" && args+=(--invert-paths --paths-from-file "$paths")
+if [[ -f $blobs ]] && grep -q '^[0-9a-f]\{40\}' "$blobs"; then
+  grep -o '^[0-9a-f]\{40\}' "$blobs" > .git/left-out-blobs.txt
+  args+=(--strip-blobs-with-ids .git/left-out-blobs.txt)
+fi
 git filter-repo --quiet "${args[@]}"
 
-python3 - "$rules" "$src" "$branch" "$paths" <<'EOF'
+python3 - "$rules" "$src" "$branch" "$paths" "$blobs" <<'EOF'
 import fnmatch, os, re, subprocess, sys
-rules_path, src, branch, paths_path = sys.argv[1:5]
+rules_path, src, branch, paths_path, blobs_path = sys.argv[1:6]
 def git(*a, cwd=".", inp=None):
     return subprocess.run(["git", *a], cwd=cwd, input=inp, capture_output=True, check=True).stdout
 # The rules, parsed as filter-repo parses them.
@@ -62,6 +70,11 @@ def scrub(data):
     for r, n in regexes: data = r.sub(n, data)
     return data
 problems = []
+# Left-out blobs must be gone from the copy entirely.
+if os.path.isfile(blobs_path):
+    for blob_id in re.findall(r"^[0-9a-f]{40}", open(blobs_path, encoding="utf-8").read(), re.M):
+        if subprocess.run(["git", "cat-file", "-e", blob_id], capture_output=True).returncode == 0:
+            problems.append(f"left-out blob {blob_id[:8]} is still in the copy")
 # Every file and file name in every commit, binary files included (filter-repo leaves those as they were).
 objects = git("rev-list", "--objects", "HEAD").decode().splitlines()
 names = {}
