@@ -1,15 +1,15 @@
-# Finances
+# Privvy
 
-> Finances is a private personal-finance app for iPhone and Mac. On the Mac, `finances` is a read-only command-line tool inside the app: it asks the running app about your money and prints tables for people, or JSON for scripts and AI agents.
+> Privvy is a private personal-finance app for iPhone and Mac. On the Mac, `privvy` is a read-only command-line tool inside the app: it asks the running app about your money and prints tables for people, or JSON for scripts and AI agents.
 
-The command line works only after the person turns on Command-line access in Finances › Settings › General and unlocks it with Touch ID. An agent should always pass `--json` and read the exit code first: 3 means locked (ask the person to run `finances unlock` and touch the sensor), 4 means command-line access is off. Money is whole cents in fields ending `Cents`, and `"demo": true` means made-up numbers.
+The command line works only after the person turns on Command-line access in Privvy › Settings › General and unlocks it with Touch ID. An agent should always pass `--json` and read the exit code first: 3 means locked (ask the person to run `privvy unlock` and touch the sensor), 4 means command-line access is off. Money is whole cents in fields ending `Cents`, and `"demo": true` means made-up numbers.
 
 ## Docs
 
-- [finances command-line reference](docs.md): every command and option, the JSON fields by type, exit codes, locking and Touch ID, privacy, and notes for AI agents
+- [privvy command-line reference](docs.md): every command and option, the JSON fields by type, exit codes, locking and Touch ID, privacy, and notes for AI agents
 
 ## Optional
 
 - [For developers](developers.html): an overview of the command-line tool, with demos
-- [How encryption works](encryption.html): how Finances keeps your iPhone and Mac in sync privately
+- [How encryption works](encryption.html): how Privvy keeps your iPhone and Mac in sync privately
 - [Overview](index.html): what the app does

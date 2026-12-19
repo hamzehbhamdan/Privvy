@@ -22,8 +22,6 @@
   <img src=".github/images/banner.webp" width="900" alt="Privvy on a Mac, showing Home with net worth, budget, bills and an Ask answer, and on an iPhone, showing this month's spending">
 </p>
 
-<p align="center"><sub>All demo data: made-up banks, made-up money. The Mac window is built from the iPhone app's cards.</sub></p>
-
 Privvy is an iPhone and Mac app that brings your banks, cards and investments together. It works out spending, net
 worth, budgets and bills right on your devices. There is no Privvy server, and nothing is tracked.
 
