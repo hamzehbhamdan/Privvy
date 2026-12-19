@@ -59,8 +59,9 @@ worth, budgets and bills right on your devices. There is no Privvy server, and n
 
 - Accounts and history are stored on your iPhone and Mac, not on a server.
 - Your iPhone is the only device that talks to your banks, through [Plaid](https://plaid.com).
-- Apart from Plaid and sync, the only network call is optional: a public price source for your funds, which is sent
-  only the ticker.
+- Apart from Plaid and sync, the app talks only to Yahoo Finance, for market prices, and sends it only ticker symbols:
+  the S&P 500's whenever you have an investment account, and your funds' only if you turn on "Look up prices for my
+  funds" in Settings.
 - Ask and transaction sorting use models on the device. On a Mac, a local [Ollama](https://ollama.com) model can sort
   instead.
 - Sync between your devices is encrypted with a key only they have, so Apple can't read it.

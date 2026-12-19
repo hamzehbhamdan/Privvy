@@ -42,14 +42,14 @@ A private iPhone app that shows where my money goes, tracks net worth daily, and
 
 **v1.1 adds** the budget (7.7, Budget screen). **v1.2 adds** on-device AI (section 8).
 
-Out of scope: other users, Android, web, moving money, bill pay, tax advice, App Store release, syncing with more than one other device or with other people, a server of our own, the Mac linking banks itself.
+Out of scope: other users, Android, web, moving money, bill pay, tax advice, syncing with more than one other device or with other people, a server of our own, the Mac linking banks itself. The App Store release comes after v1.
 
 ---
 
 ## 2. Constraints and assumptions
 
 - "Local" means no backend of my own and no cloud AI. Bank data still has to come through an aggregator.
-- Single user, installed from Xcode.
+- One person per install. Until the App Store release, each person builds the app in Xcode with their own Plaid keys.
 - An iPhone that supports Apple Intelligence is needed for AI features (v1.2). Everything else must work without it.
 - Plaid Trial plan: up to 10 production Items. One Item is one institution login, not one account. Deleting an Item does not free its slot, so test relinking against the demo bank (`MockPlaidAPI`), not real banks. **Verify in spike S0:** the current Trial terms, which products it includes (Transactions, Recurring, Liabilities, Investments, Assets), and how long Production and OAuth approval take.
 - Production access and OAuth bank registration are calendar time, not coding time. Apply in week one.
@@ -131,9 +131,9 @@ Rules:
 
 **Secret handling (decision D1: decided, Keychain on device)**
 
-- I enter `client_id` and `secret` once in Settings. They are stored in the Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (D7), and the app calls Plaid directly.
+- The person enters their own `client_id` and `secret` once in Settings. They are stored in the Keychain with `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (D7), and the app calls Plaid directly.
 - Why: each person uses their own Plaid keys, so the keys, the bank tokens and the data stay on that person's iPhone, behind Face ID, with no server of ours in between. The cost is the risk below, recorded with the decision in `DECISIONS.md`.
-- Known risk: anyone who extracts the phone's Keychain gets both the secret and the access tokens, which is enough to read my bank data from anywhere. A token broker would keep the secret off the phone, but it would add hosting, its own authentication, and a backend.
+- Known risk: anyone who extracts the phone's Keychain gets both the secret and the access tokens, which is enough to read that person's bank data from anywhere. A token broker would keep the secret off the phone, but it would add hosting, its own authentication, and a backend.
 - **If the phone is lost or compromised:** rotate the secret in the Plaid dashboard right away. That makes the stolen copy useless. Then remove and relink Items only if needed.
 - The `PlaidAPI` protocol keeps a broker (`BrokerPlaidAPI`) a one-implementation swap if this ever changes.
 
