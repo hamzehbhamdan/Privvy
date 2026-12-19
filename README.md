@@ -75,7 +75,7 @@ worth, budgets and bills right on your devices. There is no Privvy server, and n
 sync, and the full command reference.
 
 <p align="center">
-  <a href="https://www.privvy.app"><img src=".github/images/website.webp" width="900" alt="The Privvy website's home page in a browser: A clear picture of your money, kept on your own devices."></a>
+  <a href="https://www.privvy.app"><img src=".github/images/website.webp" width="900" alt="The Privvy website's home page in a browser: Understand your finances without sacrificing your privacy."></a>
 </p>
 
 ## Getting started
