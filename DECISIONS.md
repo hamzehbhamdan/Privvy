@@ -551,7 +551,13 @@ Why: v1 shipped on Dec 9 and was replaced by the sealed v2 on Dec 11. v1 was nev
 
 ## 2026-12-19: The app is called Privvy
 - **The name.** People see Privvy where they saw Finances: the home screen, Siri (its phrases use the display name), widgets, notifications, the lock screen, messages, the Mac app (`Privvy.app`) and the command-line tool, now `privvy` (it was `finances`). The wordmark is lowercase and bold, "privvy", as in the logo.
-- **The tagline:** "Your money is personal. Keep it that way." It's on the lock screen, the Mac's About panel, the README and the website.
+- **The tagline:** "Your money is personal. Keep it that way." It's on the lock screen, the Mac's About panel and the README.
 - **The logo:** a cream ribbon loop on a green tile. The icons are drawn from the logo artwork's measured shape (`tools/make_icon.swift` writes the iPhone and Mac icons and the website's), and the app draws the same shape in code for the lock screen, the Mac sidebar and the widgets (`BrandMark`).
 - **Nothing that holds or links data was renamed,** so a copy that's already installed keeps its data, bank links and pairing: the bundle IDs, App Groups, Keychain items, the iCloud container, the socket and lock files in the group container (`finances.sock`, `finances.instance.lock`, `finances.launch.lock`), the `FinancesCLI` target and folder, the entitlements files, and the Keychain item the eval tools read. Dated records (eval results, plans) keep the old name.
 - **After updating the Mac app,** run `privvy install` again: a link made by `finances install` points at the old `Finances.app`.
+
+## 2026-12-19: The website is published to GitHub Pages, with its own font
+
+- **Where:** www.privvy.app. `.github/workflows/pages.yml` publishes `website/` (without `website/tools`) whenever main changes it. While the repo is private the workflow skips itself, so the site goes live only once the code is public.
+- **Why Pages:** the site is plain files with nothing to build and no server, so the free GitHub host is enough and it sits next to the code it describes. The domain's DNS stays at GoDaddy.
+- **The font:** Newsreader, the headings' font, is served from `website/fonts` (SIL Open Font License 1.1, in `OFL.txt` there) instead of Google Fonts. The pages load nothing from any other site, which matches what the site says about tracking.

@@ -154,9 +154,7 @@ PAGE = """<!doctype html>
 <meta name="description" content="The full reference for privvy, the read-only command-line tool inside Privvy for Mac: every command and option, the JSON fields, exit codes, locking and privacy.">
 <link rel="icon" href="images/icon.png">
 <link rel="alternate" type="text/markdown" href="docs.md" title="This page as Markdown">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&amp;display=swap" rel="stylesheet">
+<link href="fonts/newsreader.css" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="docs.css">
 </head>

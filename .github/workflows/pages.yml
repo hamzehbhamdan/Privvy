@@ -1,0 +1,53 @@
+name: Website
+
+# Publishes the website/ folder to GitHub Pages, at www.privvy.app.
+#
+# It runs when main changes anything under website/, and can be run by hand from the Actions tab. While the repo is
+# private it skips itself, so nothing is published until the repo is public.
+#
+# Once, in the repo's Settings › Pages: Source "GitHub Actions", custom domain www.privvy.app, then "Enforce HTTPS".
+# DNS for privvy.app: www is a CNAME to hamzehbhamdan.github.io; privvy.app itself has A records for 185.199.108.153,
+# 185.199.109.153, 185.199.110.153 and 185.199.111.153, so it forwards to www.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One publish at a time; a newer one waits rather than cutting the running one short.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the website
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # website/tools holds the script that builds docs.html from docs.md; it isn't part of the site.
+      - name: Gather the site
+        run: rsync -a --exclude tools/ website/ "$RUNNER_TEMP/site/"
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
