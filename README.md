@@ -5,7 +5,8 @@
 <h1 align="center">Privvy</h1>
 
 <p align="center">
-  Your money is personal. Keep it that way.
+  Your money is personal. Keep it that way.<br>
+  <a href="https://www.privvy.app"><strong>www.privvy.app</strong></a>
 </p>
 
 <p align="center">
@@ -29,6 +30,7 @@ worth, budgets and bills right on your devices. There is no Privvy server, and n
 
 - [Features](#features)
 - [Privacy](#privacy)
+- [Website](#website)
 - [Getting started](#getting-started)
 - [Command line](#command-line)
 - [Project structure](#project-structure)
@@ -66,6 +68,15 @@ worth, budgets and bills right on your devices. There is no Privvy server, and n
 - No analytics.
 
 [SPEC.md](SPEC.md) covers the details: security and privacy in section 11, device sync in section 12a.
+
+## Website
+
+[www.privvy.app](https://www.privvy.app) has a tour of the app, how Ask works, how encryption keeps your devices in
+sync, and the full command reference.
+
+<p align="center">
+  <a href="https://www.privvy.app"><img src=".github/images/website.webp" width="900" alt="The Privvy website's home page in a browser: A clear picture of your money, kept on your own devices."></a>
+</p>
 
 ## Getting started
 
@@ -128,13 +139,14 @@ The [command reference](website/docs.md) lists every command and option.
 | [`MoneyWidgets/`](MoneyWidgets) | Home Screen and desktop widgets |
 | [`FinancesCLI/`](FinancesCLI) | The `privvy` command |
 | [`MoneyCore/`](MoneyCore) | The logic and its tests: money math, budgets, recurring bills, sync, Ask, import and export |
-| [`website/`](website) | The website, with the command reference in `docs.md` |
+| [`website/`](website) | The website, [www.privvy.app](https://www.privvy.app), with the command reference in `docs.md` |
 | [`tools/`](tools) | The Ask evaluation, the training for Ask's models, and small build tools |
 | [`scripts/sync-guard/`](scripts/sync-guard) | Checks the code against sync's design rules |
 | [`docs/`](docs) | The sync design whose rules the sync guard checks |
 
 ## Documentation
 
+- [www.privvy.app](https://www.privvy.app): the website
 - [SPEC.md](SPEC.md): what the app does and why
 - [DECISIONS.md](DECISIONS.md): each decision, with its date and reason
 - [BUILDING.md](BUILDING.md): Apple identifiers, signing and builds
