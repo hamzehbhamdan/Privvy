@@ -1,7 +1,8 @@
 // Draws the Privvy app icons: a cream ribbon loop on a deep green tile. One drawing makes all three sets:
 //   - the iPhone icon (a full 1024 px square; iOS rounds the corners),
 //   - the Mac icon set (an 824 pt rounded square inside a 1024 canvas, with a soft shadow, at every size),
-//   - the README's icon (.github/images/icon.png, a 512 px square; GitHub shows it square). The website keeps its own icon.
+//   - the README's and website's icon (.github/images/icon.png and website/images/icon.png, the same 512 px square;
+//     the website rounds its corners).
 // Run from the repo root: swift tools/make_icon.swift
 // The ribbon's shape was measured from the logo artwork; its numbers are in mark units (about 280 wide, centered on
 // 0,0, y down), and the tile is 461.5 mark units wide, as in the artwork.
@@ -130,7 +131,7 @@ func render(pixels: Int, draw: (CGContext, CGFloat) -> Void) -> Data {
     return rep.representation(using: .png, properties: [:])!
 }
 
-// The iPhone (and README) icon: the tile fills the square.
+// The iPhone (and README and website) icon: the tile fills the square.
 func squareIcon(_ ctx: CGContext, _ k: CGFloat) {
     tileGradient(ctx, top: 0, bottom: 1024)
     ctx.translateBy(x: 512, y: 512 + 1024 / 461.5)
@@ -175,10 +176,11 @@ if let only {
 
 write(render(pixels: 1024, draw: squareIcon), "Money/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png")
 write(render(pixels: 512, draw: squareIcon), ".github/images/icon.png")
+write(render(pixels: 512, draw: squareIcon), "website/images/icon.png")
 let macSet = "MoneyMac/Resources/Assets.xcassets/AppIcon.appiconset/"
 for points in [16, 32, 128, 256, 512] {
     for scale in [1, 2] {
         write(render(pixels: points * scale, draw: macIcon), macSet + "icon_\(points)x\(points)\(scale == 2 ? "@2x" : "").png")
     }
 }
-print("Wrote the iPhone icon, the Mac icon set and .github/images/icon.png")
+print("Wrote the iPhone icon, the Mac icon set, .github/images/icon.png and website/images/icon.png")
