@@ -27,6 +27,7 @@ public actor MockPlaidAPI: PlaidAPI {
     private var mutationInjections = 0
     private var extraTransactions: [String: [PlaidTransaction]] = [:]
     private var extraInvestment: [PlaidInvestmentTransaction] = []
+    private var soldSecurities: [PlaidSecurity] = []
     private var removedInvestmentIDs: Set<String> = []
     private var linkCounter = 0
 
@@ -69,8 +70,10 @@ public actor MockPlaidAPI: PlaidAPI {
     }
 
     /// A trade that shows up at the bank after the first fetch (served by `getInvestmentTransactions`).
-    public func appendInvestmentTransactions(_ transactions: [PlaidInvestmentTransaction]) {
+    /// `securities`: funds only the trades name (sold since), so the holdings answer doesn't list them.
+    public func appendInvestmentTransactions(_ transactions: [PlaidInvestmentTransaction], securities: [PlaidSecurity] = []) {
         extraInvestment += transactions
+        soldSecurities += securities
     }
 
     /// A trade the bank canceled: it is no longer returned.
@@ -206,7 +209,9 @@ public actor MockPlaidAPI: PlaidAPI {
             !removedInvestmentIDs.contains($0.investmentTransactionId) && ids.contains($0.accountId) && $0.date >= start.iso && $0.date <= end.iso
         }
         let page = Array(matching.dropFirst(max(offset, 0)).prefix(max(count, 1)))
-        return InvestmentTransactionsGetResponse(accounts: accounts, investmentTransactions: page, securities: bank.securities,
+        let named = Set(page.compactMap(\.securityId))
+        return InvestmentTransactionsGetResponse(accounts: accounts, investmentTransactions: page,
+                                                 securities: (bank.securities + soldSecurities).filter { named.contains($0.securityId) },
                                                  totalInvestmentTransactions: matching.count)
     }
 

@@ -190,40 +190,65 @@ extension SyncEngine {
 
     /// First fetch (or `full`): 730 days. Later: 14 days before the last fetch day, never earlier than 730 days back.
     /// The stored rows inside the window are replaced by what came back, so canceled trades disappear.
+    /// The funds the rows name are saved with them.
     /// PRODUCT_NOT_READY is reported, not thrown.
     private func refreshInvestmentTransactions(item: inout Item, token: String, accountIDs: [String], deadline: Date?,
                                                progress: inout ItemProgress, full: Bool = false) async throws {
-        let api = self.api
         let today = DayKey.today(now: now(), timeZone: timeZone)
         let earliest = today.adding(days: -Self.investmentHistoryDays)
         var start = earliest
         if !full, let through = item.investmentsSyncedThrough {
             start = max(earliest, through.adding(days: -Self.investmentOverlapDays))
         }
-        let pageCount = 500
         do {
-            var collected: [PlaidInvestmentTransaction] = []
-            var offset = 0
-            while true {
-                let page = try await call(deadline) {
-                    try await api.getInvestmentTransactions(accessToken: token, start: start, end: today, offset: offset, count: pageCount)
-                }
-                collected += page.investmentTransactions
-                offset += page.investmentTransactions.count
-                if page.investmentTransactions.isEmpty || offset >= page.totalInvestmentTransactions { break }
-            }
+            let (txns, securities) = try await investmentTransactions(token: token, from: start, through: today, deadline: deadline)
             // An empty answer for the window is never taken as "everything was canceled": stored trades stay.
-            let txns = collected.compactMap { $0.toDomain() }
             if !txns.isEmpty {
-                try await store.replaceInvestmentTxns(accountIDs: accountIDs, from: start, through: today, txns: txns)
+                try await store.replaceInvestmentTxns(accountIDs: accountIDs, from: start, through: today, txns: txns, securities: securities)
             }
             item.investmentsHistoryComplete = true
             item.investmentsSyncedThrough = today
+            if start > earliest {
+                await readOlderTradesForTheirFunds(itemID: item.id, token: token, accountIDs: accountIDs, from: earliest,
+                                                   through: start.adding(days: -1), deadline: deadline)
+            }
         } catch PlaidError.productNotReady {
             progress.investmentsNotReady = true
         } catch PlaidError.productUnavailable {
             item.investmentsHistoryComplete = true
         }
+    }
+
+    /// Trades saved before the app kept the funds they name: the older days are read again for them, once per item each
+    /// time the app opens. Rows are added and updated, none removed. It's an extra, so when it fails the sync goes on.
+    private func readOlderTradesForTheirFunds(itemID: String, token: String, accountIDs: [String], from start: DayKey,
+                                              through end: DayKey, deadline: Date?) async {
+        guard !askedForSoldFunds.contains(itemID),
+              (try? await store.hasTradesWithoutSecurity(accountIDs: accountIDs, since: start)) == true else { return }
+        askedForSoldFunds.insert(itemID)
+        guard let (txns, securities) = try? await investmentTransactions(token: token, from: start, through: end, deadline: deadline),
+              !txns.isEmpty else { return }
+        // An empty range to replace: `from` is after `through`.
+        try? await store.replaceInvestmentTxns(accountIDs: accountIDs, from: end.adding(days: 1), through: end, txns: txns, securities: securities)
+    }
+
+    /// Every page of the trades from `start` through `end`, and the funds they name.
+    private func investmentTransactions(token: String, from start: DayKey, through end: DayKey,
+                                        deadline: Date?) async throws -> (txns: [InvestmentTxn], securities: [Security]) {
+        let api = self.api
+        let pageCount = 500
+        var collected: [PlaidInvestmentTransaction] = []
+        var securities: [String: PlaidSecurity] = [:]
+        while true {
+            let offset = collected.count
+            let page = try await call(deadline) {
+                try await api.getInvestmentTransactions(accessToken: token, start: start, end: end, offset: offset, count: pageCount)
+            }
+            collected += page.investmentTransactions
+            for s in page.securities ?? [] { securities[s.securityId] = s }
+            if page.investmentTransactions.isEmpty || collected.count >= page.totalInvestmentTransactions { break }
+        }
+        return (collected.compactMap { $0.toDomain() }, securities.values.map { $0.toDomain() })
     }
 
     // MARK: Light

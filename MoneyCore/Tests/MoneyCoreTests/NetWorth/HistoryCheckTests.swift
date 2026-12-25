@@ -341,7 +341,8 @@ import Testing
                                            accountName: "Rainy Day Savings", reason: .historyStarts)
 
     func gaps(_ accounts: [Account], _ checks: [HistoryCheckResult] = []) -> [NetWorthHistoryGap] {
-        NetWorthSeries.historyGaps(accounts: accounts, transactions: txns, checks: checks, today: F.today)
+        let starts = HistoryCoverage.starts(accounts: accounts, items: [], transactions: txns, snapshots: [], today: F.today)
+        return NetWorthSeries.historyGaps(accounts: accounts, coverageStarts: starts, checks: checks, today: F.today)
     }
 
     @Test func latestStartOrDriftWins() {

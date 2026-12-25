@@ -20,6 +20,9 @@ public actor SyncEngine {
 
     /// Consecutive not-ready results per item (drives `BackoffPolicy`). In memory: it only matters while the app is open.
     var notReadyAttempts: [String: Int] = [:]
+    /// Items whose older trades were read again for the funds they name (`readOlderTradesForTheirFunds`).
+    /// In memory: a bank that never names one is asked once each time the app opens, not on every sync.
+    var askedForSoldFunds: Set<String> = []
 
     /// - Parameters:
     ///   - now: injected clock; the engine never calls `Date()` itself.

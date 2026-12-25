@@ -7,7 +7,8 @@ public struct AccountHistory: Sendable, Equatable {
     public var balances: [DayKey: Cents]
     /// What each posted row did to the balance, per day.
     public var changes: [DayKey: [Cents]]
-    /// First day with a posted transaction. Earlier days are unknown and absent from `balances`.
+    /// Where the walk ends: the first day with a posted transaction, or an earlier one the balance is known from
+    /// (`HistoryCoverage`). Days before it are absent from `balances`.
     public var coverageStart: DayKey?
     /// Posted-only balance today (the walk's starting point); nil when the account has no balance.
     public var postedOnlyToday: Cents?
@@ -43,11 +44,12 @@ public enum HistoryRebuild {
         return account.kind.isLiability ? current - pending : current + pending
     }
 
-    /// Rebuilds end-of-day balances from today back to the first posted transaction.
+    /// Rebuilds end-of-day balances from today back to the first posted transaction, or to `knownFrom` when that's
+    /// earlier (`HistoryCoverage.starts`): the balance didn't move on those days.
     /// Bank: `B(d-1) = B(d) + Σ amount(d)`. Card owed: `O(d-1) = O(d) - Σ amount(d)`.
     /// Investment and other accounts are not rebuilt (empty history).
     public static func rebuild(account: Account, transactions: [Transaction], today: DayKey,
-                               startBalanceOverride: PendingInclusion? = nil) -> AccountHistory {
+                               startBalanceOverride: PendingInclusion? = nil, knownFrom: DayKey? = nil) -> AccountHistory {
         let used: PendingInclusion = (startBalanceOverride ?? account.currentIncludesPending) == .yes ? .yes : .no
         guard account.kind == .depository || account.kind.isLiability,
               let start = startBalance(account: account, transactions: transactions, override: startBalanceOverride)
@@ -59,10 +61,11 @@ public enum HistoryRebuild {
         for t in transactions where t.accountID == account.id && !t.pending && t.day <= today {
             changes[t.day, default: []].append(sign * t.amountCents)
         }
-        guard let first = changes.keys.min() else {
+        guard let firstPosted = changes.keys.min() else {
             return AccountHistory(accountID: account.id, balances: [today: start], coverageStart: nil,
                                   postedOnlyToday: start, pendingInclusionUsed: used)
         }
+        let first = min(firstPosted, knownFrom ?? firstPosted)
         var balances: [DayKey: Cents] = [:]
         var balance = start
         var day = today
@@ -79,12 +82,12 @@ public enum HistoryRebuild {
     /// usable anchors within $1 (posting delays make some miss either way). Usable anchors are this account's, dated
     /// before today and inside coverage (today's anchor equals `current` and proves nothing). Returns `.unknown` with
     /// no usable anchor, or when both or neither match.
-    public static func inferPendingInclusion(account: Account, transactions: [Transaction],
-                                             anchors: [BalanceSnapshot], today: DayKey) -> PendingInclusion {
+    public static func inferPendingInclusion(account: Account, transactions: [Transaction], anchors: [BalanceSnapshot],
+                                             today: DayKey, knownFrom: DayKey? = nil) -> PendingInclusion {
         let mine = anchors.filter { $0.accountID == account.id && $0.day < today }
         func result(_ assumption: PendingInclusion) -> (usable: Int, ok: Bool) {
             let history = rebuild(account: account, transactions: transactions, today: today,
-                                  startBalanceOverride: assumption)
+                                  startBalanceOverride: assumption, knownFrom: knownFrom)
             let diffs = mine.compactMap { a in HistoryCheck.rebuilt(for: a, in: history).map { abs($0 - a.balanceCents) } }
             return (diffs.count, diffs.count { $0 <= toleranceCents } * 2 >= diffs.count)
         }

@@ -84,6 +84,38 @@ struct LedgerPipelineTests {
         #expect(!foreground.isStale && !background.isStale)
     }
 
+    /// The line naming the investment account behind the dashes is there after a relaunch, which only reads the store,
+    /// and goes by the same prices as the numbers.
+    @Test func whyInvestmentsAreEstimatedSurvivesARelaunch() async throws {
+        let (store, _) = try await Self.synced()
+        let shown = Shown()
+        await Self.pipeline(store, nil, shown: shown).recompute()
+        try await Self.pipeline(store, nil, shown: shown).load()
+        let gaps = shown.passes.map(\.insights.investmentGaps)
+        #expect(gaps.count == 2 && gaps[0] == gaps[1])
+        guard case .noPrices? = gaps[0].first?.estimate.reason else { Issue.record("no reason: \(gaps[0])"); return }
+
+        // One fund still has no price, so only it is named.
+        let ledger = try await store.loadLedger()
+        let largest = try #require(ledger.holdings.max { $0.valueCents < $1.valueCents }), unpriced = largest.securityID
+        let name = try #require(ledger.securities.first { $0.id == unpriced }?.name)
+        let priced = Shown()
+        let pipeline = Self.pipeline(store, nil, shown: priced, prices: { ledger in
+            let days = DayRange(Self.today.adding(days: -730), Self.today).days
+            return MarketPrices(bySecurity: Dictionary(ledger.holdings.map { h in
+                (h.securityID, days.map { IndexClose(day: $0, close: NSDecimalNumber(decimal: h.price).doubleValue) })
+            }, uniquingKeysWith: { a, _ in a }).filter { $0.key != unpriced })
+        })
+        await pipeline.recompute()
+        try await pipeline.load()
+        #expect(priced.passes.count == 2)
+        for pass in priced.passes {
+            let reasons = pass.insights.investmentGaps.map(\.estimate.reason)
+            #expect(reasons.contains(.noPrices([name])))
+            #expect(reasons.allSatisfy { if case .noPrices(let funds) = $0 { funds == [name] } else { true } })
+        }
+    }
+
     /// Out of date by the record a relaunched app reads (a new pipeline on the same settings), and by this one's.
     static func marked(_ pipeline: LedgerPipeline, _ store: StoreActor, _ defaults: Defaults) -> Bool {
         let relaunched = Self.pipeline(store, defaults, shown: Shown())

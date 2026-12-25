@@ -54,6 +54,7 @@ struct HomeDay: Identifiable, Hashable {
 
 private struct HomeNetWorthCard: View {
     @Environment(AppModel.self) private var app
+    @AppStorage(SyncedSetting.backfillPrices.rawValue) private var lookUpPrices = false
     @Binding var range: NetWorthRange
 
     var body: some View {
@@ -103,6 +104,9 @@ private struct HomeNetWorthCard: View {
                 ForEach(app.insights.historyGaps.filter { c.startDay < $0.before }, id: \.before) { gap in
                     Text(gapText(gap)).foregroundStyle(Theme.muted)
                 }
+                if let text = investmentGapText(since: c.startDay) {
+                    Text(text).foregroundStyle(Theme.muted)
+                }
             }
             .font(Typography.sub)
         }
@@ -113,6 +117,19 @@ private struct HomeNetWorthCard: View {
         switch gap.reason {
         case .historyStarts: "Less certain before \(dayText(gap.before)), when history for \(gap.accountName) starts"
         case .doesNotMatch: "Less certain \(Fmt.span(gap.stretch, andEarlier: gap.andEarlier, today: app.insights.today)): \(gap.accountName) doesn't match a balance it reported"
+        }
+    }
+
+    /// The investment account whose estimates are the latest, and why, and how many more have some in this range.
+    /// Not in the demo, whose funds are never looked up.
+    private func investmentGapText(since start: DayKey) -> String? {
+        let gaps = app.isDemo ? [] : app.insights.investmentGaps.filter { $0.estimate.stretch.through >= start }
+        guard let latest = gaps.first else { return nil }
+        let text = Fmt.lessCertain(latest, pricesOn: lookUpPrices, today: app.insights.today)
+        return switch gaps.count - 1 {
+        case 0: text
+        case 1: text + ". 1 more investment account has estimates too."
+        case let more: text + ". \(more) more investment accounts have estimates too."
         }
     }
 

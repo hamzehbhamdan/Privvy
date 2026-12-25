@@ -21,7 +21,7 @@ actor InMemorySyncStore: SyncStore {
     private(set) var liabilities: [String: Liability] = [:]
     private(set) var liabilityUpserts = 0
     private(set) var holdings: [Holding] = []
-    private(set) var securities: [Security] = []
+    private(set) var securities: [String: Security] = [:]
     private(set) var investmentTxns: [String: InvestmentTxn] = [:]
     private(set) var snapshots: [String: BalanceSnapshot] = [:]
     private(set) var snapshotWrites = 0
@@ -77,10 +77,17 @@ actor InMemorySyncStore: SyncStore {
     func replaceHoldings(accountIDs: [String], holdings newHoldings: [Holding], securities newSecurities: [Security]) async throws {
         holdings.removeAll { accountIDs.contains($0.accountID) }
         holdings += newHoldings
-        securities = newSecurities
+        save(newSecurities)
     }
 
-    func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) async throws {
+    private func save(_ list: [Security]) { for s in list { securities[s.id] = s } }
+
+    func hasTradesWithoutSecurity(accountIDs: [String], since: DayKey) async throws -> Bool {
+        investmentTxns.values.contains { t in accountIDs.contains(t.accountID) && t.day >= since && t.securityID.map { securities[$0] == nil } ?? false }
+    }
+
+    func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn], securities: [Security]) async throws {
+        save(securities)
         let keep = Set(txns.map(\.id))
         for (id, t) in investmentTxns where accountIDs.contains(t.accountID) && t.day >= from && t.day <= through && !keep.contains(id) {
             investmentTxns[id] = nil

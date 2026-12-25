@@ -246,16 +246,7 @@ public actor StoreActor: SyncStore {
             for chunk in Self.chunks(accountIDs) {
                 try modelContext.delete(model: HoldingModel.self, where: #Predicate { chunk.contains($0.accountID) })
             }
-            var secs = Dictionary(uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<SecurityModel>()).map { ($0.id, $0) })
-            for s in securities {
-                if let row = secs[s.id] {
-                    row.update(from: s)
-                } else {
-                    let row = SecurityModel(from: s)
-                    modelContext.insert(row)
-                    secs[s.id] = row
-                }
-            }
+            try upsertSecuritiesInContext(securities)
             var inserted = Set<String>()
             for h in holdings {
                 let key = HoldingModel.key(h.accountID, h.securityID)
@@ -265,9 +256,36 @@ public actor StoreActor: SyncStore {
         }
     }
 
-    /// Upsert the fetched rows, then delete stored rows for these accounts dated inside [from, through] that were not returned.
-    public func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) throws {
+    private func upsertSecuritiesInContext(_ securities: [Security]) throws {
+        var stored = Dictionary(uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<SecurityModel>()).map { ($0.id, $0) })
+        for s in securities {
+            if let row = stored[s.id] {
+                row.update(from: s)
+            } else {
+                let row = SecurityModel(from: s)
+                modelContext.insert(row)
+                stored[s.id] = row
+            }
+        }
+    }
+
+    public func hasTradesWithoutSecurity(accountIDs: [String], since: DayKey) throws -> Bool {
+        let stored = Set(try modelContext.fetch(FetchDescriptor<SecurityModel>()).map(\.id))
+        let first = since.raw
+        for chunk in Self.chunks(accountIDs) {
+            let rows = try modelContext.fetch(FetchDescriptor<InvTxnModel>(predicate: #Predicate {
+                chunk.contains($0.accountID) && $0.dayRaw >= first && $0.securityID != nil
+            }))
+            if rows.contains(where: { $0.securityID.map { !stored.contains($0) } ?? false }) { return true }
+        }
+        return false
+    }
+
+    /// Upsert the fetched rows and the funds they name, then delete stored rows for these accounts dated inside [from, through] that were not returned.
+    public func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn],
+                                      securities: [Security]) throws {
         try write {
+            try upsertSecuritiesInContext(securities)
             var existing: [String: InvTxnModel] = [:]
             for chunk in Self.chunks(txns.map(\.id)) {
                 for r in try modelContext.fetch(FetchDescriptor<InvTxnModel>(predicate: #Predicate { chunk.contains($0.id) })) {

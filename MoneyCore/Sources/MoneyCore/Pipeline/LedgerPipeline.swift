@@ -30,7 +30,7 @@ public final class LedgerPipeline {
 
     /// `defaults`: where the pipeline version and day of the last recompute are kept; nil keeps none (a demo, rebuilt
     /// each time). `received`: items another device owns, whose rows keep the categories they came with. `prices`:
-    /// cached daily closes for the investment backfill, for the ledger being recomputed. `failed`: a recompute that
+    /// cached daily closes for the investment backfill, for the ledger being recomputed or shown. `failed`: a recompute that
     /// didn't finish, with the numbers already marked out of date, and whether to tell the person (`tell`).
     /// `publish`: shows a pass's numbers.
     public init(store: any LedgerStore & SyncStore, defaults: UserDefaults?,
@@ -176,21 +176,24 @@ public final class LedgerPipeline {
         do {
             let ledger: Ledger
             var needsModel: [String]?
+            let closes: MarketPrices
             if recompute {
                 let summary: Recompute.Summary
                 (ledger, summary) = try await Recompute.run(store: store, today: today, now: now(), prices: prices,
                                                             keepCategoriesForItems: received())
                 needsModel = summary.needsModel
+                closes = summary.prices
                 if marks == mark && banksSyncing == 0 {
                     defaults?.set(Recompute.version, forKey: Self.versionKey)
                     defaults?.set(today.description, forKey: Self.dayKey)
                 }
             } else {
                 ledger = try await store.loadLedger()
+                closes = await prices(ledger)
             }
             let days = try await store.loadNetWorthDays()
             let insights = await Task.detached(priority: .userInitiated) {
-                Insights(ledger: ledger, netWorthDays: days, today: today)
+                Insights(ledger: ledger, netWorthDays: days, today: today, prices: closes)
             }.value
             await publish(Pass(insights: insights, needsModel: needsModel, background: background))
             if recompute { toldFailure = false }

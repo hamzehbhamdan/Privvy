@@ -124,7 +124,7 @@ struct AccountHistoryDetailView: View {
     private func backCard(_ a: Account, _ c: AccountCoverage) -> some View {
         let bankLike = a.kind == .depository || a.kind.isLiability
         return Card("How far back", info: bankLike
-                    ? "Past balances are worked out by walking back from today's balance through every transaction, so the history starts at the first one the bank sent. They're checked against balances saved by syncs and statements."
+                    ? "Past balances are worked out by walking back from today's balance through every transaction, so the history starts at the first one the bank sent. A quiet checking, savings or card account goes back at least 90 days before its first sync, since its bank shares that much and the balance didn't move. They're checked against balances saved by syncs and statements."
                     : "Past values come from balances saved by syncs, statements and the account's trades and transfers.") {
             VStack(alignment: .leading, spacing: 8) {
                 if let from = c.historyFrom {

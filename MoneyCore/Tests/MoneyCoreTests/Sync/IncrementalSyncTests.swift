@@ -61,6 +61,111 @@ struct IncrementalSyncTests {
         #expect(await investmentWindows(rig) == ["\(today.adding(days: -730).iso)...\(today.iso)@0"])
     }
 
+    // MARK: Funds sold since
+
+    private static let soldFund = PlaidSecurity(securityId: "sec_sold", name: "Sold Fund", tickerSymbol: "SLD", type: "etf")
+
+    private func soldTrade(_ id: String, day: DayKey) -> PlaidInvestmentTransaction {
+        var trade = plaidTrade(id, day: day)
+        trade.securityId = Self.soldFund.securityId
+        return trade
+    }
+
+    /// The holdings answer lists only funds still held; the trades answer names the ones sold since.
+    @Test func tradesBringTheTickersOfFundsSoldSince() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        await rig.mock.appendInvestmentTransactions([soldTrade("t_sold", day: TestWorld.today.adding(days: -200))], securities: [Self.soldFund])
+        _ = await rig.engine.syncAll(mode: .full)
+        #expect(await rig.store.securities["sec_sold"]?.ticker == "SLD")
+        #expect(await rig.store.securities.count == rig.mock.bank.securities.count + 1)
+    }
+
+    /// Trades saved before the app kept those tickers: one fetch of the days before the short window brings them. It
+    /// removes no stored trade the bank no longer returns.
+    @Test func olderTradesAreReadAgainOnceForTheirTickers() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        let old = TestWorld.today.adding(days: -200)
+        var stored = domainTrade("t_sold", day: old)
+        stored.securityID = "sec_sold"
+        await rig.store.seed(stored)
+        await rig.store.seed(domainTrade("t_gone", day: old))
+        await rig.mock.appendInvestmentTransactions([soldTrade("t_sold", day: old)], securities: [Self.soldFund])
+
+        let short = "\(TestWorld.today.adding(days: -14).iso)...\(TestWorld.today.iso)@0"
+        let older = "\(TestWorld.today.adding(days: -730).iso)...\(TestWorld.today.adding(days: -15).iso)@0"
+        await rig.mock.clearCalls()
+        for _ in 0..<2 { _ = await rig.engine.syncAll(mode: .full) }
+        #expect(await investmentWindows(rig) == [short, older, short])
+        #expect(await rig.store.securities["sec_sold"]?.ticker == "SLD")
+        #expect(await rig.store.investmentTxns["t_gone"] != nil)
+    }
+
+    /// An answer with nothing recent isn't taken as "the recent trades were canceled", however far back it reaches.
+    @Test func readingOlderTradesAgainKeepsRecentOnesTheBankLeftOut() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        for t in await rig.mock.bank.investmentTransactions where t.date >= TestWorld.today.adding(days: -14).iso {
+            await rig.mock.removeInvestmentTransaction(id: t.investmentTransactionId)
+        }
+        await rig.store.seed(domainTrade("t_recent", day: TestWorld.today.adding(days: -3)))
+        var stored = domainTrade("t_sold", day: TestWorld.today.adding(days: -200))
+        stored.securityID = "sec_sold"
+        await rig.store.seed(stored)
+        await rig.mock.appendInvestmentTransactions([soldTrade("t_sold", day: stored.day)], securities: [Self.soldFund])
+        _ = await rig.engine.syncAll(mode: .full)
+        #expect(await rig.store.securities["sec_sold"] != nil)
+        #expect(await rig.store.investmentTxns["t_recent"] != nil)
+    }
+
+    /// The older trades are extra: when reading them fails, the recent ones are saved all the same.
+    @Test func recentTradesAreSavedWhenReadingOlderOnesFails() async throws {
+        let rig = TestWorld.rig()
+        let item = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        var stored = domainTrade("t_sold", day: TestWorld.today.adding(days: -200))
+        stored.securityID = "sec_sold"
+        await rig.store.seed(stored)
+        await rig.mock.appendInvestmentTransactions([plaidTrade("t_recent", day: TestWorld.today.adding(days: -3))], securities: [])
+        rig.clock.advance(86_400)
+        await rig.mock.clearCalls()
+        await rig.mock.enqueueFailure(.other(code: "INTERNAL", message: "no"), on: .investmentTransactions, skippingCalls: 1)
+        let report = await rig.engine.syncAll(mode: .full)
+        #expect(await investmentWindows(rig).count == 2)   // the recent days, then the older ones, which failed
+        #expect(report.outcomes.allSatisfy { $0.result == .success })
+        #expect(await rig.store.investmentTxns["t_recent"] != nil)
+        #expect(await rig.store.item(item.id)?.investmentsSyncedThrough == TestWorld.today.adding(days: 1))
+    }
+
+    /// The bank can't return a trade from before its 730 days, so one that names an unknown fund asks for nothing.
+    @Test func aTradeTooOldToReadAgainAsksForNothing() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        var stored = domainTrade("t_sold", day: TestWorld.today.adding(days: -745))
+        stored.securityID = "sec_sold"
+        await rig.store.seed(stored)
+        await rig.mock.clearCalls()
+        _ = await rig.engine.syncAll(mode: .full)
+        #expect(await investmentWindows(rig) == ["\(TestWorld.today.adding(days: -14).iso)...\(TestWorld.today.iso)@0"])
+    }
+
+    /// A bank that never says what a fund is isn't asked for the whole window on every sync.
+    @Test func aFundTheBankNeverNamesIsAskedForOnce() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        var stored = domainTrade("t_sold", day: TestWorld.today.adding(days: -200))
+        stored.securityID = "sec_never"
+        await rig.store.seed(stored)
+        await rig.mock.clearCalls()
+        for _ in 0..<3 { _ = await rig.engine.syncAll(mode: .full) }
+        #expect(await investmentWindows(rig).filter { $0.hasPrefix(TestWorld.today.adding(days: -730).iso) }.count == 1)
+    }
+
     // MARK: Reconcile
 
     @Test func aTradeCanceledAtTheBankDisappearsInsideTheWindowOnly() async throws {

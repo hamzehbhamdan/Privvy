@@ -281,9 +281,18 @@ private struct InvestmentValueCard: View {
         }
     }
 
-    /// Fund prices only help when there are holdings with ticker symbols (not for statement-only accounts).
-    private var hasTickers: Bool {
-        !InvestmentBackfill.tickersNeedingPrices(holdings: app.ledger.holdings, securities: app.ledger.securities).isEmpty
+    /// Whether to offer looking up the funds' prices: the switch is off, and there are tickers held or traded to look up
+    /// (not for statement-only accounts, nor in the demo).
+    private var offersPrices: Bool {
+        !lookUpPrices && !app.isDemo && !InvestmentBackfill.tickersNeedingPrices(app.ledger, today: app.insights.today).isEmpty
+    }
+
+    /// Why each account's values are estimates. Missing prices aren't listed while the chart offers to look them up,
+    /// nor in the demo, whose funds never are.
+    private func gaps(since start: DayKey, offersPrices: Bool) -> [InvestmentHistoryGap] {
+        app.insights.investmentGaps.filter {
+            $0.estimate.stretch.through >= start && !($0.needsPrices && (offersPrices || app.isDemo))
+        }
     }
 
     private func inRange(_ all: [(day: DayKey, cents: Cents, estimated: Bool, growth: Double?)])
@@ -296,7 +305,7 @@ private struct InvestmentValueCard: View {
         let all = readings
         if all.count > 7 {
             Card("Value over time",
-                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the return since the first day of the range. Yours is time-weighted, like a fund's: each day's change leaves out money you added or withdrew (contributions, deposits, transfers, and the paycheck money behind a workplace plan's buys), so a deposit doesn't read as a gain. For an account that doesn't report its transactions, a one-day jump of more than 15% is taken as money moved.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund's prices or trades are missing, the value is estimated from the S&P 500 and drawn dashed.\n\nImported statements set the value on their dates. Between statements it follows the S&P 500; after the latest one it stays at that value until the next.\n\nS&P 500 closes come from Yahoo Finance; the request carries nothing about you. Your funds' own prices are looked up only if you turn that on.",
+                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the return since the first day of the range. Yours is time-weighted, like a fund's: each day's change leaves out money you added or withdrew (contributions, deposits, transfers, and the paycheck money behind a workplace plan's buys), so a deposit doesn't read as a gain. For an account that doesn't report its transactions, a one-day jump of more than 15% is taken as money moved.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund has no price, or the result doesn't match a balance the account reported, the value is an estimate and drawn dashed.\n\nImported statements set the value on their dates. Between statements it follows the S&P 500; after the latest one it stays at that value until the next.\n\nS&P 500 closes come from Yahoo Finance; the request carries nothing about you. Your funds' own prices are looked up only if you turn that on.",
                  trailing: { toggle }) {
                 content(inRange(all))
             }
@@ -340,7 +349,12 @@ private struct InvestmentValueCard: View {
                     if let until = pts.last(where: \.estimated)?.day {
                         Text("Dashed: values through \(Fmt.short(until)) are estimated.")
                             .font(Typography.tiny).foregroundStyle(Theme.muted)
-                        if !lookUpPrices && !app.isDemo && hasTickers {
+                        let offersPrices = offersPrices
+                        ForEach(gaps(since: pts[0].day, offersPrices: offersPrices), id: \.accountID) { gap in
+                            Text(Fmt.lessCertain(gap, pricesOn: lookUpPrices, today: app.insights.today))
+                                .font(Typography.tiny).foregroundStyle(Theme.muted)
+                        }
+                        if offersPrices {
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
                                 Text("For closer numbers, look up your funds' daily prices. Only ticker symbols are sent to Yahoo Finance.")
                                     .font(Typography.tiny).foregroundStyle(Theme.muted)

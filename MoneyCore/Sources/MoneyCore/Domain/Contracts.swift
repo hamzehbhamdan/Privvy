@@ -33,8 +33,12 @@ public protocol SyncStore: Sendable {
     /// Replace all holdings for the given accounts.
     func replaceHoldings(accountIDs: [String], holdings: [Holding], securities: [Security]) async throws
     /// Upsert the fetched rows, then delete stored rows for `accountIDs` dated within [from, through] that were not
-    /// returned (canceled or corrected trades). Rows outside the window are untouched.
-    func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) async throws
+    /// returned (canceled or corrected trades). Rows outside the window are untouched. `securities`: the funds the rows
+    /// name, saved too, since `replaceHoldings` brings only the ones still held.
+    func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn],
+                               securities: [Security]) async throws
+    /// A trade in `accountIDs` from `since` on names a fund that isn't stored, so its ticker is unknown.
+    func hasTradesWithoutSecurity(accountIDs: [String], since: DayKey) async throws -> Bool
     /// Upsert by (accountID, day).
     func upsertSnapshots(_ snapshots: [BalanceSnapshot]) async throws
 }

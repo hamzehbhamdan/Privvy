@@ -19,6 +19,10 @@ enum Fmt {
         let days = from == s.through ? "on \(dated(from, today: today))" : "from \(dated(from, today: today)) to \(dated(s.through, today: today))"
         return andEarlier ? days + " and some earlier days" : days
     }
+    /// "Less certain before Dec 6: Harbor IRA doesn't list its holdings". `pricesOn`: "Look up prices for my funds" is on.
+    static func lessCertain(_ gap: InvestmentHistoryGap, pricesOn: Bool, today: DayKey = .today()) -> String {
+        "Less certain \(span(gap.estimate.stretch, andEarlier: false, today: today)): \(gap.cause(pricesOn: pricesOn))"
+    }
 
     /// "Friday, Dec 4"
     static func long(_ d: DayKey) -> String { "\(DayKey.weekdayNames[d.weekday]), \(short(d))" }

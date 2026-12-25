@@ -249,6 +249,22 @@ struct StoreActorTests {
         await #expect(throws: StoreError.self) { try await s.updateManualAsset(id: UUID(), name: "x", includeInNetWorth: nil) }
     }
 
+    /// A trade's fund is kept with it: the holdings answer never lists one that was sold.
+    @Test func tradesKeepTheirFunds() async throws {
+        let s = try await StoreFx.seeded()
+        let sold = Security(id: "sold", ticker: "SLD", name: "Sold Fund", type: "etf")
+        let trade = InvestmentTxn(id: "t", accountID: "acc1", securityID: "sold", day: DayKey(2025, 6, 1), type: "sell", quantity: -1,
+                                  price: 10, amountCents: -1_000)
+        #expect(try await s.hasTradesWithoutSecurity(accountIDs: ["acc1"], since: trade.day) == false)
+        try await s.replaceInvestmentTxns(accountIDs: ["acc1"], from: trade.day, through: trade.day, txns: [trade], securities: [])
+        #expect(try await s.hasTradesWithoutSecurity(accountIDs: ["acc1"], since: trade.day) == true)
+        #expect(try await s.hasTradesWithoutSecurity(accountIDs: ["other"], since: trade.day) == false)
+        #expect(try await s.hasTradesWithoutSecurity(accountIDs: ["acc1"], since: trade.day.adding(days: 1)) == false)
+        try await s.replaceInvestmentTxns(accountIDs: ["acc1"], from: trade.day, through: trade.day, txns: [trade], securities: [sold])
+        #expect(try await s.hasTradesWithoutSecurity(accountIDs: ["acc1"], since: trade.day) == false)
+        #expect(try await s.loadLedger().securities == [sold])
+    }
+
     @Test func holdingsReplaceAndLiabilitiesUpsert() async throws {
         let s = try await StoreFx.seeded()
         let sec = Security(id: "sec1", ticker: "VTI", name: "VTI")
@@ -385,8 +401,11 @@ private struct EditedBeforeCategorizing: LedgerStore, SyncStore {
     func replaceHoldings(accountIDs: [String], holdings: [Holding], securities: [Security]) async throws {
         try await base.replaceHoldings(accountIDs: accountIDs, holdings: holdings, securities: securities)
     }
-    func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn]) async throws {
-        try await base.replaceInvestmentTxns(accountIDs: accountIDs, from: from, through: through, txns: txns)
+    func replaceInvestmentTxns(accountIDs: [String], from: DayKey, through: DayKey, txns: [InvestmentTxn], securities: [Security]) async throws {
+        try await base.replaceInvestmentTxns(accountIDs: accountIDs, from: from, through: through, txns: txns, securities: securities)
+    }
+    func hasTradesWithoutSecurity(accountIDs: [String], since: DayKey) async throws -> Bool {
+        try await base.hasTradesWithoutSecurity(accountIDs: accountIDs, since: since)
     }
     func upsertSnapshots(_ snapshots: [BalanceSnapshot]) async throws { try await base.upsertSnapshots(snapshots) }
 }

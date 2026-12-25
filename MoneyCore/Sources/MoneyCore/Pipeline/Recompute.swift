@@ -6,7 +6,7 @@ import Foundation
 public enum Recompute {
     /// Bumped when stored results (net worth days, checks) are computed differently, so the app reruns the
     /// pipeline once after an update instead of showing old numbers until the next sync.
-    public static let version = 12
+    public static let version = 13
 
     /// Item id that local (non-Plaid) recurring streams are stored under.
     public static let localRecurringItemID = "local"
@@ -18,6 +18,8 @@ public enum Recompute {
         public var netWorthDays = 0
         /// Normalized merchants the on-device model could help with (v1.2).
         public var needsModel: [String] = []
+        /// The closes the investment backfill used.
+        public var prices = MarketPrices()
     }
 
     /// `keepCategoriesForItems`: items (banks, imported statements) another device owns (sync). Their rows keep the
@@ -30,6 +32,7 @@ public enum Recompute {
         var ledger = try await store.loadLedger()
         let prices = await prices(ledger)
         var summary = Summary()
+        summary.prices = prices
 
         // 1. Categorize. `Categorizer` decides every row, including keeping a category the user set by hand.
         let keptAccounts: Set<String> = receivedItems.isEmpty ? [] : Set(ledger.accounts.filter { receivedItems.contains($0.itemID) }.map(\.id))
@@ -74,15 +77,18 @@ public enum Recompute {
         var anchors = ledger.snapshots.filter { $0.source != .rebuilt && $0.source != .carried }
         anchors += ledger.liabilities.compactMap(HistoryCheck.statementAnchor(for:))
         var checks: [HistoryCheckResult] = []
-        var coverage: [String: DayKey] = [:]
+        let coverage = HistoryCoverage.starts(accounts: ledger.accounts, items: ledger.items, transactions: ledger.transactions,
+                                              snapshots: ledger.snapshots, today: today)
         var uncertain: [String: [HistoryStretch]] = [:]
         for account in ledger.accounts where account.kind == .depository || account.kind.isLiability {
             let mine = ledger.transactions.filter { $0.accountID == account.id }
-            let inferred = HistoryRebuild.inferPendingInclusion(account: account, transactions: mine, anchors: anchors, today: today)
+            let knownFrom = coverage[account.id]
+            let inferred = HistoryRebuild.inferPendingInclusion(account: account, transactions: mine, anchors: anchors, today: today,
+                                                                knownFrom: knownFrom)
             let pending = inferred == .unknown ? account.currentIncludesPending : inferred
-            let history = HistoryRebuild.rebuild(account: account, transactions: mine, today: today, startBalanceOverride: pending)
+            let history = HistoryRebuild.rebuild(account: account, transactions: mine, today: today, startBalanceOverride: pending,
+                                                 knownFrom: knownFrom)
             let outcome = HistoryCheck.evaluate(account: account, history: history, anchors: anchors, today: today, checkedAt: now)
-            if let start = history.coverageStart { coverage[account.id] = start }
             if outcome.status != account.historyStatus || outcome.reliableFrom != account.historyReliableFrom
                 || pending != account.currentIncludesPending {
                 try await store.updateAccountHistory(id: account.id, pending: pending, status: outcome.status,
@@ -112,16 +118,7 @@ public enum Recompute {
         let backfillStart = InvestmentBackfill.windowStart(
             cashStart: cash.keys.min() ?? today, anchors: ledger.snapshots.filter { investIDs.contains($0.accountID) },
             today: today)
-        var backfill: [String: InvestmentBackfillResult] = [:]
-        for account in ledger.accounts where account.kind == .investment {
-            let mine = ledger.snapshots.filter {
-                $0.accountID == account.id && ($0.source == .live || $0.source == .statement)
-            }
-            backfill[account.id] = InvestmentBackfill.rebuild(
-                account: account, holdings: ledger.holdings.filter { $0.accountID == account.id },
-                securities: ledger.securities, txns: ledger.investmentTxns.filter { $0.accountID == account.id },
-                anchors: mine, prices: prices, from: backfillStart, today: today)
-        }
+        let backfill = InvestmentBackfill.rebuild(ledger, prices: prices, from: backfillStart, today: today)
         // Money in and out of each investment account, so its return isn't moved by deposits (`InvestmentReturns`).
         var flows: [String: [DayKey: Cents]] = [:]
         var withoutFlowData: Set<String> = []

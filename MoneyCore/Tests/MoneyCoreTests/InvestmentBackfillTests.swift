@@ -362,7 +362,8 @@ import Testing
             Security(id: "j", ticker: "NOHOLD", name: "J", type: "equity"),
         ]
         let holdings = ["a", "b", "c", "d", "e", "f", "g", "h", "i"].map { holding($0, qty: 1, price: 1, value: 100) }
-        let out = InvestmentBackfill.tickersNeedingPrices(holdings: holdings, securities: sec)
-        #expect(out == ["a": "VTI", "c": "BRK.B", "h": "^GSPC"])
+        let out = InvestmentBackfill.tickersNeedingPrices(holdings: holdings, txns: [], securities: sec)
+        // Yahoo writes a share class with a dash.
+        #expect(out == ["a": "VTI", "c": "BRK-B", "h": "^GSPC"])
     }
 }

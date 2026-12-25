@@ -18,14 +18,14 @@ public struct AccountCoverage: Equatable, Sendable {
     public var firstReading: DayKey?
     /// Statement balances: the card's latest statement from the bank, and ones imported or entered.
     public var statements = 0
-    /// First day this account has a balance in net worth history: its first transaction for a bank or card (the
-    /// balance is walked back through them), its earliest reading, statement or investment row otherwise.
+    /// First day this account's balance is known in net worth history: `HistoryCoverage` for a bank or card, its
+    /// earliest reading, statement or investment row otherwise.
     public var historyFrom: DayKey?
 
     public init(accountID: String) { self.accountID = accountID }
 
-    /// One entry per account in the ledger.
-    public static func build(_ ledger: Ledger) -> [String: AccountCoverage] {
+    /// One entry per account in the ledger. Days after `today` are no history.
+    public static func build(_ ledger: Ledger, today: DayKey) -> [String: AccountCoverage] {
         var out = Dictionary(uniqueKeysWithValues: ledger.accounts.map { ($0.id, AccountCoverage(accountID: $0.id)) })
         func update(_ id: String, _ change: (inout AccountCoverage) -> Void) {
             guard var c = out[id] else { return }
@@ -33,7 +33,8 @@ public struct AccountCoverage: Equatable, Sendable {
             out[id] = c
         }
         func earlier(_ a: DayKey?, _ b: DayKey) -> DayKey { min(a ?? b, b) }
-        var firstPosted: [String: DayKey] = [:]
+        let starts = HistoryCoverage.starts(accounts: ledger.accounts, items: ledger.items, transactions: ledger.transactions,
+                                            snapshots: ledger.snapshots, today: today)
         for t in ledger.transactions {
             update(t.accountID) { c in
                 c.transactions += 1
@@ -41,7 +42,6 @@ public struct AccountCoverage: Equatable, Sendable {
                 c.firstDay = earlier(c.firstDay, t.day)
                 c.lastDay = max(c.lastDay ?? t.day, t.day)
             }
-            if !t.pending { firstPosted[t.accountID] = earlier(firstPosted[t.accountID], t.day) }
         }
         for t in ledger.investmentTxns {
             update(t.accountID) { c in
@@ -72,7 +72,7 @@ public struct AccountCoverage: Equatable, Sendable {
         for a in ledger.accounts {
             update(a.id) { c in
                 if a.kind == .depository || a.kind.isLiability {
-                    c.historyFrom = firstPosted[a.id] ?? c.firstReading
+                    c.historyFrom = starts[a.id] ?? c.firstReading
                 } else {
                     c.historyFrom = [c.firstReading, c.firstInvestmentDay, firstStatement[a.id]].compactMap { $0 }.min()
                 }

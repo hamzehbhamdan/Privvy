@@ -12,7 +12,7 @@ public struct LedgerSession {
 
     /// Builds a session's pipeline (`LedgerPipeline.init`) from what tells the person's and a demo's apart: where the
     /// record of its numbers is kept, the items whose rows keep the categories they came with (the other device's),
-    /// and whether held tickers' prices may be used.
+    /// and whether the funds' prices may be used.
     public typealias MakePipeline = @MainActor (_ store: StoreActor, _ defaults: UserDefaults?,
                                                 _ received: @escaping @MainActor () async -> Set<String>,
                                                 _ tickers: Bool) -> LedgerPipeline

@@ -23,7 +23,7 @@ import Testing
                         BalanceSnapshot(accountID: "chk", day: today, balanceCents: 1, source: .live),
                         BalanceSnapshot(accountID: "chk", day: today.adding(days: -5), balanceCents: 1, source: .rebuilt),
                         BalanceSnapshot(accountID: "brk", day: today.adding(days: -300), balanceCents: 1, source: .statement)])
-        let c = AccountCoverage.build(ledger)
+        let c = AccountCoverage.build(ledger, today: today)
         #expect(c["chk"]?.transactions == 3 && c["chk"]?.pending == 1)
         #expect(c["chk"]?.firstDay == today.adding(days: -400) && c["chk"]?.lastDay == today)
         #expect(c["chk"]?.readings == 2 && c["chk"]?.firstReading == today.adding(days: -10))

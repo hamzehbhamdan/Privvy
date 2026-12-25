@@ -139,7 +139,7 @@ struct SettingsView: View {
             } message: {
                 Text("Every saved chat on this phone is deleted. This can't be undone.")
             }
-            Card("Investment history", info: "Before your first sync, the app rebuilds what your investments were worth from your holdings and the trades your broker reports, priced with each fund's daily closing price.\n\nOff by default. When on, the ticker symbols of the funds you hold are sent to Yahoo Finance to get prices; amounts and account details never are. With it off, past values are estimated from the S&P 500 and shown dashed.\n\nWhenever you have an investment account, the S&P 500's daily closes come from Yahoo Finance too. That request carries only the index ticker.") {
+            Card("Investment history", info: "Before your first sync, the app rebuilds what your investments were worth from your holdings and the trades your broker reports, priced with each fund's daily closing price.\n\nOff by default. When on, the ticker symbols of the funds you hold, and of ones you've sold, are sent to Yahoo Finance to get prices; amounts and account details never are. With it off, past values are estimated from the S&P 500 and shown dashed.\n\nWhenever you have an investment account, the S&P 500's daily closes come from Yahoo Finance too. That request carries only the index ticker.") {
                 EmptyView()
             } content: {
                 Toggle("Look up prices for my funds", isOn: $backfillPrices)

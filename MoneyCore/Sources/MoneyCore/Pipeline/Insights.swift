@@ -36,12 +36,19 @@ public struct Insights: Sendable {
     /// Why some net worth days are drawn dashed, if any bank or card account limits them.
     public let historyGaps: [NetWorthHistoryGap]
 
-    public init(ledger: Ledger, netWorthDays: [NetWorthDay], today: DayKey) {
+    /// Why some of those days have estimated investment values, one per account, the latest estimates first.
+    public let investmentGaps: [InvestmentHistoryGap]
+
+    /// `prices`: the closes `netWorthDays` were built with (`Recompute`), to say which funds had none.
+    public init(ledger: Ledger, netWorthDays: [NetWorthDay], today: DayKey, prices: MarketPrices = MarketPrices()) {
         self.ledger = ledger
         self.today = today
         self.netWorthDays = netWorthDays.sorted { $0.day < $1.day }
-        historyGaps = NetWorthSeries.historyGaps(accounts: ledger.accounts, transactions: ledger.transactions,
-                                                 checks: ledger.historyChecks, today: today)
+        let starts = HistoryCoverage.starts(accounts: ledger.accounts, items: ledger.items, transactions: ledger.transactions,
+                                            snapshots: ledger.snapshots, today: today)
+        historyGaps = NetWorthSeries.historyGaps(accounts: ledger.accounts, coverageStarts: starts, checks: ledger.historyChecks,
+                                                 today: today)
+        investmentGaps = NetWorthSeries.investmentGaps(ledger: ledger, days: self.netWorthDays, prices: prices, today: today)
         summary = SpendingSummary(ledger: ledger)
         // Pending paychecks are passed too: the projector counts them as received but doesn't use them to find the cadence.
         let salary = ledger.transactions.filter { $0.effectiveCategoryID == .salary }

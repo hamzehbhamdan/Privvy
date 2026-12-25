@@ -146,7 +146,7 @@ Rules:
 
 ### 5.3 Market prices (optional)
 
-- Daily closes for the S&P 500 and for held tickers come from Yahoo's public chart endpoint, with no key. Held tickers are fetched only after the person turns on "Look up prices for my funds". Requests carry only the ticker, and closes are cached per ticker for 12 hours. See DECISIONS.
+- Daily closes for the S&P 500 and for the tickers of funds held or traded come from Yahoo's public chart endpoint, with no key. Fund tickers are fetched only after the person turns on "Look up prices for my funds". Requests carry only the ticker, and closes are cached per ticker for 12 hours. See DECISIONS.
 - Live quotes for index ETFs (a Markets screen) are not built.
 
 ---
@@ -239,7 +239,7 @@ Seed categories (editable): Household (rent, utilities, phone, insurance), Drink
 - Use posted rows only, keyed by posted day.
 - Move both legs of a matched internal transfer to the same day. Otherwise posting-date gaps between banks create one-day spikes.
 - If spike S2 shows the Assets report returns daily historical balances, use those and keep the reverse walk for gaps.
-- Coverage: if an account's first transaction is later than the window start, mark its earlier days unknown and show "may be incomplete before <date>".
+- Coverage: an account's balance is known from its first posted transaction, and its earlier days are marked unknown. Quiet days count as known too: once a linked bank has sent all its history, a checking, savings or card account is known from at least 90 days before its first live reading, because the bank covered those days and nothing moved. Anchors on those days are checked too (7.6c). Accounts with 10 or more transactions in the 30 days from their first one (a history that starts all at once looks cut off), imported accounts, loans, CDs and HSAs keep the first-transaction rule. The chart, the line under it and Settings → Account history use the same day.
 
 **b) Investments (optional, v2, off by default).** Rebuild quantities backward from today's holdings using `InvTxn` rows, then price each month-end with an external monthly close series. This is approximate: dividends, fees, and missing symbols all add error, and mutual funds may have no quotes (skip and mark them).
 
@@ -258,7 +258,7 @@ Seed categories (editable): Household (rent, utilities, phone, insurance), Drink
   - `drift`: at least one anchor is off by more than $1.00 and not by timing. The days around it, from the nearest matching anchor before it (every earlier day if there is none) to the nearest one after it, still draw, but dashed. Set `historyReliableFrom` to the day after the latest of them. Show the dates on the account and in the net worth chart's "?" note.
   - `insufficient`: no anchor older than 7 days yet. Show "not yet checked".
   - `unchecked`: the check has not run.
-- The net worth chart marks a day as approximate if it is one of the uncertain days of any counted `drift` account, or before any counted account's first transaction.
+- The net worth chart marks a day as approximate if it is one of the uncertain days of any counted `drift` account, or before any counted account's coverage starts (7.6a).
 - Accounts screen shows each account's status, its largest difference, and the anchor dates used.
 - **Tests:** fixtures where the current balance includes pending, excludes pending, and has a missing transaction mid-history. Each must produce the right status and `historyReliableFrom`.
 
@@ -345,7 +345,7 @@ Navigation: tab bar with Home, Spending, Budget (v1.1), Investments, Accounts, p
 
 **Home**
 
-- Net worth card: total, assets vs. debts bar, range control 1M / 3M / 6M / 1Y / All. 1M plots daily points, 3M weekly, longer ranges month-end. The investments line starts at the first reading. Estimated segments and the days around a balance that doesn't match (7.6c) are dashed.
+- Net worth card: total, assets vs. debts bar, range control 1M / 3M / 6M / 1Y / All. 1M plots daily points, 3M weekly, longer ranges month-end. The investments line starts at the first reading. Estimated segments and the days around a balance that doesn't match (7.6c) are dashed, and the lines under the total name the account and the reason.
 - This week: 7-day strip of daily spending. Tap a day to list its transactions.
 - Budget (v1.1): left to spend and safe to spend per day.
 - Next 7 days: bills, card payments due, expected income.

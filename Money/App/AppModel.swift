@@ -483,11 +483,11 @@ final class AppModel {
 
     // MARK: Prices
 
-    /// Cached daily closes for the investment backfill: held tickers (when the session and the Settings switch allow;
+    /// Cached daily closes for the investment backfill: tickers held or traded (when the session and the Settings switch allow;
     /// never in a demo) and the S&P 500. Reads the cache only; `refreshPrices` does the network.
     private nonisolated static func marketPrices(ledger: Ledger, tickers allowed: Bool) async -> MarketPrices {
         let useTickers = PriceHistory.backfillEnabled && allowed
-        let tickers = useTickers ? InvestmentBackfill.tickersNeedingPrices(holdings: ledger.holdings, securities: ledger.securities) : [:]
+        let tickers = useTickers ? InvestmentBackfill.tickersNeedingPrices(ledger, today: .today()) : [:]
         let cache = await PriceHistory.shared.cachedCloses(for: Array(Set(tickers.values)) + [PriceHistory.sp500])
         var bySecurity: [String: [IndexClose]] = [:]
         for (sid, t) in tickers { if let c = cache[t] { bySecurity[sid] = c } }
@@ -505,7 +505,7 @@ final class AppModel {
         }
         var list = [PriceHistory.sp500]
         if PriceHistory.backfillEnabled && !isDemo {
-            list += Set(InvestmentBackfill.tickersNeedingPrices(holdings: ledger.holdings, securities: ledger.securities).values)
+            list += Set(InvestmentBackfill.tickersNeedingPrices(ledger, today: insights.today).values)
         }
         let fetched = await PriceHistory.shared.refresh(list)
         if fetched || recomputeAnyway { await recompute() }
@@ -582,7 +582,7 @@ final class AppModel {
     /// What the app holds for each account, built once per ledger version (not on every render).
     func accountCoverage() -> [String: AccountCoverage] {
         if let coverageCache, coverageCache.version == insightsVersion { return coverageCache.map }
-        let map = AccountCoverage.build(ledger)
+        let map = AccountCoverage.build(ledger, today: insights.today)
         coverageCache = (insightsVersion, map)
         return map
     }
