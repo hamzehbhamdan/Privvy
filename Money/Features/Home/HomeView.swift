@@ -100,7 +100,7 @@ private struct HomeNetWorthCard: View {
                 } else if let until = c.investmentsEstimatedUntil {
                     Text("Investments through \(dayText(until)) are rebuilt estimates").foregroundStyle(Theme.muted)
                 }
-                if let gap = app.insights.historyGap, c.startDay < gap.before {
+                ForEach(app.insights.historyGaps.filter { c.startDay < $0.before }, id: \.before) { gap in
                     Text(gapText(gap)).foregroundStyle(Theme.muted)
                 }
             }
@@ -108,11 +108,11 @@ private struct HomeNetWorthCard: View {
         }
     }
 
-    /// Why the line is dashed before a day: an account's history starts then, or doesn't match what it reported.
+    /// Why days are dashed: an account's history starts after them, or doesn't match what it reported around them.
     private func gapText(_ gap: NetWorthHistoryGap) -> String {
         switch gap.reason {
         case .historyStarts: "Less certain before \(dayText(gap.before)), when history for \(gap.accountName) starts"
-        case .doesNotMatch: "Less certain before \(dayText(gap.before)): \(gap.accountName) doesn't match a balance it reported"
+        case .doesNotMatch: "Less certain \(Fmt.span(gap.stretch, andEarlier: gap.andEarlier, today: app.insights.today)): \(gap.accountName) doesn't match a balance it reported"
         }
     }
 

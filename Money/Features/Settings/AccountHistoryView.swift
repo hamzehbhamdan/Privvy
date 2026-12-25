@@ -137,9 +137,10 @@ struct AccountHistoryDetailView: View {
                 if bankLike {
                     switch a.historyStatus {
                     case .verified:
-                        Text("Matches every balance it's been checked against.").font(Typography.sub).foregroundStyle(Theme.muted)
+                        Text("Agrees with the balances it's been checked against.").font(Typography.sub).foregroundStyle(Theme.muted)
                     case .drift:
-                        WarningBox(text: a.historyReliableFrom.map { "May be off before \(Fmt.dated($0)). Earlier days are dashed in net worth." }
+                        let days = HistoryCheck.stretches(for: a, checks: app.ledger.historyChecks, today: app.insights.today)
+                        WarningBox(text: days.last.map { "May be off \(Fmt.span($0, andEarlier: days.count > 1)). Those days are dashed in net worth." }
                                    ?? "Disagrees with a balance it reported.")
                     case .unchecked, .insufficient:
                         Text("Not checked yet: that needs a saved balance at least a week old.")

@@ -13,6 +13,12 @@ enum Fmt {
     static func short(_ d: DayKey) -> String { d.shortTitle }
     /// "Dec 9", with the year when it isn't this year ("Dec 9, 2024").
     static func dated(_ d: DayKey, today: DayKey = .today()) -> String { d.title(today: today) }
+    /// "before Nov 20", "from Nov 3 to Nov 20" or "on Nov 3", with "and some earlier days" when there are more.
+    static func span(_ s: HistoryStretch, andEarlier: Bool, today: DayKey = .today()) -> String {
+        guard let from = s.from else { return "before \(dated(s.through.adding(days: 1), today: today))" }
+        let days = from == s.through ? "on \(dated(from, today: today))" : "from \(dated(from, today: today)) to \(dated(s.through, today: today))"
+        return andEarlier ? days + " and some earlier days" : days
+    }
 
     /// "Friday, Dec 4"
     static func long(_ d: DayKey) -> String { "\(DayKey.weekdayNames[d.weekday]), \(short(d))" }

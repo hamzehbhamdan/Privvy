@@ -48,23 +48,23 @@ public enum NetWorthSeries {
     /// if any account has a reading that day, else `.rebuilt` if any account is rebuilt, else `.carried`.
     ///
     /// Approximate: a day is approximate when it is earlier than the latest `coverageStart` of any counted
-    /// bank/card account (its earlier days are unknown), or earlier than the latest `historyReliableFrom` among
-    /// counted accounts whose `historyStatus` is `.drift`.
+    /// bank/card account (its earlier days are unknown), or inside one of a counted account's `uncertain` stretches
+    /// (`HistoryCheck.stretches`).
     ///
     /// Days: every day of `cash`, plus earlier backfilled days (statements older than the bank history). Those
     /// earlier days carry `cashBefore` back (the cash value before the first known row; the first cash value when
     /// nil) and are approximate when there are counted bank or card accounts.
     public static func build(cash: [DayKey: Cents], accounts: [Account], investmentSnapshots: [BalanceSnapshot],
-                             coverageStarts: [String: DayKey] = [:], backfill: [String: InvestmentBackfillResult] = [:],
+                             coverageStarts: [String: DayKey] = [:],
+                             uncertain: [String: [HistoryStretch]] = [:], backfill: [String: InvestmentBackfillResult] = [:],
                              cashBefore: Cents? = nil, investmentFlows: [String: [DayKey: Cents]] = [:],
                              withoutFlowData: Set<String> = [], today: DayKey) -> [NetWorthDay] {
         let counted = accounts.filter { $0.includeInNetWorth }
         let banks = counted.filter { $0.kind == .depository || $0.kind.isLiability }
         let investmentIDs = Set(counted.filter { $0.kind == .investment }.map(\.id))
 
-        var thresholds: [DayKey] = banks.compactMap { coverageStarts[$0.id] }
-        thresholds += banks.filter { $0.historyStatus == .drift }.compactMap(\.historyReliableFrom)
-        let approximateBefore = thresholds.max()
+        let coveredFrom = banks.compactMap { coverageStarts[$0.id] }.max()
+        let stretches = banks.flatMap { uncertain[$0.id] ?? [] }
 
         var readings: [String: [BalanceSnapshot]] = [:]
         for s in investmentSnapshots where s.source == .live && investmentIDs.contains(s.accountID) && s.day <= today {
@@ -129,7 +129,8 @@ public enum NetWorthSeries {
             else { source = .carried }
             result.append(NetWorthDay(day: day, totalCents: cashCents + (investments ?? 0), cashCents: cashCents,
                                       investmentsCents: investments, investmentsSource: source,
-                                      approximate: (beforeCash && !banks.isEmpty) || (approximateBefore.map { day < $0 } ?? false)))
+                                      approximate: (beforeCash && !banks.isEmpty) || (coveredFrom.map { day < $0 } ?? false)
+                                          || stretches.contains { $0.contains(day) }))
         }
         let growth = InvestmentReturns.growth(days: allDays, values: perAccount, flows: investmentFlows,
                                               withoutFlowData: withoutFlowData)
@@ -172,7 +173,7 @@ public enum NetWorthSeries {
     }
 }
 
-/// Why net worth before a day is drawn dashed: the counted bank or card account that sets `NetWorthDay.approximate`.
+/// Why some net worth days are drawn dashed: the counted bank or card account that sets `NetWorthDay.approximate`.
 public struct NetWorthHistoryGap: Equatable, Sendable {
     public enum Reason: Equatable, Sendable {
         /// The account's transactions start on `before`, so its earlier balances are unknown.
@@ -180,32 +181,45 @@ public struct NetWorthHistoryGap: Equatable, Sendable {
         /// The account's rebuilt balances didn't match a balance it reported (a sync reading or a statement).
         case doesNotMatch
     }
+    /// First day less certain; nil when every earlier day is.
+    public var from: DayKey?
     /// First day drawn solid.
     public var before: DayKey
     public var accountID: String
     public var accountName: String
     public var reason: Reason
+    /// There are more stretches like this one before it.
+    public var andEarlier = false
+
+    public var stretch: HistoryStretch { HistoryStretch(from: from, through: before.adding(days: -1)) }
 }
 
 extension NetWorthSeries {
-    /// The latest of the counted bank and card accounts' history start days and drift `historyReliableFrom` days,
-    /// the same rule `build` uses for `approximate`. Nil when nothing is dashed for that reason.
-    public static func historyGap(accounts: [Account], transactions: [Transaction], today: DayKey) -> NetWorthHistoryGap? {
+    /// What makes days less certain, by the same rule `build` uses for `approximate`: the boundary before which every
+    /// day is (the latest of the counted bank and card accounts' history starts and open stretches), and ahead of it
+    /// the latest stretch between two matches that ends after that boundary, if any (`andEarlier` when there are more).
+    public static func historyGaps(accounts: [Account], transactions: [Transaction], checks: [HistoryCheckResult],
+                                   today: DayKey) -> [NetWorthHistoryGap] {
         let banks = accounts.filter { $0.includeInNetWorth && ($0.kind == .depository || $0.kind.isLiability) }
         let ids = Set(banks.map(\.id))
         var firstDay: [String: DayKey] = [:]
         for t in transactions where !t.pending && t.day <= today && ids.contains(t.accountID) {
             firstDay[t.accountID] = min(firstDay[t.accountID] ?? t.day, t.day)
         }
-        var best: NetWorthHistoryGap?
+        var gaps: [NetWorthHistoryGap] = []
         for a in banks {
-            var candidates: [(DayKey, NetWorthHistoryGap.Reason)] = []
-            if let f = firstDay[a.id] { candidates.append((f, .historyStarts)) }
-            if a.historyStatus == .drift, let r = a.historyReliableFrom { candidates.append((r, .doesNotMatch)) }
-            for (day, reason) in candidates where best.map({ day > $0.before }) ?? true {
-                best = NetWorthHistoryGap(before: day, accountID: a.id, accountName: a.name, reason: reason)
+            if let first = firstDay[a.id] {
+                gaps.append(.init(from: nil, before: first, accountID: a.id, accountName: a.name, reason: .historyStarts))
+            }
+            gaps += HistoryCheck.stretches(for: a, checks: checks, today: today).map {
+                .init(from: $0.from, before: $0.through.adding(days: 1), accountID: a.id, accountName: a.name, reason: .doesNotMatch)
             }
         }
-        return best
+        func latest(_ gaps: [NetWorthHistoryGap]) -> NetWorthHistoryGap? { gaps.max { $0.before < $1.before } }
+        let open = latest(gaps.filter { $0.from == nil })
+        let between = gaps.filter { gap in gap.from != nil && open.map { gap.before > $0.before } ?? true }
+        var last = latest(between)
+        last?.andEarlier = between.count > 1
+        return [last, open].compactMap { $0 }
     }
 }

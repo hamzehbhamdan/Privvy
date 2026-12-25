@@ -5,6 +5,8 @@ public struct AccountHistory: Sendable, Equatable {
     public var accountID: String
     /// End-of-day balance per day from `coverageStart` through today. Cards and loans are amount owed (positive).
     public var balances: [DayKey: Cents]
+    /// What each posted row did to the balance, per day.
+    public var changes: [DayKey: [Cents]]
     /// First day with a posted transaction. Earlier days are unknown and absent from `balances`.
     public var coverageStart: DayKey?
     /// Posted-only balance today (the walk's starting point); nil when the account has no balance.
@@ -12,10 +14,11 @@ public struct AccountHistory: Sendable, Equatable {
     /// The pending-inclusion assumption that was used for the start balance (`.yes` or `.no`).
     public var pendingInclusionUsed: PendingInclusion
 
-    public init(accountID: String, balances: [DayKey: Cents] = [:], coverageStart: DayKey? = nil,
-                postedOnlyToday: Cents? = nil, pendingInclusionUsed: PendingInclusion = .no) {
+    public init(accountID: String, balances: [DayKey: Cents] = [:], changes: [DayKey: [Cents]] = [:],
+                coverageStart: DayKey? = nil, postedOnlyToday: Cents? = nil, pendingInclusionUsed: PendingInclusion = .no) {
         self.accountID = accountID
         self.balances = balances
+        self.changes = changes
         self.coverageStart = coverageStart
         self.postedOnlyToday = postedOnlyToday
         self.pendingInclusionUsed = pendingInclusionUsed
@@ -51,38 +54,39 @@ public enum HistoryRebuild {
         else {
             return AccountHistory(accountID: account.id, pendingInclusionUsed: used)
         }
-        var byDay: [DayKey: Cents] = [:]
+        let sign: Cents = account.kind.isLiability ? 1 : -1
+        var changes: [DayKey: [Cents]] = [:]
         for t in transactions where t.accountID == account.id && !t.pending && t.day <= today {
-            byDay[t.day, default: 0] += t.amountCents
+            changes[t.day, default: []].append(sign * t.amountCents)
         }
-        guard let first = byDay.keys.min() else {
+        guard let first = changes.keys.min() else {
             return AccountHistory(accountID: account.id, balances: [today: start], coverageStart: nil,
                                   postedOnlyToday: start, pendingInclusionUsed: used)
         }
-        let sign: Cents = account.kind.isLiability ? -1 : 1
         var balances: [DayKey: Cents] = [:]
         var balance = start
         var day = today
         while day >= first {
             balances[day] = balance
-            balance += sign * (byDay[day] ?? 0)
+            balance -= (changes[day] ?? []).reduce(0, +)
             day = day.adding(days: -1)
         }
-        return AccountHistory(accountID: account.id, balances: balances, coverageStart: first,
+        return AccountHistory(accountID: account.id, balances: balances, changes: changes, coverageStart: first,
                               postedOnlyToday: start, pendingInclusionUsed: used)
     }
 
-    /// Tries "pending included" and "pending excluded" and returns the one whose rebuild matches every usable anchor
-    /// within $1. Usable anchors are this account's, dated before today and inside coverage (today's anchor equals
-    /// `current` and proves nothing). Returns `.unknown` with no usable anchor, or when both or neither match.
+    /// Tries "pending included" and "pending excluded" and returns the one whose rebuild matches at least half of the
+    /// usable anchors within $1 (posting delays make some miss either way). Usable anchors are this account's, dated
+    /// before today and inside coverage (today's anchor equals `current` and proves nothing). Returns `.unknown` with
+    /// no usable anchor, or when both or neither match.
     public static func inferPendingInclusion(account: Account, transactions: [Transaction],
                                              anchors: [BalanceSnapshot], today: DayKey) -> PendingInclusion {
         let mine = anchors.filter { $0.accountID == account.id && $0.day < today }
         func result(_ assumption: PendingInclusion) -> (usable: Int, ok: Bool) {
             let history = rebuild(account: account, transactions: transactions, today: today,
                                   startBalanceOverride: assumption)
-            let usable = mine.compactMap { a in HistoryCheck.rebuilt(for: a, in: history.balances).map { (a.balanceCents, $0) } }
-            return (usable.count, usable.allSatisfy { abs($0.1 - $0.0) <= toleranceCents })
+            let diffs = mine.compactMap { a in HistoryCheck.rebuilt(for: a, in: history).map { abs($0 - a.balanceCents) } }
+            return (diffs.count, diffs.count { $0 <= toleranceCents } * 2 >= diffs.count)
         }
         let yes = result(.yes)
         let no = result(.no)

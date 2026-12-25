@@ -229,7 +229,7 @@ Seed categories (editable): Household (rent, utilities, phone, insurance), Drink
 **a) Bank and card accounts (reverse walk).** Run after the first full import and whenever history changes.
 
 - **Choose the starting balance.** Banks differ on whether Plaid's `current` balance already includes pending rows. For each account, determine `currentIncludesPending`:
-  - If an Assets report or a statement balance (7.6c) is available, test both assumptions against it and keep the one that matches.
+  - If an Assets report or a statement balance (7.6c) is available, test both assumptions against it and keep the one that matches (with several balances, at least half of them).
   - Otherwise default to "no" and leave `historyStatus` as `unchecked`.
   - Start balance = `current` if pending is excluded. If pending is included, take the pending rows back out using Plaid's sign (positive = money out): bank `B = current + Σ pending amounts`, card owed `O = current − Σ pending amounts`. The result is "posted-only balance today".
 - Walk back one day at a time from the posted-only balance:
@@ -249,13 +249,16 @@ Seed categories (editable): Household (rent, utilities, phone, insurance), Drink
   - `live`: balances saved by earlier syncs. These build up over time and are the main anchor after the first weeks.
   - `assets`: Assets report daily balances, if S2 passes.
   - `statement`: for cards, `last_statement_balance` and its statement date from Liabilities. For any account, I can also type in an ending balance from a statement in Accounts > account > "Check history".
-- For each anchor, compare the known balance with the rebuilt balance for that day and save a `HistoryCheck` row.
+- For each anchor, compare the known balance with the rebuilt balance for that day and save a `HistoryCheck` row. A `live` balance was read partway through its day, so it can fit any point in that day (its end without some of its rows), or the end of a day up to 3 days either side: banks post late, and some count pending charges.
+- A `live` miss is only `timing` when the anchors on both sides match and are at most 14 days apart: a missing transaction would shift every earlier balance, so the transactions between them add up. A `statement` that's off is never timing.
+- Six of ten `live` anchors in a row that are off by the same amount, at least half of them with nothing nearby to explain it, mean a missing transaction: compare them with their day's end only.
+- One anchor per account and day: a `statement` rather than a `live` balance.
 - **Status per account:**
-  - `verified`: every anchor is within $1.00 (rounding and small fees).
-  - `drift`: at least one anchor is off by more than $1.00. Set `historyReliableFrom` to the day after the latest failing anchor. Earlier days still draw, but dashed, with "may be off before <date>" on the account and in the net worth chart's "?" note.
+  - `verified`: every anchor is within $1.00 (rounding and small fees) or off only by timing.
+  - `drift`: at least one anchor is off by more than $1.00 and not by timing. The days around it, from the nearest matching anchor before it (every earlier day if there is none) to the nearest one after it, still draw, but dashed. Set `historyReliableFrom` to the day after the latest of them. Show the dates on the account and in the net worth chart's "?" note.
   - `insufficient`: no anchor older than 7 days yet. Show "not yet checked".
   - `unchecked`: the check has not run.
-- The net worth chart marks a day as approximate if any counted account is `drift` or `insufficient` on that day.
+- The net worth chart marks a day as approximate if it is one of the uncertain days of any counted `drift` account, or before any counted account's first transaction.
 - Accounts screen shows each account's status, its largest difference, and the anchor dates used.
 - **Tests:** fixtures where the current balance includes pending, excludes pending, and has a missing transaction mid-history. Each must produce the right status and `historyReliableFrom`.
 
@@ -342,7 +345,7 @@ Navigation: tab bar with Home, Spending, Budget (v1.1), Investments, Accounts, p
 
 **Home**
 
-- Net worth card: total, assets vs. debts bar, range control 1M / 3M / 6M / 1Y / All. 1M plots daily points, 3M weekly, longer ranges month-end. The investments line starts at the first reading. Estimated segments and days before an account's `historyReliableFrom` are dashed.
+- Net worth card: total, assets vs. debts bar, range control 1M / 3M / 6M / 1Y / All. 1M plots daily points, 3M weekly, longer ranges month-end. The investments line starts at the first reading. Estimated segments and the days around a balance that doesn't match (7.6c) are dashed.
 - This week: 7-day strip of daily spending. Tap a day to list its transactions.
 - Budget (v1.1): left to spend and safe to spend per day.
 - Next 7 days: bills, card payments due, expected income.
@@ -387,7 +390,7 @@ Navigation: tab bar with Home, Spending, Budget (v1.1), Investments, Accounts, p
 - A category's monthly total equals the sum of the rows shown in that category.
 - Toggling include-in-net-worth updates the headline and the whole history chart immediately.
 - The Sync button finishes or fails per institution, with a visible reason for each failure.
-- Entering a statement balance that disagrees with the rebuild flips that account to `drift` and dashes its earlier history.
+- Entering a statement balance that disagrees with the rebuild flips that account to `drift` and dashes the days around it, up to the nearest balances that match (all earlier history when none does).
 
 **Mac**
 

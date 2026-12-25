@@ -33,14 +33,15 @@ public struct Insights: Sendable {
     /// Recurring deposits other than paychecks and transfers between the user's own accounts.
     public let incomeStreams: [RecurringStream]
     public let netWorthDays: [NetWorthDay]
-    /// Why net worth before a day is drawn dashed, if any bank or card account limits it.
-    public let historyGap: NetWorthHistoryGap?
+    /// Why some net worth days are drawn dashed, if any bank or card account limits them.
+    public let historyGaps: [NetWorthHistoryGap]
 
     public init(ledger: Ledger, netWorthDays: [NetWorthDay], today: DayKey) {
         self.ledger = ledger
         self.today = today
         self.netWorthDays = netWorthDays.sorted { $0.day < $1.day }
-        historyGap = NetWorthSeries.historyGap(accounts: ledger.accounts, transactions: ledger.transactions, today: today)
+        historyGaps = NetWorthSeries.historyGaps(accounts: ledger.accounts, transactions: ledger.transactions,
+                                                 checks: ledger.historyChecks, today: today)
         summary = SpendingSummary(ledger: ledger)
         // Pending paychecks are passed too: the projector counts them as received but doesn't use them to find the cadence.
         let salary = ledger.transactions.filter { $0.effectiveCategoryID == .salary }

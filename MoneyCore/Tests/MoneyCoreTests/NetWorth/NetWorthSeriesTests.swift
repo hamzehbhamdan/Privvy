@@ -65,19 +65,27 @@ import Testing
         #expect(days.filter(\.approximate).map(\.day) == [DayKey(2026, 12, 1), DayKey(2026, 12, 2)])
     }
 
-    @Test func approximateBeforeDriftReliableFrom() {
-        let a = F.account("a", current: 1, status: .drift, reliableFrom: DayKey(2026, 12, 4))
-        let b = F.account("b", current: 1, status: .verified, reliableFrom: DayKey(2026, 12, 5)) // not drifting: ignored
-        let days = NetWorthSeries.build(cash: cash(from: DayKey(2026, 12, 1)), accounts: [a, b], investmentSnapshots: [],
-                                        coverageStarts: ["a": DayKey(2026, 12, 1)], today: today)
+    @Test func approximateThroughAnOpenStretch() {
+        let days = NetWorthSeries.build(cash: cash(from: DayKey(2026, 12, 1)), accounts: [F.account("a", current: 1)],
+                                        investmentSnapshots: [], coverageStarts: ["a": DayKey(2026, 12, 1)],
+                                        uncertain: ["a": [HistoryStretch(from: nil, through: DayKey(2026, 12, 3))]], today: today)
         #expect(days.filter(\.approximate).map(\.day) == [DayKey(2026, 12, 1), DayKey(2026, 12, 2), DayKey(2026, 12, 3)])
+    }
+
+    @Test func daysBeforeAClosedStretchStaySolid() {
+        let days = NetWorthSeries.build(cash: cash(from: DayKey(2026, 12, 1)), accounts: [F.account("a", current: 1)],
+                                        investmentSnapshots: [], coverageStarts: ["a": DayKey(2026, 12, 1)],
+                                        uncertain: ["a": [HistoryStretch(from: DayKey(2026, 12, 3), through: DayKey(2026, 12, 4))]],
+                                        today: today)
+        #expect(days.filter(\.approximate).map(\.day) == [DayKey(2026, 12, 3), DayKey(2026, 12, 4)])
     }
 
     @Test func excludedAccountsDoNotMakeDaysApproximate() {
         let a = F.account("a", current: 1)
-        let x = F.account("x", current: 1, include: false, status: .drift, reliableFrom: today)
+        let x = F.account("x", current: 1, include: false)
         let days = NetWorthSeries.build(cash: cash(from: DayKey(2026, 12, 1)), accounts: [a, x], investmentSnapshots: [],
-                                        coverageStarts: ["a": DayKey(2026, 12, 1), "x": today], today: today)
+                                        coverageStarts: ["a": DayKey(2026, 12, 1), "x": today],
+                                        uncertain: ["x": [HistoryStretch(from: nil, through: today)]], today: today)
         #expect(days.allSatisfy { !$0.approximate })
     }
 

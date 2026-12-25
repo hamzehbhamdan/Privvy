@@ -99,6 +99,16 @@ import Testing
         #expect(HistoryRebuild.inferPendingInclusion(account: bank, transactions: txns, anchors: anchors, today: today) == .no)
     }
 
+    @Test func inferenceNeedsMostAnchorsToMatchNotAll() {
+        let bank = F.account("bank", current: 300_000)
+        let txns = bankTxns + [F.txn("pend", "bank", DayKey(2026, 12, 6), 4_000, pending: true)]
+        // Dec 5 fits "pending included"; one odd reading doesn't hide that, two do.
+        let fits = F.snap("bank", DayKey(2026, 12, 5), 306_000)
+        let odd = [F.snap("bank", DayKey(2026, 12, 4), 111_111), F.snap("bank", DayKey(2026, 12, 3), 111_111)]
+        #expect(HistoryRebuild.inferPendingInclusion(account: bank, transactions: txns, anchors: [fits, odd[0]], today: today) == .yes)
+        #expect(HistoryRebuild.inferPendingInclusion(account: bank, transactions: txns, anchors: [fits] + odd, today: today) == .unknown)
+    }
+
     @Test func inferenceIsUnknownWhenAmbiguous() {
         let bank = F.account("bank", current: 300_000)
         let withPending = bankTxns + [F.txn("pend", "bank", DayKey(2026, 12, 6), 4_000, pending: true)]

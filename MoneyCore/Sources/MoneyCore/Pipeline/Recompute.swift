@@ -6,7 +6,7 @@ import Foundation
 public enum Recompute {
     /// Bumped when stored results (net worth days, checks) are computed differently, so the app reruns the
     /// pipeline once after an update instead of showing old numbers until the next sync.
-    public static let version = 11
+    public static let version = 12
 
     /// Item id that local (non-Plaid) recurring streams are stored under.
     public static let localRecurringItemID = "local"
@@ -75,6 +75,7 @@ public enum Recompute {
         anchors += ledger.liabilities.compactMap(HistoryCheck.statementAnchor(for:))
         var checks: [HistoryCheckResult] = []
         var coverage: [String: DayKey] = [:]
+        var uncertain: [String: [HistoryStretch]] = [:]
         for account in ledger.accounts where account.kind == .depository || account.kind.isLiability {
             let mine = ledger.transactions.filter { $0.accountID == account.id }
             let inferred = HistoryRebuild.inferPendingInclusion(account: account, transactions: mine, anchors: anchors, today: today)
@@ -93,6 +94,7 @@ public enum Recompute {
                 ledger.accounts[idx].historyReliableFrom = outcome.reliableFrom
             }
             checks += outcome.results
+            uncertain[account.id] = HistoryCheck.stretches(outcome.results, today: today)
         }
         let evaluated = Set(ledger.accounts.filter { $0.kind == .depository || $0.kind.isLiability }.map(\.id))
         try await store.replaceHistoryChecks(checks, forAccounts: evaluated)
@@ -130,7 +132,7 @@ public enum Recompute {
                                                         from: backfillStart, today: today)
         }
         let days = NetWorthSeries.build(cash: cash, accounts: ledger.accounts, investmentSnapshots: invSnaps,
-                                        coverageStarts: coverage, backfill: backfill, cashBefore: cashBefore,
+                                        coverageStarts: coverage, uncertain: uncertain, backfill: backfill, cashBefore: cashBefore,
                                         investmentFlows: flows, withoutFlowData: withoutFlowData, today: today)
         try await store.replaceNetWorthDays(days)
         summary.netWorthDays = days.count

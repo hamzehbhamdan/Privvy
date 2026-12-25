@@ -72,15 +72,16 @@ struct AccountDetailView: View {
         let checks = app.ledger.historyChecks.filter { $0.accountID == a.id }.sorted { $0.day > $1.day }
         let largest = checks.max { abs($0.diffCents) < abs($1.diffCents) }
         return Card("History check",
-                    info: "The app rebuilds past balances by walking back from today through your transactions.\n\nIt then compares the result with balances known independently: ones saved by earlier syncs, card statements, and statement balances you enter.\n\nWithin $1.00 counts as a match.") {
+                    info: "The app rebuilds past balances by walking back from today through your transactions.\n\nIt then compares the result with balances known independently: ones saved by earlier syncs, card statements, and statement balances you enter.\n\nWithin $1.00 counts as a match. \"Timing\" means the balances around it match, so every transaction is there and one only posted on another day.") {
             statusTag(a)
         } content: {
             VStack(alignment: .leading, spacing: 10) {
                 switch a.historyStatus {
                 case .verified:
-                    Text("Every anchor matches the rebuilt history.").font(Typography.sub).foregroundStyle(Theme.muted)
+                    Text("The rebuilt history agrees with the balances it was checked against.").font(Typography.sub).foregroundStyle(Theme.muted)
                 case .drift:
-                    WarningBox(text: a.historyReliableFrom.map { "Rebuilt history may be off before \(Fmt.short($0)). Earlier days are dashed in net worth." }
+                    let days = HistoryCheck.stretches(for: a, checks: checks, today: app.insights.today)
+                    WarningBox(text: days.last.map { "Rebuilt history may be off \(Fmt.span($0, andEarlier: days.count > 1)). Those days are dashed in net worth." }
                                ?? "Rebuilt history disagrees with a known balance.")
                 case .unchecked, .insufficient:
                     Text("Not yet checked. A check needs a known balance at least a week old. Syncs add one over time, or enter a statement balance.")
@@ -92,11 +93,12 @@ struct AccountDetailView: View {
                 if !checks.isEmpty {
                     Text("Anchors used").font(Typography.tiny).foregroundStyle(Theme.muted).padding(.top, 4)
                     ForEach(Array(checks.prefix(6)), id: \.day) { c in
+                        let fit = HistoryCheck.fit(c, among: checks, today: app.insights.today)
                         HStack {
                             Text("\(Fmt.short(c.day)) · \(sourceLabel(c.anchorSource))")
                             Spacer()
-                            Text(abs(c.diffCents) <= 100 ? "Match" : "Off by \(Fmt.money(abs(c.diffCents)))")
-                                .foregroundStyle(abs(c.diffCents) <= 100 ? Theme.accent : Theme.rust)
+                            Text(fitText(fit, c))
+                                .foregroundStyle(fit == .match ? Theme.accent : fit == .timing ? Theme.muted : Theme.rust)
                                 .monospacedDigit()
                             if c.anchorSource == .statement, app.receivedImportOwner(accountID: c.accountID) == nil {
                                 Button {
@@ -134,6 +136,14 @@ struct AccountDetailView: View {
         case .verified: StatusTag(text: "Verified", tone: .good)
         case .drift: StatusTag(text: "Drift", tone: .warn)
         case .unchecked, .insufficient: StatusTag(text: "Not yet checked", tone: .neutral)
+        }
+    }
+
+    private func fitText(_ fit: HistoryFit, _ c: HistoryCheckResult) -> String {
+        switch fit {
+        case .match: "Match"
+        case .timing: "Timing, \(Fmt.money(abs(c.diffCents)))"
+        case .off: "Off by \(Fmt.money(abs(c.diffCents)))"
         }
     }
 
