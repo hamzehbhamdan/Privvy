@@ -72,8 +72,11 @@ public enum InvestmentBackfill {
     static let tradePriceTolerance = 0.15
     /// A trade's date is usually the day it settled, this many days after it was priced at most.
     static let settlementDays = 3
-    /// Rows that can be a split. Plaid's `split` is a forward one; an adjustment is any change in the number of shares.
-    static let splitSubtypes: Set<String> = ["split", "adjustment"]
+    /// Rows that change the shares without saying why. Plaid's `split` is a forward one, so a reverse one can be an
+    /// adjustment, and either can be filed as shares handed out.
+    static let unexplainedSubtypes: Set<String> = ["adjustment", "stock distribution"]
+    /// Shares worth less than this, in dollars, are a rounding.
+    static let roundingWorth = 1.0
 
     /// First day to rebuild: the cash series' first day, or the earliest live or statement value if that's earlier,
     /// so statements older than the bank history still shape the chart. Never more than `maxDays` back.
@@ -377,8 +380,21 @@ public enum InvestmentBackfill {
         var count = ShareCount(left: today)
         var unit = Decimal(1)       // today's shares in one of the shares traded, at the row reached
         var split: (added: Decimal, day: DayKey)?   // the splits passed since a trade was last counted in old shares
-        var unexplained: DayKey?    // the latest adjustment among them
+        var unexplained: DayKey?    // the latest one among them that the bank doesn't call a split
         var unpriced: DayKey?       // the latest trade without a price since one at the close
+
+        // What shares of the unit reached were worth that day, in dollars.
+        let firstClose = closes.compactMap { $0 }.first ?? 0
+        func worth(_ shares: Decimal, on day: DayKey) -> Double {
+            double(shares * unit) * (closes[day.days(since: start)] ?? firstClose)
+        }
+        // The unit before a split that added `added` shares and left `after`. Nil when prices couldn't tell the two units
+        // apart, or when next to nothing was held on one side: a split leaves shares on both.
+        func unitBefore(adding added: Decimal, leaving after: Decimal, on day: DayKey) -> Decimal? {
+            let before = after - added
+            guard worth(min(before, after), on: day) >= roundingWorth, abs(double(after / before) - 1) > tradePriceTolerance else { return nil }
+            return unit * after / before
+        }
 
         // A trade's price over the closes it may have been made at, the latest one last.
         func ratios(_ t: InvestmentTxn) -> [Double] {
@@ -399,27 +415,49 @@ public enum InvestmentBackfill {
                 || older.isEmpty && unpriced == nil && abs(double(count.left) - bought) <= 0.01 * bought)
         }
 
+        func isUnexplained(_ t: InvestmentTxn) -> Bool {
+            unexplainedSubtypes.contains(t.subtype ?? "") && t.price == 0 && t.amountCents == 0
+        }
+        // A large change nobody explains may be a split, by itself or with the ones around its day (the old shares out, the
+        // new ones in). It isn't one when an older sale was at the close in today's shares, and no older trade at the price
+        // from before such a split. A purchase at the close may have been a discount before it.
+        func maySplit(_ t: InvestmentTxn) -> Bool {
+            guard isUnexplained(t) else { return false }
+            let around = rows.filter { abs($0.day.days(since: t.day)) <= settlementDays }
+            let older = rows.filter { $0.day < t.day.adding(days: -settlementDays) }
+            let added = around.filter(isUnexplained).reduce(Decimal(0)) { $0 + $1.quantity }
+            // The shares after it, with each trade around its day on either side of it.
+            var held = [count.left / unit]
+            for trade in around.reversed() where trade.subtype != "split" && !isUnexplained(trade) && count.moved[trade.id] == nil {
+                held.append(held[held.count - 1] - trade.quantity)
+            }
+            return held.contains { after in
+                guard let old = unitBefore(adding: added, leaving: after, on: t.day) else { return false }
+                return older.contains { atClose($0, old) && !atClose($0, unit) }
+                    || !older.contains { $0.quantity < 0 && atClose($0, unit) && !atClose($0, old) }
+            }
+        }
+
         // Newest first. A split is passed ahead of the trades it may still have been before.
         func passed(_ t: InvestmentTxn) -> (DayKey, Int) {
-            splitSubtypes.contains(t.subtype ?? "") ? (t.day.adding(days: settlementDays), 1) : (t.day, 0)
+            t.subtype == "split" || isUnexplained(t) ? (t.day.adding(days: settlementDays), 1) : (t.day, 0)
         }
         for t in rows.sorted(by: { passed($0) > passed($1) }) where t.day >= start {
-            // An adjustment gives no reason for the change: a large one may be a split.
-            let adjusts = t.subtype == "adjustment" && t.price == 0 && t.amountCents == 0
-                && abs(double(t.quantity * unit)) > tradePriceTolerance * abs(double(count.left))
-            if t.subtype == "split" || adjusts {
+            let guessed = maySplit(t)
+            if t.subtype == "split" || guessed {
                 split = ((split?.added ?? 0) + t.quantity, t.day)
-                if adjusts { unexplained = unexplained ?? t.day }
+                if guessed { unexplained = unexplained ?? t.day }
                 count.moved[t.id] = 0
                 continue
             }
-            var old: Decimal?   // the unit before those splits; nil when their rows don't add up to one prices can tell
-            if let split {
-                let before = count.left / unit - split.added
-                if before != 0, count.left / before > 0, abs(double(count.left / before / unit) - 1) > tradePriceTolerance {
-                    old = count.left / before
-                }
+            // Says nothing about a split, and too small to matter if it's in the wrong shares.
+            if t.price == 0, abs(worth(t.quantity, on: t.day)) < roundingWorth {
+                count.moved[t.id] = t.quantity * unit
+                count.left -= t.quantity * unit
+                continue
             }
+            // The unit before those splits, if their rows add up to one.
+            let old = split.flatMap { unitBefore(adding: $0.added, leaving: count.left / unit, on: $0.day) }
             // A split's row can carry another day than the split, so a trade this close can be on either side of it.
             let near = split.map { t.day >= $0.day.adding(days: -settlementDays) } ?? false
             let isNew = (split == nil || near) && (atClose(t, unit) || atDiscount(t, unit, nearSplit: near))

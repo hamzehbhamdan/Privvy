@@ -368,6 +368,106 @@ import Testing
         #expect(small.r.values[d(50)] == 90_000)
     }
 
+    /// Subtypes that change the shares without saying why, so a large one may be a split.
+    let withoutAReason = ["adjustment", "stock distribution"]
+
+    /// A 10-for-1 split can be filed as 90 shares handed out.
+    @Test func aStockDistributionCanBeASplit() {
+        let given = split(40, 90, subtype: "stock distribution")
+        let confirmed = steady(100, at: 95, [trade("b", 60, "f", qty: 10, price: 950), given])
+        #expect(estimated(confirmed.r) == [] && confirmed.r.estimate == nil)
+        #expect(Set(confirmed.r.values.values) == [confirmed.worth])
+        let alone = steady(100, at: 95, [given])
+        #expect(estimated(alone.r) == Array(41...100))
+        #expect(alone.r.estimate?.reason == maySplit)
+        #expect(Set(alone.r.values.values) == [alone.worth])
+        // Shares moved in from elsewhere are taken as they are.
+        let moved = steady(100, at: 95, [split(40, 90, subtype: "transfer")])
+        #expect(estimated(moved.r) == [])
+        #expect(moved.r.values[d(50)] == 95_000)
+    }
+
+    /// Everything sold, and the rounding put right or the last fraction taken away the next day or weeks later.
+    @Test func closingOutAFundIsNotASplit() {
+        for (left, back) in [(-0.0004, 19), (0.5, 19), (-0.0004, 5), (0.5, 5)] as [(Decimal, Int)] {
+            let txns = [trade("b", 60, "s", qty: 100, price: 50), trade("s", 20, "s", qty: left - 100, price: 50),
+                        split(back, -left, "s", subtype: "adjustment")]
+            let r = run(txns: txns, anchors: [live(0, 100_000)], prices: ["f": flat(100), "s": flat(50)])
+            #expect(estimated(r) == [] && r.estimate == nil)
+            #expect(r.values[d(50)] == (left > 0 ? 102_500 : 99_998))
+        }
+        // A last payout was reinvested since: cents of the fund are still held, and the rounding is a large part of them.
+        let r = run([holding(), holding("s", qty: 0.002, price: 50, value: 10)],
+                    txns: [trade("b", 60, "s", qty: 100, price: 50), trade("s", 20, "s", qty: -100.0004, price: 50),
+                           split(19, 0.0004, "s", subtype: "adjustment"), trade("r", 5, "s", qty: 0.002, price: 50)],
+                    anchors: [live(0, 100_010)], prices: ["f": flat(100), "s": flat(50)])
+        #expect(estimated(r) == [] && r.estimate == nil)
+    }
+
+    /// A split leaves shares on both sides of it. The first ones, as from a spin-off, came from somewhere else.
+    @Test func theFirstSharesOfAFundAreNotASplit() {
+        for subtype in withoutAReason {
+            let (r, worth) = steady(50, at: 100, [split(40, 50, subtype: subtype)])
+            #expect(estimated(r) == [] && r.estimate == nil)
+            #expect(r.values[d(40)] == worth && r.values[d(50)] == 0)
+        }
+    }
+
+    /// All of it sold two days after the split, so nothing is left when its row is reached.
+    @Test func aSplitRightBeforeTheLastSaleIsStillFound() {
+        for subtype in withoutAReason {
+            let txns = [trade("b", 60, "s", qty: 10, price: 950), split(40, 90, "s", subtype: subtype), trade("s", 38, "s", qty: -100, price: 95)]
+            let r = run(txns: txns, anchors: [live(0, 100_000)], prices: ["f": flat(100), "s": flat(95)])
+            #expect(estimated(r) == [] && r.estimate == nil)
+            #expect(Set(r.values.values) == [100_000])
+        }
+    }
+
+    /// The old shares out and the new ones in, in either order.
+    @Test func aSplitInTwoRowsIsOne() {
+        for subtype in withoutAReason {
+            for (out, into) in [(40, 39), (39, 40)] {
+                for (old, new) in [(100, 10), (10, 100)] as [(Decimal, Decimal)] {
+                    let (r, worth) = steady(new, at: 100, [trade("b", 60, "f", qty: old, price: 100 * new / old),
+                                                           split(out, -old, subtype: subtype), split(into, new, subtype: subtype)])
+                    #expect(estimated(r) == [])
+                    #expect(Set(r.values.values) == [worth])
+                }
+            }
+        }
+    }
+
+    /// A row that gives the new total, a hair off what's held, would make each old share a million of today's.
+    @Test func aSplitThatLeavesNextToNothingBeforeItGivesNoRatio() {
+        let moved = InvestmentTxn(id: "m", accountID: "inv", securityID: "f", day: d(60), type: "transfer", subtype: "transfer",
+                                  quantity: 4, price: 0, amountCents: 0)
+        let (r, _) = steady(100.0001, at: 95, [moved, split(40, 100)])
+        #expect(estimated(r) == Array(61...100))
+        #expect(r.values[d(70)] == 912_001)
+    }
+
+    /// An older sale at the close: nothing split since, so the shares really came in.
+    @Test func sharesThatCameInAfterASaleAtTheCloseAreNotASplit() {
+        for subtype in withoutAReason {
+            let came = split(40, 200, subtype: subtype)
+            let (r, worth) = steady(300, at: 100, [trade("s", 60, "f", qty: -20, price: 100), came])
+            #expect(estimated(r) == [])
+            #expect(r.values[d(40)] == worth && r.values[d(50)] == 1_000_000)
+            // A purchase at that price may have been a discount before the split.
+            #expect(estimated(steady(300, at: 100, [trade("b", 60, "f", qty: 100, price: 100), came]).r) == Array(41...100))
+            // An even older trade at the price a split would have given says there was one.
+            #expect(estimated(steady(300, at: 100, [trade("a", 80, "f", qty: 50, price: 300), trade("s", 60, "f", qty: -5, price: 100), came]).r)
+                == Array(41...100))
+        }
+    }
+
+    /// A rounding put right between a split and the trade before it doesn't hide what that trade says.
+    @Test func aRoundingBeforeASplitChangesNothing() {
+        let (r, worth) = steady(100, at: 95, [trade("b", 60, "f", qty: 10, price: 950), split(50, 0.0004, subtype: "adjustment"), split(40, 90)])
+        #expect(estimated(r) == [] && r.estimate == nil)
+        #expect(abs(r.values[d(70)]! - worth) < 100)
+    }
+
     @Test func aSoldFundThatSplitIsPricedWhenTheBankListsTheSplit() {
         let txns = [trade("b", 60, "s", qty: 10, price: 950), split(40, 90, "s"), trade("s", 20, "s", qty: -100, price: 95)]
         let r = run(txns: txns, anchors: [live(0, 100_000)], prices: ["f": flat(100), "s": flat(95)])
