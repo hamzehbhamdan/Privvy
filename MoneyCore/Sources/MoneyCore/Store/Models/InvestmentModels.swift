@@ -34,6 +34,7 @@ public final class HoldingModel {
     public var priceAsOfRaw: Int?
     public var valueCents: Int64 = 0
     public var costBasisCents: Int64?
+    public var incomplete: Bool?
 
     public static func key(_ accountID: String, _ securityID: String) -> String { "\(accountID)|\(securityID)" }
 
@@ -50,11 +51,13 @@ public final class HoldingModel {
         priceAsOfRaw = d.priceAsOf?.raw
         valueCents = d.valueCents
         costBasisCents = d.costBasisCents
+        incomplete = d.incomplete
     }
 
     public var domain: Holding {
         Holding(accountID: accountID, securityID: securityID, quantity: quantity, price: price,
-                priceAsOf: priceAsOfRaw.map(DayKey.init(raw:)), valueCents: valueCents, costBasisCents: costBasisCents)
+                priceAsOf: priceAsOfRaw.map(DayKey.init(raw:)), valueCents: valueCents, costBasisCents: costBasisCents,
+                incomplete: incomplete)
     }
 }
 
@@ -71,6 +74,7 @@ public final class InvTxnModel {
     public var price: Decimal = 0
     public var amountCents: Int64 = 0
     public var feesCents: Int64?
+    public var incomplete: Bool?
 
     public init(from d: InvestmentTxn) {
         id = d.id
@@ -87,10 +91,12 @@ public final class InvTxnModel {
         price = d.price
         amountCents = d.amountCents
         feesCents = d.feesCents
+        incomplete = d.incomplete
     }
 
     public var domain: InvestmentTxn {
         InvestmentTxn(id: id, accountID: accountID, securityID: securityID, day: DayKey(raw: dayRaw), type: type,
-                      subtype: subtype, quantity: quantity, price: price, amountCents: amountCents, feesCents: feesCents)
+                      subtype: subtype, quantity: quantity, price: price, amountCents: amountCents, feesCents: feesCents,
+                      incomplete: incomplete)
     }
 }

@@ -119,6 +119,18 @@ struct ExportTests {
         #expect(worth.rows.map { $0[0] } == [.day(today.adding(days: -2)), .day(today.adding(days: -1)), .day(today)])
     }
 
+    /// Blank, not zero.
+    @Test func whatTheBankLeftOutIsBlank() {
+        var ledger = self.ledger
+        ledger.holdings = [Holding(accountID: "brk", securityID: "s1", quantity: 0, price: 0, valueCents: 0, costBasisCents: 5_000, incomplete: true)]
+        ledger.investmentTxns = [InvestmentTxn(id: "p", accountID: "brk", securityID: "s1", day: DayKey(2026, 11, 3), type: "buy", quantity: 0,
+                                               price: 0, amountCents: 0, incomplete: true)]
+        let export = DataExport(insights: Insights(ledger: ledger, netWorthDays: [], today: today))
+        let held = export.table(.holdings, ExportRequest()).rows[0], traded = export.table(.investmentActivity, ExportRequest()).rows[0]
+        #expect([held[4], held[5], held[7], held[9]] == [.empty, .empty, .empty, .empty] && held[8] == .money(5_000))
+        #expect([traded[6], traded[7], traded[8]] == [.empty, .empty, .empty])
+    }
+
     @Test func summaryTitleAndFileName() {
         let coffee = export.summary(ExportRequest(text: "starbucks"))
         #expect(coffee.title == "Starbucks transactions")

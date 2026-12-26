@@ -68,7 +68,53 @@ import Testing
         #expect(close(growth(["a": seen([10_000, 10_100, 15_100])])[2], 1.51))
     }
 
+    /// $5,000 or $50 came in, nobody knows. The day counts as neither a gain nor a loss.
+    @Test func aDayMoneyMovedByAnUnknownAmountIsNotAReturn() {
+        let g = InvestmentReturns.growth(days: Array(days.prefix(4)), values: ["a": seen([10_000, 10_500, 15_000, 15_750])], flows: [:],
+                                         unknownFlows: ["a": [days[2]]])
+        #expect(close(g[1], 1.05) && close(g[2], 1.05) && close(g[3], 1.05 * 1.05))
+        // Moved between syncs, it's in the next reading.
+        let carried: [InvestmentReturns.Point?] = [.init(cents: 10_000, observed: true), .init(cents: 10_000, observed: false),
+                                                   .init(cents: 15_000, observed: true), .init(cents: 15_750, observed: true)]
+        let later = InvestmentReturns.growth(days: Array(days.prefix(4)), values: ["a": carried], flows: [:], unknownFlows: ["a": [days[1]]])
+        #expect(close(later[2], 1) && close(later[3], 1.05))
+    }
+
     // MARK: Flows
+
+    @Test func onlyMoneyFromOutsideLeavesADaysReturnUnknown() {
+        func unknown(_ t: InvestmentTxn, _ account: Account? = nil, with others: [InvestmentTxn] = []) -> Bool {
+            var t = t
+            t.incomplete = true
+            t.accountID = (account ?? brokerage).id
+            return !InvestmentReturns.unknownFlowDays(account: account ?? brokerage, txns: [t] + others, securities: [], from: d0,
+                                                      today: d0.adding(days: 5)).isEmpty
+        }
+        #expect(unknown(txn("d", 1, "cash", "deposit", 0)))
+        #expect(unknown(txn("n", 1, "cash", nil, 0)))
+        #expect(unknown(txn("t", 1, "transfer", "transfer", 0, security: "vti", qty: 10)))
+        #expect(unknown(txn("u", 1, "", nil, 0, security: "vti", qty: 10)))
+        // The account's own doing: a payout, a fee, a trade, a corporate action.
+        #expect(!unknown(txn("v", 1, "cash", "dividend", 0, security: "vti")))
+        #expect(!unknown(txn("f", 1, "fee", "account fee", 0)))
+        #expect(!unknown(txn("b", 1, "buy", "buy", 0, security: "vti", qty: 10)))
+        #expect(!unknown(txn("s", 1, "transfer", "split", 0, security: "vti")))
+        // The amount moved is known, or worked out from the price.
+        #expect(!unknown(txn("t", 1, "transfer", "transfer", -5_000, security: "vti")))
+        #expect(!unknown(txn("t", 1, "transfer", "transfer", 0, security: "vti", qty: 10, price: 250)))
+        // A workplace plan's paycheck money is what its buys cost.
+        let plan = Account(id: "k", itemID: "i", name: "401(k)", kind: .investment, subtype: "401k")
+        #expect(unknown(txn("b", 1, "buy", "buy", 0, security: "fund", qty: 2), plan))
+        #expect(unknown(txn("b", 1, "buy", "buy", 50_000, security: "fund"), plan))
+        let paidIn = txn("c", 0, "cash", "contribution", -50_000, account: "k")
+        #expect(!unknown(txn("b", 1, "buy", "buy", 0, security: "fund", qty: 2), plan, with: [paidIn]))
+    }
+
+    /// Shares moved in kind count for what they were priced at, so without a price nobody knows how much came in.
+    @Test func sharesMovedInWithoutAPriceAreAnUnknownAmount() {
+        let moved = [txn("k", 2, "transfer", "transfer", 0, security: "vti", qty: 10), txn("k2", 3, "transfer", "transfer", 0, security: "vti", qty: 10, price: 250)]
+        #expect(InvestmentReturns.unknownFlowDays(account: brokerage, txns: moved, securities: [], from: d0, today: d0.adding(days: 5)) == [d0.adding(days: 2)])
+    }
 
     let brokerage = Account(id: "brk", itemID: "i", name: "Brokerage", kind: .investment, subtype: "brokerage")
 

@@ -54,6 +54,11 @@ struct ModelRoundTripTests {
         let t = InvestmentTxn(id: "i1", accountID: "acc1", securityID: "sec1", day: DayKey(2026, 3, 2), type: "buy", subtype: "buy",
                               quantity: Decimal(string: "0.5")!, price: Decimal(string: "250.1")!, amountCents: 12_505, feesCents: 0)
         #expect(InvTxnModel(from: t).domain == t)
+        var partHolding = h, partTxn = t
+        partHolding.incomplete = true
+        partTxn.incomplete = true
+        #expect(HoldingModel(from: partHolding).domain == partHolding)
+        #expect(InvTxnModel(from: partTxn).domain == partTxn)
     }
 
     @Test func snapshotNetWorthManualHistory() {

@@ -309,15 +309,15 @@ public struct CLIHolding: Codable, Sendable, Equatable {
     public var account: String
     public var ticker: String?
     public var name: String
-    /// A String, to keep a Decimal exact.
-    public var quantity: String
+    /// A String, to keep a Decimal exact. Nil when the bank left it out, as are the price and value.
+    public var quantity: String?
     public var priceCents: Int64?
-    public var valueCents: Int64
+    public var valueCents: Int64?
     public var costBasisCents: Int64?
     public var gainCents: Int64?
 
-    public init(account: String, ticker: String?, name: String, quantity: String, priceCents: Int64?,
-                valueCents: Int64, costBasisCents: Int64?, gainCents: Int64?) {
+    public init(account: String, ticker: String?, name: String, quantity: String?, priceCents: Int64?,
+                valueCents: Int64?, costBasisCents: Int64?, gainCents: Int64?) {
         self.account = account; self.ticker = ticker; self.name = name; self.quantity = quantity
         self.priceCents = priceCents; self.valueCents = valueCents; self.costBasisCents = costBasisCents
         self.gainCents = gainCents

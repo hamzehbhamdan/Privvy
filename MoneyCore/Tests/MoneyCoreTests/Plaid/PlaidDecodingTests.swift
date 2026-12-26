@@ -158,6 +158,124 @@ struct PlaidDecodingTests {
         #expect(t.amountCents == 49_940 && t.feesCents == 50 && t.type == "buy")
     }
 
+    // MARK: Fields the bank leaves out
+
+    private static let nullTrades = """
+        {"investment_transactions": [
+          {"investment_transaction_id": "whole", "account_id": "inv", "security_id": "s1", "date": "2026-03-06", "name": "Buy",
+           "quantity": 2, "amount": 200, "price": 100, "fees": 0, "type": "buy", "subtype": "buy"},
+          {"investment_transaction_id": "none", "account_id": "inv", "security_id": "s1", "date": "2026-03-05", "name": null,
+           "quantity": null, "amount": null, "price": null, "fees": null, "type": null, "subtype": null}],
+         "securities": [], "total_investment_transactions": 2}
+        """
+    private static let nullHoldings = """
+        {"holdings": [
+          {"account_id": "inv", "security_id": "s1", "quantity": 2, "institution_price": 100, "institution_price_as_of": null,
+           "institution_value": 200, "cost_basis": null},
+          {"account_id": "inv", "security_id": "s2", "quantity": null, "institution_price": null, "institution_price_as_of": null,
+           "institution_value": null, "cost_basis": null}],
+         "securities": [{"security_id": "s1", "name": null, "ticker_symbol": null, "type": null}]}
+        """
+
+    /// Plaid marks these fields nullable: null when the institution doesn't provide them.
+    @Test func aNullFieldDoesNotFailTheWholeResponse() throws {
+        #expect(try decode(InvestmentTransactionsGetResponse.self, Self.nullTrades).investmentTransactions.count == 2)
+        #expect(try decode(HoldingsGetResponse.self, Self.nullHoldings).holdings.count == 2)
+    }
+
+    private func trade(_ type: String?, _ subtype: String? = nil, security: String? = "s1", quantity: Decimal?, amount: Decimal?,
+                       price: Decimal? = nil) throws -> InvestmentTxn {
+        try #require(PlaidInvestmentTransaction(investmentTransactionId: "t", accountId: "inv", securityId: security, date: "2026-03-05",
+                                                quantity: quantity, amount: amount, price: price, type: type, subtype: subtype).toDomain())
+    }
+
+    /// A missing number is never a certain zero.
+    @Test func aTradeSaysWhenItsSharesOrAmountAreMissing() throws {
+        let whole = try trade("buy", quantity: 2, amount: 200)
+        #expect(whole.incomplete == nil && whole.reportedQuantity == 2 && whole.reportedAmountCents == 20_000)
+        #expect(whole.price == 0)   // no price, as the backfill reads it
+        let noShares = try trade("buy", quantity: nil, amount: 200, price: 100)
+        #expect(noShares.incomplete == true && noShares.reportedQuantity == nil && noShares.reportedAmountCents == 20_000)
+        let noAmount = try trade("sell", quantity: -2, amount: nil, price: 100)
+        #expect(noAmount.incomplete == true && noAmount.reportedQuantity == -2 && noAmount.reportedAmountCents == nil)
+        let deposit = try trade("cash", "deposit", security: nil, quantity: 0, amount: nil)
+        #expect(deposit.incomplete == true && deposit.reportedAmountCents == nil)
+        // Zeros the bank did send are zeros.
+        let zeros = try trade("transfer", "transfer", quantity: 0, amount: 0, price: 0)
+        #expect(zeros.incomplete == nil && zeros.reportedQuantity == 0 && zeros.reportedAmountCents == 0)
+    }
+
+    /// Plaid's `cash` and `fee` rows move money, so a missing number of shares leaves nothing out. An adjustment is a change
+    /// in that number, and a transfer can be one.
+    @Test func missingSharesMatterOnlyWhereSharesCanMove() throws {
+        #expect(try trade("cash", "dividend", quantity: nil, amount: -5).incomplete == nil)
+        #expect(try trade("fee", "management fee", quantity: nil, amount: 5).incomplete == nil)
+        #expect(try trade("transfer", "transfer", security: nil, quantity: nil, amount: -5).incomplete == nil)
+        #expect(try trade("fee", "adjustment", quantity: nil, amount: 0).incomplete == true)
+        #expect(try trade("transfer", "transfer", quantity: nil, amount: -5).incomplete == true)
+        #expect(try trade(nil, quantity: nil, amount: 5).incomplete == true)
+    }
+
+    /// By Plaid's definitions a purchase brings shares in and takes money out, a sale the reverse, a transfer moves shares
+    /// another way and a cash row only money.
+    @Test func aMissingTypeIsReadFromWhatMoved() throws {
+        #expect(try trade(nil, quantity: 2, amount: 200).type == "buy")
+        #expect(try trade(nil, quantity: -2, amount: -200).type == "sell")
+        #expect(try trade(nil, quantity: 2, amount: 0).type == "transfer")
+        #expect(try trade(nil, quantity: 0, amount: -5).type == "cash")
+        #expect(try trade(nil, security: nil, quantity: nil, amount: -5).type == "cash")
+        // Which it was can't be told without both.
+        #expect(try trade(nil, quantity: 2, amount: nil).type == "")
+        #expect(try trade(nil, quantity: nil, amount: 200).type == "")
+        #expect(try trade("transfer", quantity: 2, amount: 200).type == "transfer")
+    }
+
+    private func holding(_ type: String?, quantity: Decimal?, price: Decimal?, value: Decimal?, cost: Decimal? = nil) -> Holding {
+        PlaidHolding(accountId: "inv", securityId: "s1", quantity: quantity, institutionPrice: price, institutionValue: value, costBasis: cost)
+            .toDomain(security: Security(id: "s1", name: "Fund", type: type))
+    }
+
+    @Test func aHoldingsMissingNumberIsWorkedOutFromTheOtherTwo() {
+        #expect(holding("etf", quantity: 10, price: 25, value: nil) == holding("etf", quantity: 10, price: 25, value: 250))
+        #expect(holding("etf", quantity: nil, price: 25, value: 250) == holding("etf", quantity: 10, price: 25, value: 250))
+        #expect(holding("etf", quantity: 10, price: nil, value: 250) == holding("etf", quantity: 10, price: 25, value: 250))
+        #expect(holding("etf", quantity: nil, price: 3, value: 100).quantity == Decimal(string: "33.333333"))
+        #expect(holding("etf", quantity: 3, price: nil, value: 100).price == Decimal(string: "33.333333"))
+    }
+
+    /// A bond's price can be per $100 of its face value, so shares times price could be a hundred times what it's worth.
+    /// The same goes for a kind the bank doesn't give.
+    @Test func aBondsValueIsNotWorkedOutFromItsPrice() {
+        for type in ["fixed income", nil] {
+            let noValue = holding(type, quantity: 10_000, price: 98, value: nil, cost: 9_700)
+            #expect(noValue.incomplete == true && noValue.reportedValueCents == nil && noValue.reportedQuantity == 10_000)
+            #expect(noValue.gainCents == nil)   // not a loss of all it cost
+            let noShares = holding(type, quantity: nil, price: 98, value: 9_800)
+            #expect(noShares.incomplete == true && noShares.reportedQuantity == nil && noShares.reportedValueCents == 980_000)
+        }
+    }
+
+    @Test func aHoldingSaysWhenItsValueOrSharesAreMissing() {
+        let nothing = holding("etf", quantity: nil, price: nil, value: nil, cost: 90)
+        #expect(nothing.incomplete == true && nothing.reportedValueCents == nil && nothing.reportedQuantity == nil && nothing.gainCents == nil)
+        #expect(holding("etf", quantity: 10, price: nil, value: nil).incomplete == true)
+        #expect(holding("etf", quantity: nil, price: nil, value: 250).incomplete == true)
+        // Cash is its value: how many units of it there are adds nothing.
+        let cash = holding("cash", quantity: nil, price: nil, value: 250)
+        #expect(cash.incomplete == nil && cash.valueCents == 25_000 && cash.reportedQuantity == nil)
+        #expect(holding("cash", quantity: 250, price: nil, value: nil).incomplete == true)
+        let whole = holding("etf", quantity: 10, price: 25, value: 250, cost: 200)
+        #expect(whole.incomplete == nil && whole.gainCents == 5_000)
+        #expect(holding("etf", quantity: 10, price: 0, value: 0).reportedValueCents == 0)
+    }
+
+    /// Rows with nothing missing are stored and synced as they were before the mark existed.
+    @Test func completeRowsAreWrittenWithoutTheMark() throws {
+        let json = try String(decoding: JSONEncoder().encode([trade("buy", quantity: 2, amount: 200)]), as: UTF8.self)
+            + String(decoding: JSONEncoder().encode([holding("etf", quantity: 10, price: 25, value: 250)]), as: UTF8.self)
+        #expect(!json.contains("incomplete"))
+    }
+
     @Test func linkTokenRequestEncodesAsPlaidExpects() throws {
         let request = LinkTokenCreateRequest.newLink(clientUserID: "uid-1", redirectURI: "https://example.test/oauth")
         let data = try PlaidCoding.makeEncoder().encode(request)

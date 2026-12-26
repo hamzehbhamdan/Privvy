@@ -58,7 +58,8 @@ public enum NetWorthSeries {
                              coverageStarts: [String: DayKey] = [:],
                              uncertain: [String: [HistoryStretch]] = [:], backfill: [String: InvestmentBackfillResult] = [:],
                              cashBefore: Cents? = nil, investmentFlows: [String: [DayKey: Cents]] = [:],
-                             withoutFlowData: Set<String> = [], today: DayKey) -> [NetWorthDay] {
+                             unknownFlows: [String: Set<DayKey>] = [:], withoutFlowData: Set<String> = [],
+                             today: DayKey) -> [NetWorthDay] {
         let counted = accounts.filter { $0.includeInNetWorth }
         let banks = counted.filter { $0.kind == .depository || $0.kind.isLiability }
         let investmentIDs = Set(counted.filter { $0.kind == .investment }.map(\.id))
@@ -133,7 +134,7 @@ public enum NetWorthSeries {
                                           || stretches.contains { $0.contains(day) }))
         }
         let growth = InvestmentReturns.growth(days: allDays, values: perAccount, flows: investmentFlows,
-                                              withoutFlowData: withoutFlowData)
+                                              unknownFlows: unknownFlows, withoutFlowData: withoutFlowData)
         for i in result.indices { result[i].investmentsGrowth = growth[i] }
         return result
     }
@@ -217,6 +218,7 @@ public struct InvestmentHistoryGap: Equatable, Sendable {
         case .noPrices where !pricesOn: return "fund prices for \(accountName) aren't looked up (Settings)"
         case .noPrices(let funds):
             return "no usable \(funds.count > 1 ? "prices" : "price") for \(names(funds)) in \(accountName)"
+        case .missingAmounts: return "\(accountName) left out some shares or amounts"
         case .mayHaveSplit(let funds):
             return "\(names(funds)) in \(accountName) may have split, so "
                 + (funds.count > 1 ? "their earlier share counts are a guess" : "its earlier share count is a guess")

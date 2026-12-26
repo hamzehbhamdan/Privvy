@@ -21,6 +21,8 @@ public struct InvestmentEstimate: Equatable, Sendable {
         case noPrices([String])
         /// The rebuilt value didn't match one the account reported.
         case doesNotMatch
+        /// The bank left out the shares or the amount of a trade, or of a holding.
+        case missingAmounts
         /// These funds, by name and largest first, have a trade that may be in the shares from before a split.
         case mayHaveSplit([String])
     }
@@ -90,8 +92,8 @@ public enum InvestmentBackfill {
     /// One account's value for each day from `start`. With holdings it's their walk back through the trades, checked
     /// against the balances the account reported (`HistoryFit`, as bank accounts are): where one doesn't match, the days
     /// from the match before it to the match after it are scaled to meet it and marked `.estimated`. So are days when a
-    /// fund held has no price, or a split may have changed how many shares there were. Without holdings every day but the
-    /// reported ones is an estimate.
+    /// fund held has no price, the bank left out a holding's or a later trade's shares or amount, or a split may have
+    /// changed how many shares there were. Without holdings every day but the reported ones is an estimate.
     public static func rebuild(account: Account, holdings: [Holding], securities: [Security], txns: [InvestmentTxn],
                                anchors: [BalanceSnapshot], prices: MarketPrices, from start: DayKey,
                                today: DayKey) -> InvestmentBackfillResult {
@@ -104,6 +106,7 @@ public enum InvestmentBackfill {
 
         var estimate: [Double]
         var unpriced: [[String]] = []  // holdings method: per day, the funds held without a real price
+        var missingBefore: DayKey?     // holdings method: the bank left out an amount that days before this need
         var unsure: [(fund: String, before: DayKey)] = []   // holdings method: the funds whose count is a guess before a day
         var matched = Set<DayKey>()    // anchors the walk agrees with
         let method: InvestmentBackfillMethod
@@ -118,6 +121,7 @@ public enum InvestmentBackfill {
                                     liveDays: liveDays)
             estimate = walk.values
             unpriced = walk.unpriced
+            missingBefore = walk.missingBefore
             unsure = walk.unsure
             var worst = 0.0
             let checks = realAnchors.map { a in
@@ -161,6 +165,7 @@ public enum InvestmentBackfill {
             guard method == .holdings else { return .noHoldings }
             if missed.contains(days[i]) { return .doesNotMatch }
             if !unpriced[i].isEmpty { return .noPrices(unpriced[i]) }
+            if let missingBefore, days[i] < missingBefore { return .missingAmounts }
             let guessed = unsure.filter { days[i] < $0.before }.map(\.fund)
             return guessed.isEmpty ? nil : .mayHaveSplit(guessed)
         }
@@ -263,7 +268,7 @@ public enum InvestmentBackfill {
     public static func fundedByUnreportedPayroll(account: Account, txns: [InvestmentTxn], from start: DayKey) -> Bool {
         guard payrollSubtypes.contains((account.subtype ?? "").lowercased()) else { return false }
         let mine = txns.filter { $0.accountID == account.id && $0.day >= start }
-        let buys = mine.contains { $0.type == "buy" && $0.amountCents > 0 }
+        let buys = mine.contains { $0.type == "buy" && ($0.amountCents > 0 || $0.reportedAmountCents == nil) }
         let moneyIn = mine.contains { t in
             t.amountCents < 0 && t.quantity == 0
                 && (t.type == "transfer" || (t.type == "cash" && moneyInSubtypes.contains((t.subtype ?? "").lowercased())))
@@ -337,6 +342,8 @@ public enum InvestmentBackfill {
         var values: [Double]
         /// The funds held that day without a real price, largest first.
         var unpriced: [[String]]
+        /// Days before this one depend on shares or an amount the bank left out.
+        var missingBefore: DayKey?
         /// The funds whose share count is a guess before a day (`ShareCount.unsureBefore`), largest first.
         var unsure: [(fund: String, before: DayKey)] = []
         /// For each day asked for, the shares and cash of the `readingSlackDays` days either side at that day's prices.
@@ -449,9 +456,14 @@ public enum InvestmentBackfill {
         var qty: [String: Decimal] = [:]
         var cash: Int64 = 0
         var basePrice: [String: Double] = [:]   // today's holding price per held non-cash security
+        var missingBefore: DayKey?
+        var uncounted = Set<String>()   // held, but nobody knows how many shares: today's value stands in for them
         for h in holdings {
-            if isCash(byID[h.securityID]) {
+            let countless = h.incomplete == true && h.quantity == 0
+            if isCash(byID[h.securityID]) || countless {
                 cash += h.valueCents
+                if countless { uncounted.insert(h.securityID) }
+                if h.incomplete == true { missingBefore = today.adding(days: 1) }
             } else {
                 qty[h.securityID, default: 0] += h.quantity
                 basePrice[h.securityID] = double(h.price)
@@ -494,11 +506,21 @@ public enum InvestmentBackfill {
         }
 
         // Shares of a cash-like fund are already inside the cash pool: buying them moves money within it.
+        func isTrade(_ t: InvestmentTxn) -> Bool { t.type == "buy" || t.type == "sell" }
         func movesCashOnly(_ t: InvestmentTxn) -> Bool {
-            guard let sid = t.securityID, t.quantity != 0 else { return false }
+            guard let sid = t.securityID, t.quantity != 0 || t.incomplete == true && isTrade(t) else { return false }
             return isCash(byID[sid])
         }
-        let payrollCash = payroll ? Self.payrollCash(days: days, byDay: byDay, skip: movesCashOnly, cashToday: Double(cash)) : nil
+        // A trade turns cash into shares or back. With one side of it unknown, undoing the other would change what the
+        // account was worth, so neither is. Money and shares that came in or went out are undone as far as they're known.
+        func leftAlone(_ t: InvestmentTxn) -> Bool {
+            if t.quantity != 0, let sid = t.securityID, uncounted.contains(sid) { return true }
+            return movesCashOnly(t) || t.incomplete == true && !["cash", "fee", "transfer"].contains(t.type)
+        }
+        for (day, moves) in byDay where moves.contains(where: { $0.incomplete == true && !(isTrade($0) && movesCashOnly($0)) }) {
+            missingBefore = max(missingBefore ?? day, day)
+        }
+        let payrollCash = payroll ? Self.payrollCash(days: days, byDay: byDay, skip: leftAlone, cashToday: Double(cash)) : nil
 
         // What the account holds at a day's end is worth at the prices of day `i`, and the funds in it without one.
         func worth(_ held: (qty: [String: Decimal], cash: Double), at i: Int) -> (cents: Double, missing: [(name: String, value: Double)]) {
@@ -515,6 +537,7 @@ public enum InvestmentBackfill {
         }
 
         var walk = Walk(values: Array(repeating: 0, count: days.count), unpriced: Array(repeating: [], count: days.count),
+                        missingBefore: missingBefore,
                         unsure: unsure.sorted { ($1.value, $0.fund) < ($0.value, $1.fund) }.map { ($0.fund, $0.before) })
         var i = days.count - 1
         while i >= 0 {
@@ -526,7 +549,7 @@ public enum InvestmentBackfill {
                 walk.sharesAround[near, default: []].append(worth(held, at: near).cents)
             }
             for t in byDay[days[i]] ?? [] {
-                if movesCashOnly(t) { continue }
+                if leftAlone(t) { continue }
                 if let sid = t.securityID, t.quantity != 0 {
                     var q = (qty[sid] ?? 0) - (moved[t.id] ?? t.quantity)
                     if abs(double(q)) < 1e-6 { q = 0 }

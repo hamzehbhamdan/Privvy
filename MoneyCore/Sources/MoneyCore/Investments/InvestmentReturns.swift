@@ -47,6 +47,27 @@ public enum InvestmentReturns {
         return 0
     }
 
+    /// The days money may have moved in or out by an amount nobody knows: the bank left it out, or shares moved in kind
+    /// without a price. A payout, fee, trade or corporate action isn't outside money, except a workplace plan's buys.
+    public static func unknownFlowDays(account: Account, txns: [InvestmentTxn], securities: [Security], from start: DayKey,
+                                       today: DayKey) -> Set<DayKey> {
+        let byID = Dictionary(securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let payroll = InvestmentBackfill.fundedByUnreportedPayroll(account: account, txns: txns, from: start)
+        func isUnknown(_ t: InvestmentTxn) -> Bool {
+            let sub = (t.subtype ?? "").lowercased()
+            switch t.type.lowercased() {
+            case "buy": return payroll && t.incomplete == true
+            case "sell", "fee": return false
+            case "cash": return t.incomplete == true && (sub.isEmpty || flowCashSubtypes.contains(sub))
+            case "transfer":
+                guard !corporateActions.contains(sub), t.amountCents == 0, t.quantity * t.price == 0 else { return false }
+                return t.incomplete == true || t.quantity != 0 && !InvestmentBackfill.isCash(t.securityID.flatMap { byID[$0] })
+            default: return t.incomplete == true
+            }
+        }
+        return Set(txns.filter { $0.accountID == account.id && $0.day >= start && $0.day <= today && isUnknown($0) }.map(\.day))
+    }
+
     /// The paycheck money behind a workplace plan's buys: what each buy cost beyond the cash already in the plan
     /// (sale proceeds, dividends). Same forward pass as the plan's rebuilt cash (`InvestmentBackfill.payrollCash`).
     static func payrollContributions(_ txns: [InvestmentTxn], securities: [String: Security]) -> [DayKey: Cents] {
@@ -81,12 +102,13 @@ public enum InvestmentReturns {
     /// Money that moves while an account's value is only carried is applied on its next measured day, so a deposit
     /// made between syncs doesn't show as a dip and then a jump. An account that starts partway through (newly linked)
     /// joins without counting as a gain. Accounts in `withoutFlowData` have no transactions to say when money moved,
-    /// so a one-day change of more than 15% there is taken as money moved.
+    /// so a one-day change of more than 15% there is taken as money moved. On an account's `unknownFlows` days any change is.
     public static func growth(days: [DayKey], values: [String: [Point?]], flows: [String: [DayKey: Cents]],
-                              withoutFlowData: Set<String> = []) -> [Double?] {
+                              unknownFlows: [String: Set<DayKey>] = [:], withoutFlowData: Set<String> = []) -> [Double?] {
         var out = [Double?](repeating: nil, count: days.count)
         var index: Double?
         var pending: [String: Cents] = [:]
+        var pendingUnknown: Set<String> = []
         for (i, day) in days.enumerated() {
             guard i > 0, let current = index else {
                 if values.values.contains(where: { $0[i] != nil }) { index = 1; out[i] = 1 }
@@ -94,9 +116,13 @@ public enum InvestmentReturns {
             }
             var gain = 0.0, base = 0.0
             for (id, series) in values {
-                guard let now = series[i] else { pending[id] = nil; continue }
-                guard let before = series[i - 1] else { pending[id] = nil; continue }   // joins today
+                guard let now = series[i], let before = series[i - 1] else {   // gone, or joins today
+                    pending[id] = nil
+                    pendingUnknown.remove(id)
+                    continue
+                }
                 let flowToday = flows[id]?[day] ?? 0
+                if unknownFlows[id]?.contains(day) == true { pendingUnknown.insert(id) }
                 guard now.observed else {
                     pending[id, default: 0] += flowToday
                     base += Double(before.cents)
@@ -106,8 +132,9 @@ public enum InvestmentReturns {
                 pending[id] = nil
                 var change = Double(now.cents - before.cents) - moved
                 var invested = Double(before.cents) + moved
-                if withoutFlowData.contains(id), moved == 0,
-                   abs(Double(now.cents - before.cents)) > unexplainedJump * max(Double(before.cents), 100) {
+                let jumped = withoutFlowData.contains(id) && moved == 0
+                    && abs(Double(now.cents - before.cents)) > unexplainedJump * max(Double(before.cents), 100)
+                if pendingUnknown.remove(id) != nil || jumped {
                     change = 0
                     invested = Double(now.cents)
                 }

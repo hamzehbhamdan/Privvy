@@ -469,9 +469,11 @@ public struct Holding: Hashable, Codable, Sendable {
     public var priceAsOf: DayKey?
     public var valueCents: Cents
     public var costBasisCents: Cents?
+    /// True when the bank left out its value or how many shares there are, and it's 0 here. Nil otherwise.
+    public var incomplete: Bool?
 
     public init(accountID: String, securityID: String, quantity: Decimal, price: Decimal, priceAsOf: DayKey? = nil,
-                valueCents: Cents, costBasisCents: Cents? = nil) {
+                valueCents: Cents, costBasisCents: Cents? = nil, incomplete: Bool? = nil) {
         self.accountID = accountID
         self.securityID = securityID
         self.quantity = quantity
@@ -479,6 +481,17 @@ public struct Holding: Hashable, Codable, Sendable {
         self.priceAsOf = priceAsOf
         self.valueCents = valueCents
         self.costBasisCents = costBasisCents
+        self.incomplete = incomplete
+    }
+
+    /// The value, or nil when the bank left it out.
+    public var reportedValueCents: Cents? { incomplete == true && valueCents == 0 ? nil : valueCents }
+    /// The shares, or nil when the bank left them out: none can't be worth something.
+    public var reportedQuantity: Decimal? { quantity == 0 && (incomplete == true || valueCents != 0) ? nil : quantity }
+    /// What it's worth over what it cost, when both are known.
+    public var gainCents: Cents? {
+        guard let costBasisCents, let reportedValueCents else { return nil }
+        return reportedValueCents - costBasisCents
     }
 }
 
@@ -493,9 +506,11 @@ public struct InvestmentTxn: Identifiable, Hashable, Codable, Sendable {
     public var price: Decimal
     public var amountCents: Cents
     public var feesCents: Cents?
+    /// True when the bank left out its amount or how many shares moved, and it's 0 here. Nil otherwise.
+    public var incomplete: Bool?
 
     public init(id: String, accountID: String, securityID: String? = nil, day: DayKey, type: String, subtype: String? = nil,
-                quantity: Decimal, price: Decimal, amountCents: Cents, feesCents: Cents? = nil) {
+                quantity: Decimal, price: Decimal, amountCents: Cents, feesCents: Cents? = nil, incomplete: Bool? = nil) {
         self.id = id
         self.accountID = accountID
         self.securityID = securityID
@@ -506,7 +521,13 @@ public struct InvestmentTxn: Identifiable, Hashable, Codable, Sendable {
         self.price = price
         self.amountCents = amountCents
         self.feesCents = feesCents
+        self.incomplete = incomplete
     }
+
+    /// The amount, or nil when the bank left it out.
+    public var reportedAmountCents: Cents? { incomplete == true && amountCents == 0 ? nil : amountCents }
+    /// The shares, or nil when the bank left them out.
+    public var reportedQuantity: Decimal? { incomplete == true && quantity == 0 ? nil : quantity }
 }
 
 public enum SnapshotSource: String, Codable, Sendable {

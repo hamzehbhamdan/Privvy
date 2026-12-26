@@ -220,11 +220,12 @@ public enum CLIQueries {
             for h in ledger.holdings where h.accountID == a.id {
                 let sec = securities[h.securityID]
                 rows.append(CLIHolding(account: a.name, ticker: sec?.ticker, name: sec?.name ?? sec?.ticker ?? "Unknown",
-                                       quantity: "\(h.quantity)", priceCents: cents(of: h.price), valueCents: h.valueCents,
-                                       costBasisCents: h.costBasisCents, gainCents: h.costBasisCents.map { h.valueCents - $0 }))
+                                       quantity: h.reportedQuantity.map { "\($0)" },
+                                       priceCents: h.price == 0 ? nil : cents(of: h.price), valueCents: h.reportedValueCents,
+                                       costBasisCents: h.costBasisCents, gainCents: h.gainCents))
             }
         }
-        rows.sort { ($1.valueCents, $0.name, $0.account) < ($0.valueCents, $1.name, $1.account) }
+        rows.sort { ($1.valueCents ?? 0, $0.name, $0.account) < ($0.valueCents ?? 0, $1.name, $1.account) }
         let fraction = InvestmentSummary.returnOverRange(ins.netWorthDays, range: range, today: c.today)
         return CLIInvestments(demo: c.demo, totalCents: InvestmentSummary.totalCents(ledger), holdings: rows,
                               returnPercent: fraction.map { $0 * 100 }, returnRange: fraction == nil ? nil : name)

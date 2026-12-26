@@ -120,7 +120,7 @@ struct InvestmentsView: View {
         let s = slices(shown)
         let sum = max(s.reduce(Cents(0)) { $0 + $1.value }, 1)
         if !s.isEmpty {
-            Card("Allocation", info: "Holdings grouped by the security type your broker reports.") {
+            Card("Allocation", info: "Holdings grouped by the security type your broker reports. A holding it gives no value for isn't counted.") {
                 HStack(spacing: 18) {
                     Chart(s) { x in
                         SectorMark(angle: .value("Value", Fmt.dollars(x.value)), innerRadius: .ratio(0.62), angularInset: 1.5)
@@ -159,7 +159,7 @@ struct InvestmentsView: View {
                 Text("\(a.subtype?.uppercased() ?? "Investment") ····\(mask)").font(Typography.tiny).foregroundStyle(Theme.muted)
             }
             if differs {
-                WarningBox(text: "\(a.name) reports \(Fmt.money(reported)), but its holdings add up to \(Fmt.money(sum)). The difference is usually cash or a position the broker does not list.")
+                WarningBox(text: "\(a.name) reports \(Fmt.money(reported)), but its holdings add up to \(Fmt.money(sum)). \(hs.contains { $0.reportedValueCents == nil } ? "It doesn't say what some of them are worth." : "The difference is usually cash or a position the broker does not list.")")
             }
             if hs.isEmpty {
                 Text("No holdings reported for this account.").font(Typography.sub).foregroundStyle(Theme.muted)
@@ -176,22 +176,24 @@ struct InvestmentsView: View {
 
     private func holdingRow(_ h: Holding) -> some View {
         let sec = securities[h.securityID]
-        let gain = h.costBasisCents.map { h.valueCents - $0 }
         return VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline) {
                 Text(sec?.ticker ?? sec?.name ?? "Unknown").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.ink)
                 Text(AssetClass.name(sec?.type)).font(Typography.tiny).foregroundStyle(Theme.muted)
                 Spacer()
-                Text(Fmt.money(h.valueCents)).font(Typography.amount).foregroundStyle(Theme.ink)
+                Text(Self.reported(h.reportedValueCents)).font(Typography.amount)
+                    .foregroundStyle(h.reportedValueCents == nil ? Theme.muted : Theme.ink)
             }
             if let name = sec?.name, sec?.ticker != nil {
                 Text(name).font(Typography.tiny).foregroundStyle(Theme.muted).lineLimit(1)
             }
             HStack {
-                Text("\(Self.qty(h.quantity)) × \(Self.price(h.price))")
+                if let shares = h.reportedQuantity {
+                    Text(h.price == 0 ? "\(Self.qty(shares)) held" : "\(Self.qty(shares)) × \(Self.price(h.price))")
+                }
                 if let d = h.priceAsOf { Text("as of \(Fmt.short(d))") }
                 Spacer()
-                if let gain, let basis = h.costBasisCents {
+                if let gain = h.gainCents, let basis = h.costBasisCents {
                     Text("\(Fmt.money(gain, cents: false, signed: true)) vs \(Fmt.money(basis, cents: false)) cost")
                         .foregroundStyle(gain >= 0 ? Theme.accent : Theme.rust)
                 }
@@ -200,6 +202,9 @@ struct InvestmentsView: View {
         }
         .padding(.vertical, 10)
     }
+
+    /// An amount as the bank gave it, or that it didn't.
+    private static func reported(_ cents: Cents?) -> String { cents.map { Fmt.money($0) } ?? "Not reported" }
 
     private static func qty(_ q: Decimal) -> String {
         let f = NumberFormatter()
@@ -241,9 +246,9 @@ struct InvestmentsView: View {
         let account = ledger.accounts.first { $0.id == t.accountID }?.name ?? ""
         return MoneyRow(title: sec?.ticker ?? sec?.name ?? kind,
                         subtitle: "\(kind) · \(Fmt.short(t.day)) · \(account)") {
-            Text(Fmt.money(abs(t.amountCents)))
+            Text(Self.reported(t.reportedAmountCents.map { abs($0) }))
                 .font(Typography.amount)
-                .foregroundStyle(kind == "Dividend" || (inflow && kind != "Buy") ? Theme.accent : Theme.ink)
+                .foregroundStyle(t.reportedAmountCents == nil ? Theme.muted : kind == "Dividend" || (inflow && kind != "Buy") ? Theme.accent : Theme.ink)
         }
     }
 
@@ -256,6 +261,7 @@ struct InvestmentsView: View {
         case "cash": return sub.isEmpty ? "Cash" : sub.capitalized
         case "fee": return "Fee"
         case "transfer": return "Transfer"
+        case "": return sub.isEmpty ? "Activity" : sub.capitalized
         default: return t.type.capitalized
         }
     }
@@ -305,7 +311,7 @@ private struct InvestmentValueCard: View {
         let all = readings
         if all.count > 7 {
             Card("Value over time",
-                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the return since the first day of the range. Yours is time-weighted, like a fund's: each day's change leaves out money you added or withdrew (contributions, deposits, transfers, and the paycheck money behind a workplace plan's buys), so a deposit doesn't read as a gain. For an account that doesn't report its transactions, a one-day jump of more than 15% is taken as money moved.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund has no price or may have split, or the result doesn't match a balance the account reported, the value is an estimate and drawn dashed.\n\nImported statements set the value on their dates. Between statements it follows the S&P 500; after the latest one it stays at that value until the next.\n\nS&P 500 closes come from Yahoo Finance; the request carries nothing about you. Your funds' own prices are looked up only if you turn that on.",
+                 info: "Your investment accounts' total value by day.\n\nWith the S&P 500 comparison on, both lines show the return since the first day of the range. Yours is time-weighted, like a fund's: each day's change leaves out money you added or withdrew (contributions, deposits, transfers, and the paycheck money behind a workplace plan's buys), so a deposit doesn't read as a gain. For an account that doesn't report its transactions, a one-day jump of more than 15% is taken as money moved.\n\nDays before your first sync are rebuilt from your holdings and trades. Where a fund has no price or may have split, your broker left out some shares or amounts, or the result doesn't match a balance the account reported, the value is an estimate and drawn dashed.\n\nImported statements set the value on their dates. Between statements it follows the S&P 500; after the latest one it stays at that value until the next.\n\nS&P 500 closes come from Yahoo Finance; the request carries nothing about you. Your funds' own prices are looked up only if you turn that on.",
                  trailing: { toggle }) {
                 content(inRange(all))
             }

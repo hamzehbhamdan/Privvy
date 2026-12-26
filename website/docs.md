@@ -308,7 +308,7 @@ Every object also has `schema` and `type`, and those about your data have `demo`
 | `bills` | `bills[]` (`merchant`, `category`, `cadence`, `typicalCents`, `nextDay`, `subscription`, `amountVaries`) |
 | `networth` | `netWorthCents`, `checkingCents` (bank accounts other than savings), `savingsCents`, `cashCents` (other assets), `investmentsCents`, `owedCents` (cards and loans); with `--history`, `change` (`range`, `startDay`, `startCents`, `endCents`, `deltaCents`) and `history[]` (`day`, `cents`) |
 | `cashflow` | `months[]` (`month`, `incomeCents`, `spendingCents`, `netCents`) |
-| `investments` | `totalCents`, `holdings[]` (`account`, `ticker`, `name`, `quantity` (a string, to keep it exact), `priceCents`, `valueCents`, `costBasisCents`, `gainCents`); with `--history`, `returnPercent` and `returnRange` |
+| `investments` | `totalCents`, `holdings[]` (`account`, `ticker`, `name`, `quantity` (a string, to keep it exact), `priceCents`, `valueCents`, `costBasisCents`, `gainCents`; each left out when the bank doesn't give it); with `--history`, `returnPercent` and `returnRange` |
 | `answer` | `question`, `answer`, `answeredBy` (`computed` or `help`), `sources[]` (`title`, `detail`, `value`), `followUps[]`, `exports[]`, `files[]`, `note` |
 | `status` | `profile`, `demo`, `cliLocked`, `unlockedUntil` (left out while locked or with Touch ID off), `access` (`off` or `read`), `unlockFor`, `lockAfter`, `saveQuestions`, `syncMode` (`off`, `icloud` or `nearby`), `lastSyncWithIPhone`, `engine` |
 | `settings` | `access`, `unlockFor`, `lockAfter`, `saveQuestions` |

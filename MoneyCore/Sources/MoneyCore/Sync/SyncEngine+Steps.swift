@@ -175,8 +175,8 @@ extension SyncEngine {
         let api = self.api
         do {
             let response = try await call(deadline) { try await api.getHoldings(accessToken: token) }
-            try await store.replaceHoldings(accountIDs: accountIDs, holdings: response.holdings.map { $0.toDomain() },
-                                            securities: response.securities.map { $0.toDomain() })
+            let (holdings, securities) = response.toDomain()
+            try await store.replaceHoldings(accountIDs: accountIDs, holdings: holdings, securities: securities)
         } catch PlaidError.productUnavailable {
             // No investments product on this item.
         } catch PlaidError.productNotReady {

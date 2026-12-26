@@ -382,6 +382,90 @@ import Testing
         #expect(r.estimate?.reason == .noPrices(["Total Fund"]))
     }
 
+    // MARK: Amounts the bank leaves out
+
+    /// A row without its shares or its amount, which are 0 here.
+    func partial(_ back: Int, _ type: String, _ subtype: String? = nil, _ sid: String? = "f", qty: Decimal = 0, cents: Cents = 0) -> InvestmentTxn {
+        InvestmentTxn(id: "\(type)\(back)", accountID: "inv", securityID: sid, day: d(back), type: type, subtype: subtype, quantity: qty,
+                      price: 0, amountCents: cents, incomplete: true)
+    }
+    func unknown(_ sid: String, qty: Decimal = 0, price: Decimal = 0, value: Cents = 0) -> Holding {
+        Holding(accountID: "inv", securityID: sid, quantity: qty, price: price, valueCents: value, incomplete: true)
+    }
+    let steadyReadings = [5, 0].map { NWFixture.snap("inv", DayKey(2026, 12, 25).adding(days: -$0), 100_000) }
+
+    /// How much of the account was the fund before it isn't known. Its value the day before is the best guess: a trade
+    /// only turns cash into shares and back.
+    @Test func aTradeWithoutItsSharesOrAmountLeavesEarlierDaysEstimated() {
+        for row in [partial(30, "buy", cents: 40_000), partial(30, "buy", qty: 4), partial(30, "sell", cents: -40_000),
+                    partial(30, "sell", qty: -4), partial(30, "", cents: 40_000), partial(30, "buy")] {
+            let r = run(txns: [row], anchors: steadyReadings)
+            #expect(estimated(r) == Array(31...100))
+            #expect(r.estimate == InvestmentEstimate(stretch: HistoryStretch(from: nil, through: d(31)), reason: .missingAmounts))
+            #expect(Set(r.values.values) == [100_000])
+        }
+    }
+
+    @Test func theLatestMissingAmountIsWhereCertaintyEnds() {
+        let r = run(txns: [partial(60, "buy", cents: 40_000), partial(20, "sell", cents: -1_000)], anchors: steadyReadings)
+        #expect(estimated(r) == Array(21...100))
+    }
+
+    @Test func moneyMovedByAnUnknownAmountLeavesEarlierDaysEstimated() {
+        let r = run(txns: [partial(30, "cash", "deposit", nil)], anchors: steadyReadings)
+        #expect(estimated(r) == Array(31...100))
+        #expect(r.estimate?.reason == .missingAmounts)
+    }
+
+    /// What the bank did say still counts: four shares came in, for an amount it left out.
+    @Test func theKnownHalfOfATransferIsStillUndone() {
+        let r = run(txns: [partial(30, "transfer", "transfer", qty: 4)], anchors: steadyReadings)
+        #expect(estimated(r) == Array(31...100))
+        #expect(r.values[d(30)] == 100_000 && r.values[d(31)] == 60_000)
+    }
+
+    /// Money swept into a cash fund stays in the account's cash, however much it was.
+    @Test func aCashFundsPurchaseIsCertainWithoutItsShares() {
+        let sweep = Security(id: "c", ticker: "CUR:USD", name: "Cash", type: "cash")
+        let cash = Holding(accountID: "inv", securityID: "c", quantity: 0, price: 0, valueCents: 50_000)
+        let r = run([holding(qty: 5, value: 50_000), cash], txns: [partial(30, "buy", nil, "c", cents: 20_000), partial(40, "sell", nil, "c")],
+                    anchors: steadyReadings, securities: [fund, sweep])
+        #expect(estimated(r) == [] && r.estimate == nil)
+        #expect(Set(r.values.values) == [100_000])
+    }
+
+    /// A split's row moves no value, and the trades before it say how many shares it was.
+    @Test func aSplitWithoutItsSharesIsLeftToThePrices() {
+        let r = run(txns: [partial(30, "transfer", "split")], anchors: steadyReadings)
+        #expect(estimated(r) == [])
+        let traded = run(txns: [partial(30, "transfer", "split"), trade("b", 50, "f", qty: 1, price: 1_000)], anchors: steadyReadings)
+        #expect(estimated(traded) == Array(51...100))
+        #expect(traded.estimate?.reason == maySplit)
+    }
+
+    /// The fund counts at today's value on days nobody can price, and its trades are left alone.
+    @Test func aHoldingWithoutItsSharesMakesEveryDayAnEstimate() {
+        let r = run([holding(qty: 5, value: 50_000), unknown("s", value: 50_000)], txns: [trade("b", 30, "s", qty: 2, price: 100)],
+                    anchors: steadyReadings, prices: ["f": flat(100), "s": flat(100)])
+        #expect(estimated(r) == Array(1...4) + Array(6...100))   // all but the readings
+        #expect(r.estimate?.reason == .missingAmounts)
+        #expect(Set(r.values.values) == [100_000])
+    }
+
+    /// Its worth isn't needed: the shares and that day's price give it.
+    @Test func aHoldingWithoutAValueIsStillPricedByItsShares() {
+        let r = run([unknown("f", qty: 10)], anchors: steadyReadings)
+        #expect(estimated(r) == [] && r.estimate == nil)
+        #expect(r.values[d(50)] == 100_000)
+    }
+
+    @Test func cashWithoutAValueMakesEveryDayAnEstimate() {
+        let sweep = Security(id: "c", ticker: "CUR:USD", name: "Cash", type: "cash")
+        let r = run([holding(), unknown("c")], anchors: steadyReadings, securities: [fund, sweep])
+        #expect(estimated(r) == Array(1...4) + Array(6...100))
+        #expect(r.estimate?.reason == .missingAmounts)
+    }
+
     // MARK: Tickers to look up
 
     @Test func fundsSoldSinceAreLookedUpToo() {
@@ -441,6 +525,7 @@ import Testing
         #expect(words(.noPrices(["A", "B"])) == "no usable prices for A and B in Harbor Brokerage")
         #expect(words(.noPrices(["A", "B", "C", "D"])) == "no usable prices for A and 3 other funds in Harbor Brokerage")
         #expect(words(.noPrices(["A"]), pricesOn: false) == "fund prices for Harbor Brokerage aren't looked up (Settings)")
+        #expect(words(.missingAmounts) == "Harbor Brokerage left out some shares or amounts")
         #expect(words(.mayHaveSplit(["Total Fund"])) == "Total Fund in Harbor Brokerage may have split, so its earlier share count is a guess")
         #expect(words(.mayHaveSplit(["A", "B"])) == "A and B in Harbor Brokerage may have split, so their earlier share counts are a guess")
     }

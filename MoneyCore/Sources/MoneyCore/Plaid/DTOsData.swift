@@ -190,10 +190,11 @@ public struct PlaidSecurity: Codable, Hashable, Sendable {
 public struct PlaidHolding: Codable, Hashable, Sendable {
     public var accountId: String
     public var securityId: String
-    public var quantity: Decimal
-    public var institutionPrice: Decimal
+    // Null when the institution doesn't give them.
+    public var quantity: Decimal?
+    public var institutionPrice: Decimal?
     public var institutionPriceAsOf: String?
-    public var institutionValue: Decimal
+    public var institutionValue: Decimal?
     public var costBasis: Decimal?
     public var isoCurrencyCode: String?
 }
@@ -211,12 +212,13 @@ public struct PlaidInvestmentTransaction: Codable, Hashable, Sendable {
     public var securityId: String?
     public var date: String
     public var name: String?
-    public var quantity: Decimal
+    // Null when the institution doesn't give them, as are the price and type.
+    public var quantity: Decimal?
     /// Dollars. Positive = money out of the account (buys).
-    public var amount: Decimal
-    public var price: Decimal
+    public var amount: Decimal?
+    public var price: Decimal?
     public var fees: Decimal?
-    public var type: String
+    public var type: String?
     public var subtype: String?
     public var isoCurrencyCode: String?
 }

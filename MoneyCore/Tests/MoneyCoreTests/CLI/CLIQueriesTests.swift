@@ -547,6 +547,14 @@ struct CLIQueriesTests {
         #expect(abs(sixReturn - expected) < 1e-9)
     }
 
+    @Test func aHoldingTheBankLeavesPartsOutOfShowsNoZeros() throws {
+        let part = Holding(accountID: "inv", securityID: "vti", quantity: 0, price: 0, valueCents: 0, costBasisCents: 5_000, incomplete: true)
+        let ledger = Ledger(items: Self.items, accounts: Self.accounts, securities: Self.securities, holdings: [part])
+        let i = try CLIQueries.investments(Self.ctx(Insights(ledger: ledger, netWorthDays: [], today: Self.today)), args: CLIArgs())
+        #expect(i.holdings == [CLIHolding(account: "Brokerage", ticker: "VTI", name: "Total Market Fund", quantity: nil, priceCents: nil,
+                                          valueCents: nil, costBasisCents: 5_000, gainCents: nil)])
+    }
+
     @Test func investmentsTotalMatchesScreenMath() throws {
         let ins = Self.insights()
         let i = try CLIQueries.investments(Self.ctx(ins), args: CLIArgs())

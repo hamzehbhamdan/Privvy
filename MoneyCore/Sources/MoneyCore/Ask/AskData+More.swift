@@ -498,10 +498,18 @@ extension AskData {
         let allocation = classes.map { "\($0.key) \(wholePercent($0.value, of: heldTotal))" }.joined(separator: ", ")
         let topText = top.map { "\($0.0) \(money($0.1)) (\(wholePercent($0.1, of: heldTotal)))" }
         figures += top.map(\.1)
-        let answer = "Your \(accountsText) hold \(money(total)).\(changeSentence) Your biggest holding is \(top.first?.0 ?? "unknown") at \(money(top.first?.1 ?? 0))."
+        // One without a value may be the biggest.
+        let unvalued = held.filter { $0.reportedValueCents == nil }.count
+        let which = unvalued < held.count ? "\(unvalued) of the \(held.count) holdings" : held.count == 1 ? "the holding" : "the \(held.count) holdings"
+        let left = "Your bank left out what \(which) \(unvalued == 1 ? "is" : "are") worth."
+        let biggest = unvalued > 0 ? left : "Your biggest holding is \(top.first?.0 ?? "unknown") at \(money(top.first?.1 ?? 0))."
+        let answer = "Your \(accountsText) hold \(money(total)).\(changeSentence) \(biggest)"
         var sentence = "Your \(accountsText) hold \(money(total)).\(changeSentence)"
-        sentence += "\nBy type: \(allocation)."
-        sentence += "\nBiggest holdings:\n" + top.map { "- \($0.0) \(money($0.1))" }.joined(separator: "\n")
+        if unvalued == 0 || !top.isEmpty {
+            sentence += "\nBy type: \(allocation)."
+            sentence += "\nBiggest holdings:\n" + top.map { "- \($0.0) \(money($0.1))" }.joined(separator: "\n")
+        }
+        if unvalued > 0 { sentence += "\n\(left)" }
         return AskResult(tool: AskToolName.investments,
                          source: AskSource(icon: "chart.line.uptrend.xyaxis", title: "Investments",
                                            detail: "\(accountsText) · \(count(held.count, "holding"))", value: money(total), figures: figures),

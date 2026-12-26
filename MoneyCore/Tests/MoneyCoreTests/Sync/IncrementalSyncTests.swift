@@ -61,6 +61,39 @@ struct IncrementalSyncTests {
         #expect(await investmentWindows(rig) == ["\(today.adding(days: -730).iso)...\(today.iso)@0"])
     }
 
+    // MARK: Fields the bank leaves out
+
+    /// One row with nothing in it: it's kept and marked, the rows around it are kept, and the sync is a success.
+    @Test func rowsWithMissingFieldsSyncWithTheRest() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        var blank = plaidTrade("t_blank", day: TestWorld.today.adding(days: -40))
+        (blank.quantity, blank.amount, blank.price, blank.type, blank.subtype) = (nil, nil, nil, nil, nil)
+        blank.securityId = "sec_other"
+        await rig.mock.appendInvestmentTransactions([blank, plaidTrade("t_after", day: TestWorld.today.adding(days: -39))])
+        await rig.mock.appendHoldings([PlaidHolding(accountId: "acc_401k", securityId: "sec_other")])
+        let report = await rig.engine.syncAll(mode: .full)
+        #expect(report.outcomes.allSatisfy { $0.result == .success })
+        #expect(await rig.store.investmentTxns["t_blank"]?.incomplete == true)
+        #expect(await rig.store.investmentTxns["t_after"] != nil)
+        #expect(await rig.store.investmentTxns.count == rig.mock.bank.investmentTransactions.filter { $0.accountId == "acc_401k" }.count + 2)
+        let held = await rig.store.holdings
+        #expect(held.first { $0.securityID == "sec_other" }?.incomplete == true)
+        #expect(held.count > 1 && held.filter { $0.incomplete == true }.count == 1)
+    }
+
+    /// What kind of holding it is, which says whether its price is per share, comes from the same answer.
+    @Test func aHoldingsMissingValueIsWorkedOutWithItsKind() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        let fund = try #require(await rig.mock.bank.securities.first { ["etf", "mutual fund"].contains($0.type ?? "") })
+        let listed = Set(await rig.mock.bank.holdings.filter { $0.accountId == "acc_401k" }.map(\.securityId))
+        await rig.mock.appendHoldings([PlaidHolding(accountId: "acc_401k", securityId: fund.securityId, quantity: 3, institutionPrice: 7)])
+        _ = await rig.engine.syncAll(mode: .full)
+        #expect(await rig.store.holdings.contains { $0.securityID == fund.securityId && $0.valueCents == 2_100 && $0.incomplete == nil })
+        #expect(!listed.isEmpty)
+    }
+
     // MARK: Funds sold since
 
     private static let soldFund = PlaidSecurity(securityId: "sec_sold", name: "Sold Fund", tickerSymbol: "SLD", type: "etf")

@@ -116,6 +116,51 @@ struct LedgerPipelineTests {
         }
     }
 
+    /// From the stored rows to the chart: the days before a deposit without an amount are estimates, and the jump it makes
+    /// in the next reading is neither a gain nor cash the account had all along.
+    @Test func aDepositWithoutAnAmountIsNeitherCertainNorAGain() async throws {
+        let store = try await StoreFx.seeded()
+        let today = Self.today, paidIn = today.adding(days: -2)
+        try await store.upsertAccounts([Account(id: "brk", itemID: "item1", name: "Brokerage", kind: .investment, subtype: "brokerage",
+                                                currentCents: 150_000)])
+        // The chart starts with the bank's first row.
+        try await store.applyTransactionSync(itemID: "item1", added: [StoreFx.txn("t", day: today.adding(days: -50))], modified: [],
+                                             removedIDs: [], nextCursor: "c1")
+        let fund = Security(id: "f", ticker: "FND", name: "Fund", type: "etf")
+        let cash = Security(id: "c", ticker: "CUR:USD", name: "Cash", type: "cash")
+        try await store.replaceHoldings(accountIDs: ["brk"], holdings: [
+            Holding(accountID: "brk", securityID: "f", quantity: 10, price: 100, valueCents: 100_000),
+            Holding(accountID: "brk", securityID: "c", quantity: 500, price: 1, valueCents: 50_000),
+        ], securities: [fund, cash])
+        func rows(_ deposit: InvestmentTxn) async throws {
+            try await store.replaceInvestmentTxns(accountIDs: ["brk"], from: today.adding(days: -60), through: today, txns: [
+                InvestmentTxn(id: "b", accountID: "brk", securityID: "f", day: today.adding(days: -30), type: "buy", quantity: 1,
+                              price: 100, amountCents: 10_000), deposit,
+            ], securities: [])
+        }
+        try await store.upsertSnapshots([(-4, 100_000), (-3, 100_000), (-2, 150_000), (-1, 150_000), (0, 150_000)].map {
+            BalanceSnapshot(accountID: "brk", day: today.adding(days: $0.0), balanceCents: $0.1, source: .live)
+        })
+        let closes = DayRange(today.adding(days: -60), today).days.map { IndexClose(day: $0, close: 100) }
+        func chart() async throws -> (growth: Double?, before: InvestmentsSource?) {
+            let shown = Shown()
+            await Self.pipeline(store, nil, shown: shown, prices: { _ in MarketPrices(bySecurity: ["f": closes]) }).recompute()
+            let days = try #require(shown.passes.last).insights.netWorthDays
+            let growth = days.compactMap(\.investmentsGrowth)
+            return (growth.last, days.first { $0.day == today.adding(days: -10) }?.investmentsSource)
+        }
+        func deposit(_ cents: Cents, incomplete: Bool?) -> InvestmentTxn {
+            InvestmentTxn(id: "d", accountID: "brk", day: paidIn, type: "cash", subtype: "deposit", quantity: 0, price: 0,
+                          amountCents: cents, incomplete: incomplete)
+        }
+        try await rows(deposit(-50_000, incomplete: nil))
+        let known = try await chart()
+        #expect(known.growth == 1 && known.before == .rebuilt, "\(known)")
+        try await rows(deposit(0, incomplete: true))
+        let unknown = try await chart()
+        #expect(unknown.growth == 1 && unknown.before == .estimated, "\(unknown)")
+    }
+
     /// Out of date by the record a relaunched app reads (a new pipeline on the same settings), and by this one's.
     static func marked(_ pipeline: LedgerPipeline, _ store: StoreActor, _ defaults: Defaults) -> Bool {
         let relaunched = Self.pipeline(store, defaults, shown: Shown())

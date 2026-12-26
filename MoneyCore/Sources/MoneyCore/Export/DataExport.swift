@@ -184,6 +184,9 @@ public struct DataExport: Sendable {
         return ledger.securities.first { $0.id == id }
     }
 
+    /// 0 is no price.
+    private static func price(_ price: Decimal) -> ExportCell { price == 0 ? .empty : .dollars(price) }
+
     /// Biggest first.
     public func holdings(_ r: ExportRequest) -> [Holding] {
         ledger.holdings.filter { h in
@@ -196,9 +199,9 @@ public struct DataExport: Sendable {
         let rows = holdings(r).map { h -> [ExportCell] in
             let s = security(h.securityID)
             return [.text(insights.accountName(h.accountID)), Self.text(s?.ticker), .text(s?.name ?? "Unknown"), Self.text(s?.type),
-                    .number(h.quantity), .dollars(h.price), h.priceAsOf.map(ExportCell.day) ?? .empty, .money(h.valueCents),
-                    h.costBasisCents.map(ExportCell.money) ?? .empty,
-                    h.costBasisCents.map { .money(h.valueCents - $0) } ?? .empty]
+                    h.reportedQuantity.map(ExportCell.number) ?? .empty, Self.price(h.price),
+                    h.priceAsOf.map(ExportCell.day) ?? .empty, h.reportedValueCents.map(ExportCell.money) ?? .empty,
+                    h.costBasisCents.map(ExportCell.money) ?? .empty, h.gainCents.map(ExportCell.money) ?? .empty]
         }
         return ExportTable(dataset: .holdings, columns: [
             .init(title: "Account", width: 26), .init(title: "Ticker", width: 8), .init(title: "Name", width: 36),
@@ -222,8 +225,8 @@ public struct DataExport: Sendable {
         let rows = activity(r).map { t -> [ExportCell] in
             let s = security(t.securityID)
             return [.day(t.day), .text(insights.accountName(t.accountID)), Self.text(s?.ticker), Self.text(s?.name),
-                    .text(t.type.capitalized), Self.text(t.subtype?.capitalized), .number(t.quantity), .dollars(t.price),
-                    .money(-t.amountCents), t.feesCents.map(ExportCell.money) ?? .empty]
+                    .text(t.type.capitalized), Self.text(t.subtype?.capitalized), t.reportedQuantity.map(ExportCell.number) ?? .empty,
+                    Self.price(t.price), t.reportedAmountCents.map { .money(-$0) } ?? .empty, t.feesCents.map(ExportCell.money) ?? .empty]
         }
         return ExportTable(dataset: .investmentActivity, columns: [
             .init(title: "Date", width: 12), .init(title: "Account", width: 26), .init(title: "Ticker", width: 8),

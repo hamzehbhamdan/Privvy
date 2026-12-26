@@ -28,6 +28,7 @@ public actor MockPlaidAPI: PlaidAPI {
     private var extraTransactions: [String: [PlaidTransaction]] = [:]
     private var extraInvestment: [PlaidInvestmentTransaction] = []
     private var soldSecurities: [PlaidSecurity] = []
+    private var extraHoldings: [PlaidHolding] = []
     private var removedInvestmentIDs: Set<String> = []
     private var linkCounter = 0
 
@@ -75,6 +76,9 @@ public actor MockPlaidAPI: PlaidAPI {
         extraInvestment += transactions
         soldSecurities += securities
     }
+
+    /// A position the bank lists besides the synthetic ones (served by `getHoldings`).
+    public func appendHoldings(_ holdings: [PlaidHolding]) { extraHoldings += holdings }
 
     /// A trade the bank canceled: it is no longer returned.
     public func removeInvestmentTransaction(id: String) { removedInvestmentIDs.insert(id) }
@@ -191,7 +195,7 @@ public actor MockPlaidAPI: PlaidAPI {
         let accounts = bank.accounts(for: institutionID)
         let ids = Set(accounts.filter { $0.type == "investment" }.map(\.accountId))
         guard !ids.isEmpty else { throw PlaidError.productUnavailable(code: "PRODUCTS_NOT_SUPPORTED") }
-        return HoldingsGetResponse(accounts: accounts, holdings: bank.holdings.filter { ids.contains($0.accountId) },
+        return HoldingsGetResponse(accounts: accounts, holdings: (bank.holdings + extraHoldings).filter { ids.contains($0.accountId) },
                                    securities: bank.securities)
     }
 

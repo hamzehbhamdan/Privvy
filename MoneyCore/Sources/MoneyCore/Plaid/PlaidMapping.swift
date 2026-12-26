@@ -145,19 +145,68 @@ extension PlaidSecurity {
 }
 
 extension PlaidHolding {
-    /// Value comes from `institution_value` (what the institution reports), not quantity × price.
-    public func toDomain() -> Holding {
-        Holding(accountID: accountId, securityID: securityId, quantity: quantity, price: institutionPrice,
-                priceAsOf: institutionPriceAsOf.flatMap { DayKey(iso: $0) },
-                valueCents: PlaidMoney.cents(institutionValue), costBasisCents: PlaidMoney.cents(costBasis))
+    /// Kinds with a price per share. A bond's can be per $100 of its face value.
+    static let pricedPerShare: Set<String> = ["equity", "etf", "mutual fund", "cryptocurrency", "cash"]
+
+    /// Value comes from `institution_value` (what the institution reports), not quantity × price. When one of the three is
+    /// missing the other two give it, for a `security` priced per share. Without a value, or a number of shares (cash needs
+    /// none), the holding is `incomplete`.
+    public func toDomain(security: Security? = nil) -> Holding {
+        var (shares, price, value) = (quantity, institutionPrice, institutionValue)
+        if pricedPerShare(security), let price {
+            if let shares { value = value ?? shares * price }
+            if let value, price != 0 { shares = shares ?? PlaidMoney.round(value / price, places: 6) }
+        }
+        if let shares, let value, shares != 0 { price = price ?? PlaidMoney.round(value / shares, places: 6) }
+        let whole = value != nil && (shares != nil || InvestmentBackfill.isCash(security))
+        return Holding(accountID: accountId, securityID: securityId, quantity: shares ?? 0, price: price ?? 0,
+                       priceAsOf: institutionPriceAsOf.flatMap { DayKey(iso: $0) },
+                       valueCents: PlaidMoney.cents(value) ?? 0, costBasisCents: PlaidMoney.cents(costBasis),
+                       incomplete: whole ? nil : true)
+    }
+
+    private func pricedPerShare(_ security: Security?) -> Bool {
+        security?.type.map(Self.pricedPerShare.contains) ?? false
+    }
+}
+
+extension HoldingsGetResponse {
+    public func toDomain() -> (holdings: [Holding], securities: [Security]) {
+        let named = securities.map { $0.toDomain() }
+        let byID = Dictionary(named.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        return (holdings.map { $0.toDomain(security: byID[$0.securityId]) }, named)
     }
 }
 
 extension PlaidInvestmentTransaction {
+    /// Without an amount, or a number of shares where some may have moved, the row is `incomplete`. A price of 0 is none.
     public func toDomain() -> InvestmentTxn? {
         guard let day = DayKey(iso: date) else { return nil }
+        let whole = amount != nil && (quantity != nil || !canMoveShares)
         return InvestmentTxn(id: investmentTransactionId, accountID: accountId, securityID: securityId, day: day,
-                             type: type, subtype: subtype, quantity: quantity, price: price,
-                             amountCents: PlaidMoney.cents(amount), feesCents: PlaidMoney.cents(fees))
+                             type: type ?? typeFromWhatMoved, subtype: subtype, quantity: quantity ?? 0, price: price ?? 0,
+                             amountCents: PlaidMoney.cents(amount) ?? 0, feesCents: PlaidMoney.cents(fees),
+                             incomplete: whole ? nil : true)
+    }
+
+    /// Plaid's `cash` and `fee` rows move money. An `adjustment` is a change in the number of shares, whichever type it's under.
+    private var canMoveShares: Bool {
+        switch type {
+        case "buy", "sell": true
+        case "cash", "fee": subtype == "adjustment"
+        default: securityId != nil
+        }
+    }
+
+    /// The type of a row that has none, by Plaid's definitions of them: a purchase brings shares in and takes money out, a
+    /// sale the reverse, a transfer changes a position some other way, and cash is only money. "" when that takes a number
+    /// the row doesn't have.
+    private var typeFromWhatMoved: String {
+        guard let shares = quantity ?? (canMoveShares ? nil : 0) else { return "" }
+        if shares == 0 { return "cash" }
+        guard let amount else { return "" }
+        if shares > 0, amount > 0 { return "buy" }
+        if shares < 0, amount < 0 { return "sell" }
+        return "transfer"
     }
 }

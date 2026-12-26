@@ -41,7 +41,7 @@ extension SyntheticBankBuilder {
 
     private func makeAccounts(holdings: [PlaidHolding]) -> [PlaidAccount] {
         func total(_ account: String) -> Decimal {
-            holdings.filter { $0.accountId == account }.reduce(Decimal(0)) { $0 + $1.institutionValue }
+            holdings.filter { $0.accountId == account }.reduce(Decimal(0)) { $0 + ($1.institutionValue ?? 0) }
         }
         func card(_ id: String, name: String, official: String, mask: String, limitCents: Int64) -> PlaidAccount {
             let owed = balances[id] ?? 0

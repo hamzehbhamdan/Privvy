@@ -81,7 +81,7 @@ struct SyntheticBankTests {
         }
         for id in [Ids.retirement401k, Ids.ira] {
             let account = bank.accounts.first { $0.accountId == id }!
-            let value = bank.holdings.filter { $0.accountId == id }.reduce(Decimal(0)) { $0 + $1.institutionValue }
+            let value = bank.holdings.filter { $0.accountId == id }.reduce(Decimal(0)) { $0 + ($1.institutionValue ?? 0) }
             #expect(account.balances.current == value && value > 0)
         }
     }

@@ -657,6 +657,28 @@ struct AskToolsTests {
         #expect(r.sentence.contains("your cash and debts went up"), "\(r.sentence)")
     }
 
+    /// A holding whose value the bank left out may be the biggest, so the list says it isn't in it.
+    @Test func investmentsSayWhenAHoldingsValueIsMissing() {
+        let base = CLIQueriesTests.insights()
+        func ask(missing: (Holding) -> Bool) -> AskResult {
+            var ledger = base.ledger
+            for i in ledger.holdings.indices where missing(ledger.holdings[i]) {
+                ledger.holdings[i].valueCents = 0
+                ledger.holdings[i].incomplete = true
+            }
+            return AskData(insights: Insights(ledger: ledger, netWorthDays: base.netWorthDays, today: base.today)).investments()
+        }
+        let apple = base.ledger.securities.first { $0.ticker == "AAPL" }?.id
+        let one = ask { $0.securityID == apple }
+        let note = "Your bank left out what 1 of the 2 holdings is worth."
+        #expect(one.sentence.hasSuffix("\nBiggest holdings:\n- Total Market Fund (VTI) $2,625.00\n\(note)"), "\(one.sentence)")
+        #expect(one.detail.contains(note) && !one.detail.contains("Your biggest holding is"), "\(one.detail)")
+        let none = ask { _ in true }
+        #expect(none.sentence == "Your 1 account hold $30,000.00. It's up $500.00 since Nov 20, which includes any money you added or withdrew."
+                + "\nYour bank left out what the 2 holdings are worth.", "\(none.sentence)")
+        #expect(!none.detail.contains("unknown"), "\(none.detail)")
+    }
+
     // MARK: A guess keeps its caveat
 
     private static func guessed(_ r: AskResult, _ label: String) {

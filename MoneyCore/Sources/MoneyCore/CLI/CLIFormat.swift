@@ -301,7 +301,7 @@ public enum CLIFormat {
                 var t = CLITable([("Account", .left), ("Ticker", .left), ("Name", .left), ("Quantity", .right),
                                   ("Price", .right), ("Value", .right), ("Cost basis", .right), ("Gain", .right)])
                 for h in p.holdings {
-                    t.add([h.account, h.ticker ?? "", h.name, h.quantity, opt(h.priceCents), m(h.valueCents),
+                    t.add([h.account, h.ticker ?? "", h.name, h.quantity ?? "-", opt(h.priceCents), opt(h.valueCents),
                            opt(h.costBasisCents), h.gainCents.map(signed) ?? "-"],
                           styles: [7: h.gainCents.flatMap { gain(Double($0)) }])
                 }
