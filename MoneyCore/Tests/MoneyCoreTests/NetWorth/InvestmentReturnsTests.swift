@@ -110,6 +110,20 @@ import Testing
         #expect(!unknown(txn("b", 1, "buy", "buy", 0, security: "fund", qty: 2), plan, with: [paidIn]))
     }
 
+    /// The rebuilt days leave these as they are, so the money behind them can't be told from a gain or a loss.
+    @Test func sharesOfAnUnnamedFundLeaveADaysReturnUnknown() {
+        let plan = Account(id: "k", itemID: "i", name: "401(k)", kind: .investment, subtype: "401k")
+        func unknown(_ t: InvestmentTxn, _ account: Account) -> Bool {
+            !InvestmentReturns.unknownFlowDays(account: account, txns: [t], securities: [], from: d0, today: d0.adding(days: 5)).isEmpty
+        }
+        #expect(unknown(txn("b", 1, "buy", "buy", 50_000, account: "k", qty: 2, price: 250), plan))
+        #expect(unknown(txn("t", 1, "transfer", "transfer", 0, qty: 2, price: 250), brokerage))
+        // A trade is the account's own doing, and this transfer's amount is known.
+        #expect(!unknown(txn("b", 1, "buy", "buy", 50_000, qty: 2, price: 250), brokerage))
+        #expect(!unknown(txn("t", 1, "transfer", "transfer", -50_000, qty: 2, price: 250), brokerage))
+        #expect(!unknown(txn("b", 1, "buy", "buy", 50_000, account: "k", security: "fund", qty: 2, price: 250), plan))
+    }
+
     /// Shares moved in kind count for what they were priced at, so without a price nobody knows how much came in.
     @Test func sharesMovedInWithoutAPriceAreAnUnknownAmount() {
         let moved = [txn("k", 2, "transfer", "transfer", 0, security: "vti", qty: 10), txn("k2", 3, "transfer", "transfer", 0, security: "vti", qty: 10, price: 250)]

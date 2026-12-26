@@ -269,6 +269,50 @@ struct PlaidDecodingTests {
         #expect(holding("etf", quantity: 10, price: 0, value: 0).reportedValueCents == 0)
     }
 
+    // MARK: A security listed more than once
+
+    private func part(_ quantity: Decimal?, _ value: Decimal?, cost: Decimal? = nil, price: Decimal? = nil, account: String = "inv",
+                      security: String = "s1") -> PlaidHolding {
+        PlaidHolding(accountId: account, securityId: security, quantity: quantity, institutionPrice: price, institutionValue: value, costBasis: cost)
+    }
+    private func holdings(_ type: String, _ parts: PlaidHolding...) -> [Holding] {
+        HoldingsGetResponse(holdings: parts, securities: ["s1", "s2"].map { PlaidSecurity(securityId: $0, name: "Fund", type: type) }).toDomain().holdings
+    }
+
+    /// A plan can list a fund once per contribution source. Plaid says to add up the shares, value and cost.
+    @Test func partsOfOneHoldingAreAddedUp() {
+        let held = holdings("etf", part(10, 250, cost: 200, price: 25), part(1, 40, security: "s2"), part(4, 100, cost: 90, price: 25),
+                            part(2, 50, account: "ira"), part(6, 150, cost: 150, price: 25))
+        #expect(held == holdings("etf", part(20, 500, cost: 440, price: 25), part(1, 40, security: "s2"), part(2, 50, account: "ira")))
+        #expect(held.count == 3 && held.first?.gainCents == 6_000)
+    }
+
+    /// A sum without one of its parts would look like the whole.
+    @Test func aNumberMissingFromAPartIsMissingFromTheSum() throws {
+        let noCost = try #require(holdings("etf", part(10, 250, cost: 200), part(4, 100)).first)
+        #expect(noCost.valueCents == 35_000 && noCost.costBasisCents == nil && noCost.incomplete == nil)
+        for parts in [[part(10, nil), part(4, 100)], [part(4, 100), part(10, nil)]] {
+            let noValue = try #require(holdings("fixed income", parts[0], parts[1], part(1, 25)).first)
+            #expect(noValue.incomplete == true && noValue.reportedValueCents == nil && noValue.reportedQuantity == 15)
+        }
+        for parts in [[part(nil, 250), part(4, 100)], [part(4, 100), part(nil, 250)]] {
+            let noShares = try #require(holdings("fixed income", parts[0], parts[1], part(1, 25)).first)
+            #expect(noShares.incomplete == true && noShares.reportedValueCents == 37_500 && noShares.reportedQuantity == nil)
+        }
+        // No shares can't be worth $100, so how many there are isn't known.
+        let odd = try #require(holdings("etf", part(0, 100), part(4, 100)).first)
+        #expect(odd.incomplete == true && odd.reportedValueCents == 20_000 && odd.reportedQuantity == nil)
+        let cash = try #require(holdings("cash", part(nil, 250), part(100, 100)).first)
+        #expect(cash.incomplete == nil && cash.valueCents == 35_000)
+    }
+
+    /// The price is the same fund's, so any part's will do.
+    @Test func aPriceMissingFromAPartComesFromAnother() {
+        for held in [holdings("fixed income", part(0, 0), part(4, 100, price: 98)), holdings("fixed income", part(4, 100, price: 98), part(0, 0))] {
+            #expect(held.map(\.price) == [98])
+        }
+    }
+
     /// Rows with nothing missing are stored and synced as they were before the mark existed.
     @Test func completeRowsAreWrittenWithoutTheMark() throws {
         let json = try String(decoding: JSONEncoder().encode([trade("buy", quantity: 2, amount: 200)]), as: UTF8.self)

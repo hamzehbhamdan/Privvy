@@ -82,16 +82,33 @@ struct IncrementalSyncTests {
         #expect(held.count > 1 && held.filter { $0.incomplete == true }.count == 1)
     }
 
+    /// The bank lists a fund again for another contribution source: what's stored is all of it.
+    @Test func aFundListedTwiceIsStoredWhole() async throws {
+        let rig = TestWorld.rig()
+        _ = try await TestWorld.link(rig, "ins_summit")
+        _ = await rig.engine.syncAll(mode: .full)
+        let listed = try #require(await rig.mock.bank.holdings.first { $0.accountId == "acc_401k" })
+        let before = try #require(await rig.store.holdings.first { $0.accountID == "acc_401k" && $0.securityID == listed.securityId })
+        await rig.mock.appendHoldings([PlaidHolding(accountId: "acc_401k", securityId: listed.securityId, quantity: 3, institutionPrice: 7,
+                                                    institutionValue: 21)])
+        _ = await rig.engine.syncAll(mode: .full)
+        let stored = await rig.store.holdings.filter { $0.accountID == "acc_401k" && $0.securityID == listed.securityId }
+        #expect(stored.count == 1)
+        #expect(stored.first?.quantity == before.quantity + 3 && stored.first?.valueCents == before.valueCents + 2_100)
+    }
+
     /// What kind of holding it is, which says whether its price is per share, comes from the same answer.
     @Test func aHoldingsMissingValueIsWorkedOutWithItsKind() async throws {
         let rig = TestWorld.rig()
         _ = try await TestWorld.link(rig, "ins_summit")
         let fund = try #require(await rig.mock.bank.securities.first { ["etf", "mutual fund"].contains($0.type ?? "") })
-        let listed = Set(await rig.mock.bank.holdings.filter { $0.accountId == "acc_401k" }.map(\.securityId))
+        let listed = await rig.mock.bank.holdings.filter { $0.accountId == "acc_401k" && $0.securityId == fund.securityId }
+            .compactMap { PlaidMoney.cents($0.institutionValue) }.reduce(0, +)
         await rig.mock.appendHoldings([PlaidHolding(accountId: "acc_401k", securityId: fund.securityId, quantity: 3, institutionPrice: 7)])
         _ = await rig.engine.syncAll(mode: .full)
-        #expect(await rig.store.holdings.contains { $0.securityID == fund.securityId && $0.valueCents == 2_100 && $0.incomplete == nil })
-        #expect(!listed.isEmpty)
+        #expect(await rig.store.holdings.contains {
+            $0.accountID == "acc_401k" && $0.securityID == fund.securityId && $0.valueCents == listed + 2_100 && $0.incomplete == nil
+        })
     }
 
     // MARK: Funds sold since

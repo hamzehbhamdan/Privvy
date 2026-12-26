@@ -126,6 +126,29 @@ import Testing
         #expect(r.values[d(3)] == 65_000)
     }
 
+    /// What was sold isn't known, only that it brought in $400, which a later purchase used.
+    @Test func moneyFromAPlansUnknownSalePaysForALaterBuy() {
+        let holdings = [holding("aaa", qty: 10, price: 100, value: 100_000)]
+        let bought = txn("b", 2, "buy", sec: "aaa", qty: 4, price: 100, amount: 40_000)
+        let unnamed = txn("s", 4, "sell", qty: -8, price: 50, amount: -40_000)
+        var countless = txn("s", 4, "sell", sec: "bbb", amount: -40_000)
+        countless.incomplete = true
+        for sale in [unnamed, countless] {
+            let r = runPlan(plan(), holdings: holdings, txns: [bought, sale])
+            #expect((0...6).map { r.values[d($0)] } == Array(repeating: 100_000, count: 7), "\(sale)")
+            #expect((0...6).map { r.sources[d($0)] } == Array(repeating: .rebuilt, count: 5) + [.estimated, .estimated], "\(sale)")
+        }
+    }
+
+    /// One unnamed fund exchanged for another leaves the plan's worth, and the cash it kept, as they were.
+    @Test func aPlansUnnamedExchangeChangesNothing() {
+        let holdings = [holding("aaa", qty: 10, price: 100, value: 100_000), holding("usd", qty: 50, price: 1, value: 5_000)]
+        let r = runPlan(plan(), holdings: holdings, txns: [txn("s", 3, "sell", qty: -4, price: 100, amount: -40_000),
+                                                           txn("b", 3, "buy", qty: 8, price: 50, amount: 40_000)])
+        #expect(Set(r.values.values) == [105_000])
+        #expect(r.sources[d(3)] == .rebuilt && r.sources[d(4)] == .estimated)
+    }
+
     @Test func planThatReportsContributionsWalksBackAsBefore() {
         let holdings = [holding("aaa", qty: 10, price: 100, value: 100_000)]
         let txns = [txn("c", 3, "cash", sub: "contribution", amount: -40_000),

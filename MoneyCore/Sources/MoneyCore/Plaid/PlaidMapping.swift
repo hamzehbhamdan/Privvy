@@ -171,10 +171,37 @@ extension PlaidHolding {
 }
 
 extension HoldingsGetResponse {
+    /// One holding per account and security. An account can list a security more than once, by contribution source or
+    /// vesting schedule, and Plaid says to add those up.
     public func toDomain() -> (holdings: [Holding], securities: [Security]) {
         let named = securities.map { $0.toDomain() }
         let byID = Dictionary(named.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        return (holdings.map { $0.toDomain(security: byID[$0.securityId]) }, named)
+        var out: [Holding] = []
+        var place: [[String]: Int] = [:]
+        for row in holdings {
+            let security = byID[row.securityId], part = row.toDomain(security: security)
+            let key = [part.accountID, part.securityID]
+            if let i = place[key] {
+                out[i] = out[i].adding(part, cash: InvestmentBackfill.isCash(security))
+            } else {
+                place[key] = out.count
+                out.append(part)
+            }
+        }
+        return (out, named)
+    }
+}
+
+extension Holding {
+    /// Both parts of one holding. A number missing from either is missing from the sum, which would look like the whole.
+    func adding(_ other: Holding, cash: Bool) -> Holding {
+        func sum<N: AdditiveArithmetic>(_ a: N?, _ b: N?) -> N? { a.flatMap { a in b.map { a + $0 } } }
+        let shares = sum(reportedQuantity, other.reportedQuantity), value = sum(reportedValueCents, other.reportedValueCents)
+        var both = price == 0 ? other : self   // it's the same security's price
+        (both.quantity, both.valueCents) = (shares ?? 0, value ?? 0)
+        both.costBasisCents = sum(costBasisCents, other.costBasisCents)
+        both.incomplete = value != nil && (shares != nil || cash) ? nil : true
+        return both
     }
 }
 

@@ -482,7 +482,48 @@ import Testing
         #expect(r.estimate?.reason == .noPrices(["Total Fund"]))
     }
 
+    // MARK: Trades that name no fund
+
+    /// Which fund it was isn't known, so its shares can't be undone. Undoing its money alone would put $400 of cash that
+    /// was never there into every earlier day.
+    @Test func aTradeThatNamesNoFundLeavesEarlierDaysEstimated() {
+        for row in [whole("buy", qty: 4, cents: 40_000), whole("sell", qty: -4, cents: -40_000), whole("buy", cents: 40_000)] {
+            let r = run(txns: [row], anchors: steadyReadings)
+            #expect(estimated(r) == Array(31...100), "\(row)")
+            #expect(r.estimate == InvestmentEstimate(stretch: HistoryStretch(from: nil, through: d(31)), reason: .missingAmounts))
+            #expect(Set(r.values.values) == [100_000], "\(row)")
+        }
+    }
+
+    /// Money that came with them is still undone.
+    @Test func sharesOfAnUnnamedFundThatMoveInLeaveEarlierDaysEstimated() {
+        let inKind = run(txns: [whole("transfer", "transfer", qty: 4)], anchors: steadyReadings)
+        #expect(estimated(inKind) == Array(31...100) && inKind.estimate?.reason == .missingAmounts)
+        #expect(Set(inKind.values.values) == [100_000])
+        let valued = run(txns: [whole("transfer", "transfer", qty: 4, cents: -40_000)], anchors: steadyReadings)
+        #expect(estimated(valued) == Array(31...100))
+        #expect(valued.values[d(30)] == 100_000 && valued.values[d(31)] == 60_000)
+        #expect(estimated(run(txns: [whole("transfer", "split", qty: 4)], anchors: steadyReadings)) == Array(31...100))
+        #expect(estimated(run(txns: [whole("fee", "adjustment", qty: 4)], anchors: steadyReadings)) == Array(31...100))
+    }
+
+    /// Money has no fund to name, whether or not the bank counts its units.
+    @Test func moneyWithoutAFundIsCertain() {
+        for row in [whole("cash", "deposit", cents: -40_000), whole("cash", "deposit", qty: 400, cents: -40_000),
+                    whole("transfer", "transfer", cents: -40_000), whole("transfer", "transfer", qty: 400, cents: -40_000)] {
+            let r = run(txns: [row], anchors: steadyReadings)
+            #expect(estimated(r) == [] && r.estimate == nil, "\(row)")
+            #expect(r.values[d(31)] == 60_000, "\(row)")
+        }
+        #expect(estimated(run(txns: [whole("fee", "account fee", qty: 1, cents: 500), whole("buy")], anchors: steadyReadings)) == [])
+    }
+
     // MARK: Amounts the bank leaves out
+
+    /// A row with nothing missing but the fund's name.
+    func whole(_ type: String, _ subtype: String? = nil, qty: Decimal = 0, cents: Cents = 0) -> InvestmentTxn {
+        InvestmentTxn(id: "\(type)30", accountID: "inv", day: d(30), type: type, subtype: subtype, quantity: qty, price: 0, amountCents: cents)
+    }
 
     /// A row without its shares or its amount, which are 0 here.
     func partial(_ back: Int, _ type: String, _ subtype: String? = nil, _ sid: String? = "f", qty: Decimal = 0, cents: Cents = 0) -> InvestmentTxn {
@@ -625,7 +666,7 @@ import Testing
         #expect(words(.noPrices(["A", "B"])) == "no usable prices for A and B in Harbor Brokerage")
         #expect(words(.noPrices(["A", "B", "C", "D"])) == "no usable prices for A and 3 other funds in Harbor Brokerage")
         #expect(words(.noPrices(["A"]), pricesOn: false) == "fund prices for Harbor Brokerage aren't looked up (Settings)")
-        #expect(words(.missingAmounts) == "Harbor Brokerage left out some shares or amounts")
+        #expect(words(.missingAmounts) == "Harbor Brokerage left out some shares, amounts or fund names")
         #expect(words(.mayHaveSplit(["Total Fund"])) == "Total Fund in Harbor Brokerage may have split, so its earlier share count is a guess")
         #expect(words(.mayHaveSplit(["A", "B"])) == "A and B in Harbor Brokerage may have split, so their earlier share counts are a guess")
     }

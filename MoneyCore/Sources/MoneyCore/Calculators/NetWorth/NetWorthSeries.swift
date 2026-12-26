@@ -218,7 +218,7 @@ public struct InvestmentHistoryGap: Equatable, Sendable {
         case .noPrices where !pricesOn: return "fund prices for \(accountName) aren't looked up (Settings)"
         case .noPrices(let funds):
             return "no usable \(funds.count > 1 ? "prices" : "price") for \(names(funds)) in \(accountName)"
-        case .missingAmounts: return "\(accountName) left out some shares or amounts"
+        case .missingAmounts: return "\(accountName) left out some shares, amounts or fund names"
         case .mayHaveSplit(let funds):
             return "\(names(funds)) in \(accountName) may have split, so "
                 + (funds.count > 1 ? "their earlier share counts are a guess" : "its earlier share count is a guess")

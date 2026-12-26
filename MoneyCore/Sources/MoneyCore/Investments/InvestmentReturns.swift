@@ -48,7 +48,8 @@ public enum InvestmentReturns {
     }
 
     /// The days money may have moved in or out by an amount nobody knows: the bank left it out, or shares moved in kind
-    /// without a price. A payout, fee, trade or corporate action isn't outside money, except a workplace plan's buys.
+    /// without a price. Shares of an unnamed fund count too: the rebuilt days don't show them moving. A payout, fee, trade
+    /// or corporate action isn't outside money, except a workplace plan's buys.
     public static func unknownFlowDays(account: Account, txns: [InvestmentTxn], securities: [Security], from start: DayKey,
                                        today: DayKey) -> Set<DayKey> {
         let byID = Dictionary(securities.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -56,11 +57,12 @@ public enum InvestmentReturns {
         func isUnknown(_ t: InvestmentTxn) -> Bool {
             let sub = (t.subtype ?? "").lowercased()
             switch t.type.lowercased() {
-            case "buy": return payroll && t.incomplete == true
+            case "buy": return payroll && (t.incomplete == true || InvestmentBackfill.namesNoFund(t))
             case "sell", "fee": return false
             case "cash": return t.incomplete == true && (sub.isEmpty || flowCashSubtypes.contains(sub))
             case "transfer":
-                guard !corporateActions.contains(sub), t.amountCents == 0, t.quantity * t.price == 0 else { return false }
+                guard !corporateActions.contains(sub), t.amountCents == 0,
+                      t.quantity * t.price == 0 || t.securityID == nil else { return false }
                 return t.incomplete == true || t.quantity != 0 && !InvestmentBackfill.isCash(t.securityID.flatMap { byID[$0] })
             default: return t.incomplete == true
             }
