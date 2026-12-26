@@ -192,6 +192,196 @@ import Testing
         #expect(r.estimate == InvestmentEstimate(stretch: HistoryStretch(from: nil, through: d(11)), reason: .noHoldings))
     }
 
+    // MARK: Splits
+
+    /// Shares a split (or a row the bank files as something else) added, without money or a price.
+    func split(_ back: Int, _ qty: Decimal, _ sid: String = "f", subtype: String = "split") -> InvestmentTxn {
+        InvestmentTxn(id: "\(subtype)\(back)", accountID: "inv", securityID: sid, day: d(back), type: "transfer", subtype: subtype,
+                      quantity: qty, price: 0, amountCents: 0)
+    }
+    /// `qty` shares of the fund held today, whose closes never moved from `close`. Trades at the market price only turn
+    /// cash into shares and back, so the account was worth the same every day.
+    func steady(_ qty: Decimal, at close: Decimal, _ txns: [InvestmentTxn]) -> (r: InvestmentBackfillResult, worth: Cents) {
+        let worth = Cents(NSDecimalNumber(decimal: qty * close * 100).doubleValue.rounded())
+        let r = run([holding(qty: qty, price: close, value: worth)], txns: txns, anchors: [live(0, worth)],
+                    prices: ["f": flat(NSDecimalNumber(decimal: close).doubleValue)])
+        return (r, worth)
+    }
+    let maySplit = InvestmentEstimate.Reason.mayHaveSplit(["Total Fund"])
+
+    /// Bought and partly sold before a 10-for-1 split: the closes are in the new shares, the trades in the old.
+    @Test func tradesBeforeASplitCountInTodaysShares() {
+        let (r, worth) = steady(60, at: 95, [trade("b", 60, "f", qty: 10, price: 950), trade("s", 50, "f", qty: -4, price: 950), split(40, 54)])
+        #expect(estimated(r) == [] && r.estimate == nil)
+        #expect(Set(r.values.values) == [worth])
+    }
+
+    @Test func tradesBeforeAReverseSplitCountInTodaysShares() {
+        let (r, worth) = steady(10, at: 100, [trade("b", 60, "f", qty: 100, price: 10), split(40, -90)])
+        #expect(estimated(r) == [] && r.estimate == nil)
+        #expect(Set(r.values.values) == [worth])
+    }
+
+    /// 2-for-1, then 10-for-1, with a purchase before, between and after them.
+    @Test func eachSplitCountsForTheTradesBeforeIt() {
+        let (r, worth) = steady(41, at: 95, [trade("a", 80, "f", qty: 1, price: 1_900), split(70, 1), trade("b", 50, "f", qty: 2, price: 950),
+                                             split(40, 36), trade("c", 20, "f", qty: 1, price: 95)])
+        #expect(estimated(r) == [])
+        #expect(Set(r.values.values) == [worth])
+    }
+
+    /// The split's row can post a few days late, after trades already in the new shares.
+    @Test func aTradeAtTheNewPriceBeforeTheSplitsRowIsInNewShares() {
+        let (r, worth) = steady(105, at: 95, [trade("a", 60, "f", qty: 10, price: 950), trade("b", 42, "f", qty: 5, price: 95), split(40, 90)])
+        #expect(estimated(r) == [])
+        #expect(Set(r.values.values) == [worth])
+    }
+
+    /// The bank lists no split. The price says there may have been one, so the count is only certain back to that trade.
+    /// What it cost still says about how many of today's shares it was.
+    @Test func aSplitTheBankDoesNotListLeavesEarlierDaysEstimated() {
+        for (qty, close, bought) in [(100, 95, trade("b", 60, "f", qty: 10, price: 950)), (10, 100, trade("b", 60, "f", qty: 100, price: 10)),
+                                     (40, 95, trade("b", 60, "f", qty: -10, price: 950))] as [(Decimal, Decimal, InvestmentTxn)] {
+            let (r, worth) = steady(qty, at: close, [bought])
+            #expect(estimated(r) == Array(61...100))
+            #expect(r.estimate == InvestmentEstimate(stretch: HistoryStretch(from: nil, through: d(61)), reason: maySplit))
+            #expect(Set(r.values.values) == [worth])
+        }
+    }
+
+    /// 1,000 shares held and 100 more bought at a tenth of the close: 110 are held after a 1-for-10 reverse split, so
+    /// the share count alone doesn't give it away.
+    @Test func aPurchaseFarBelowTheCloseMayComeBeforeAReverseSplit() {
+        let (r, worth) = steady(110, at: 100, [trade("b", 60, "f", qty: 100, price: 10)])
+        #expect(estimated(r) == Array(61...100))
+        #expect(r.estimate?.reason == maySplit)
+        #expect(r.values[d(70)] == worth)
+    }
+
+    /// Two purchases of 50 make 50 after a 1-for-2 reverse split: the later one seems to have bought all there is.
+    @Test func equalPurchasesBeforeAReverseSplitAreNotDiscounts() {
+        let (r, worth) = steady(50, at: 100, [trade("a", 80, "f", qty: 50, price: 50), trade("b", 60, "f", qty: 50, price: 50)])
+        #expect(estimated(r) == Array(61...100))
+        #expect(Set(r.values.values) == [worth])
+    }
+
+    /// Weeks before a split was listed, a price near today's is a deep discount or a mistake, not a late row.
+    @Test func aTradeLongBeforeASplitIsNotInNewShares() {
+        let half = steady(200, at: 95, [trade("b", 60, "f", qty: 50, price: 95), split(40, 100)])
+        #expect(estimated(half.r) == Array(61...100))
+        // 30% off, before a 3-for-2 split.
+        let third = steady(150, at: 100, [trade("b", 60, "f", qty: 20, price: 105), split(40, 50)])
+        #expect(estimated(third.r) == [])
+        #expect(third.r.values[d(70)] == 1_410_000)
+    }
+
+    /// Around the day its row carries, a trade can be on either side of the split. The price says which.
+    @Test func tradesAroundASplitsDayAreToldApartByTheirPrice() {
+        // Bought the day before, settled the day after.
+        let settled = steady(100, at: 95, [trade("b", 39, "f", qty: 10, price: 950), split(40, 90)])
+        // On the day itself, in new shares at an employee's price, with an older trade in the old ones.
+        let sameDay = steady(110, at: 100, [trade("a", 60, "f", qty: 10, price: 1_000), trade("b", 40, "f", qty: 10, price: 85), split(40, 90)])
+        // Just after a 3-for-2 split.
+        let after = steady(170, at: 100, [trade("a", 60, "f", qty: 100, price: 150), split(40, 50), trade("b", 38, "f", qty: 20, price: 100)])
+        #expect(estimated(settled.r) == [] && estimated(sameDay.r) == [] && estimated(after.r) == [])
+        #expect(Set(settled.r.values.values) == [settled.worth] && Set(after.r.values.values) == [after.worth])
+        #expect(sameDay.r.values[d(50)] == 1_000_000 + 85_000 && sameDay.r.values[d(70)] == 1_085_000)
+    }
+
+    /// A split that adds a tenth is within the prices' own noise, so no trade can confirm it.
+    @Test func aSplitTooSmallToConfirmIsNotCertain() {
+        let (r, _) = steady(110, at: 100, [trade("b", 60, "f", qty: 20, price: 110), split(40, 10)])
+        #expect(estimated(r) == Array(61...100))
+        #expect(r.estimate?.reason == maySplit)
+    }
+
+    /// Plaid doesn't say what a split's quantity counts. If it's the new total, or the ratio, the price won't agree.
+    @Test func aSplitRowThePriceDisagreesWithIsNotUsed() {
+        for quantity in [100, 10, 0] as [Decimal] {
+            let (r, worth) = steady(100, at: 95, [trade("b", 60, "f", qty: 10, price: 950), split(40, quantity)])
+            #expect(estimated(r) == Array(61...100))
+            #expect(r.estimate?.reason == maySplit)
+            #expect(Set(r.values.values) == [worth])
+        }
+    }
+
+    /// Without a price nothing says which shares a trade before a split was in.
+    @Test func aTradeWithoutAPriceBeforeASplitIsNotCertain() {
+        let moved = InvestmentTxn(id: "m", accountID: "inv", securityID: "f", day: d(60), type: "transfer", subtype: "transfer",
+                                  quantity: 4, price: 0, amountCents: 0)
+        let (r, worth) = steady(100, at: 95, [moved, split(40, 90)])
+        #expect(estimated(r) == Array(61...100))
+        #expect(r.estimate?.reason == maySplit)
+        #expect(r.values[d(60)] == worth && r.values[d(70)] == 570_000)
+        // No sign of a split: it's taken as it is.
+        #expect(estimated(steady(100, at: 95, [moved]).r) == [])
+        // An older trade shows there was one, on a day nobody knows.
+        #expect(estimated(steady(100, at: 95, [moved, trade("b", 80, "f", qty: 5, price: 950)]).r) == Array(61...100))
+    }
+
+    /// An employee plan sells its stock below the market. That's a discount, not a split: every share counts.
+    @Test func aDiscountIsNotASplit() {
+        // Usual discounts, with shares already held.
+        for price in [85, 60] as [Decimal] {
+            let (r, _) = steady(10, at: 100, [trade("b", 60, "f", qty: 5, price: price)])
+            #expect(estimated(r) == [] && r.estimate == nil)
+            #expect(r.values[d(70)] == 50_000 + Cents(NSDecimalNumber(decimal: price * 500).intValue))
+        }
+        // A deeper one that bought all there was, or with an older trade at the market price.
+        for older in [[], [trade("a", 80, "f", qty: 4, price: 100)]] {
+            let (r, _) = steady(older.isEmpty ? 5 : 20, at: 100, older + [trade("b", 60, "f", qty: 5, price: 40)])
+            #expect(estimated(r) == [] && r.estimate == nil)
+        }
+    }
+
+    @Test func aDiscountedPurchaseBeforeASplitIsCountedInTodaysShares() {
+        for (qty, close, bought, added) in [(200, 95, trade("b", 60, "f", qty: 10, price: 800), 180),
+                                            (20, 100, trade("b", 60, "f", qty: 100, price: 8), -180)] as [(Decimal, Decimal, InvestmentTxn, Decimal)] {
+            let (r, worth) = steady(qty, at: close, [bought, split(40, added)])
+            #expect(estimated(r) == [] && r.estimate == nil)
+            #expect(r.values[d(60)] == worth && r.values[d(70)] == worth / 2 + bought.amountCents)
+        }
+    }
+
+    /// Plaid's date is usually the settlement's: the price can be a close from days before.
+    @Test func aTradeSettledAfterTheMarketMovedFits() {
+        let closes = flat(80, 0...30) + flat(100, 31...100)
+        let r = run([holding(price: 80, value: 80_000)], txns: [trade("b", 30, "f", qty: 4, price: 100)], anchors: [live(0, 80_000)], prices: ["f": closes])
+        #expect(estimated(r) == [] && r.estimate == nil)
+    }
+
+    /// Plaid's `split` is for forward ones, so a reverse split can come as an adjustment, which gives no cause.
+    @Test func anAdjustmentCanBeASplit() {
+        let cut = split(40, -90, subtype: "adjustment")
+        // A trade before it settles the question.
+        let confirmed = steady(10, at: 100, [trade("b", 60, "f", qty: 100, price: 10), cut])
+        #expect(estimated(confirmed.r) == [])
+        #expect(Set(confirmed.r.values.values) == [confirmed.worth])
+        // Nothing does here.
+        let alone = steady(10, at: 100, [cut])
+        #expect(estimated(alone.r) == Array(41...100))
+        #expect(alone.r.estimate?.reason == maySplit)
+        #expect(Set(alone.r.values.values) == [alone.worth])
+        // Too small to be one.
+        let small = steady(10, at: 100, [split(40, 1, subtype: "adjustment")])
+        #expect(estimated(small.r) == [])
+        #expect(small.r.values[d(50)] == 90_000)
+    }
+
+    @Test func aSoldFundThatSplitIsPricedWhenTheBankListsTheSplit() {
+        let txns = [trade("b", 60, "s", qty: 10, price: 950), split(40, 90, "s"), trade("s", 20, "s", qty: -100, price: 95)]
+        let r = run(txns: txns, anchors: [live(0, 100_000)], prices: ["f": flat(100), "s": flat(95)])
+        #expect(estimated(r) == [] && r.estimate == nil)
+        #expect(r.values[d(50)] == 100_000 && r.values[d(70)] == 100_000)
+    }
+
+    /// Without prices nothing can be compared, and every day is an estimate for that reason already.
+    @Test func aSplitWithoutPricesIsNamedForThePrices() {
+        let r = run([holding(qty: 100, price: 95, value: 950_000)], txns: [trade("b", 60, "f", qty: 10, price: 950), split(40, 90)],
+                    anchors: [live(0, 950_000)], prices: [:])
+        #expect(r.estimate?.reason == .noPrices(["Total Fund"]))
+    }
+
     // MARK: Tickers to look up
 
     @Test func fundsSoldSinceAreLookedUpToo() {
@@ -251,5 +441,7 @@ import Testing
         #expect(words(.noPrices(["A", "B"])) == "no usable prices for A and B in Harbor Brokerage")
         #expect(words(.noPrices(["A", "B", "C", "D"])) == "no usable prices for A and 3 other funds in Harbor Brokerage")
         #expect(words(.noPrices(["A"]), pricesOn: false) == "fund prices for Harbor Brokerage aren't looked up (Settings)")
+        #expect(words(.mayHaveSplit(["Total Fund"])) == "Total Fund in Harbor Brokerage may have split, so its earlier share count is a guess")
+        #expect(words(.mayHaveSplit(["A", "B"])) == "A and B in Harbor Brokerage may have split, so their earlier share counts are a guess")
     }
 }

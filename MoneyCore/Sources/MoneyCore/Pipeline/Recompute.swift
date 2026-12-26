@@ -6,7 +6,7 @@ import Foundation
 public enum Recompute {
     /// Bumped when stored results (net worth days, checks) are computed differently, so the app reruns the
     /// pipeline once after an update instead of showing old numbers until the next sync.
-    public static let version = 13
+    public static let version = 14
 
     /// Item id that local (non-Plaid) recurring streams are stored under.
     public static let localRecurringItemID = "local"

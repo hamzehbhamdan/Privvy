@@ -345,7 +345,7 @@ Navigation: tab bar with Home, Spending, Budget (v1.1), Investments, Accounts, p
 
 **Home**
 
-- Net worth card: total, assets vs. debts bar, range control 1M / 3M / 6M / 1Y / All. 1M plots daily points, 3M weekly, longer ranges month-end. The investments line starts at the first reading. Estimated segments and the days around a balance that doesn't match (7.6c) are dashed, and the lines under the total name the account and the reason.
+- Net worth card: total, assets vs. debts bar, range control 1M / 3M / 6M / 1Y / All. 1M plots daily points, 3M weekly, longer ranges month-end. The investments line starts at the first reading. Estimated segments (a fund without a price, or one that may have split since) and the days around a balance that doesn't match (7.6c) are dashed, and the lines under the total name the account and the reason.
 - This week: 7-day strip of daily spending. Tap a day to list its transactions.
 - Budget (v1.1): left to spend and safe to spend per day.
 - Next 7 days: bills, card payments due, expected income.

@@ -21,6 +21,8 @@ public struct InvestmentEstimate: Equatable, Sendable {
         case noPrices([String])
         /// The rebuilt value didn't match one the account reported.
         case doesNotMatch
+        /// These funds, by name and largest first, have a trade that may be in the shares from before a split.
+        case mayHaveSplit([String])
     }
     /// The latest run of estimated days.
     public var stretch: HistoryStretch
@@ -64,8 +66,12 @@ public enum InvestmentBackfill {
     /// the last one), or hold the shares of a day this much earlier or later (a trade can reach the balance after the
     /// day it carries, or before it).
     static let readingSlackDays = 3
-    /// How far a sold fund's trades can be from that day's close and still vouch for its closes (`closesFit`).
-    static let soldPriceTolerance = 0.15
+    /// How far a trade can be from the close and still have been made at it (`countShares`).
+    static let tradePriceTolerance = 0.15
+    /// A trade's date is usually the day it settled, this many days after it was priced at most.
+    static let settlementDays = 3
+    /// Rows that can be a split. Plaid's `split` is a forward one; an adjustment is any change in the number of shares.
+    static let splitSubtypes: Set<String> = ["split", "adjustment"]
 
     /// First day to rebuild: the cash series' first day, or the earliest live or statement value if that's earlier,
     /// so statements older than the bank history still shape the chart. Never more than `maxDays` back.
@@ -84,7 +90,8 @@ public enum InvestmentBackfill {
     /// One account's value for each day from `start`. With holdings it's their walk back through the trades, checked
     /// against the balances the account reported (`HistoryFit`, as bank accounts are): where one doesn't match, the days
     /// from the match before it to the match after it are scaled to meet it and marked `.estimated`. So are days when a
-    /// fund held has no price. Without holdings every day but the reported ones is an estimate.
+    /// fund held has no price, or a split may have changed how many shares there were. Without holdings every day but the
+    /// reported ones is an estimate.
     public static func rebuild(account: Account, holdings: [Holding], securities: [Security], txns: [InvestmentTxn],
                                anchors: [BalanceSnapshot], prices: MarketPrices, from start: DayKey,
                                today: DayKey) -> InvestmentBackfillResult {
@@ -97,6 +104,7 @@ public enum InvestmentBackfill {
 
         var estimate: [Double]
         var unpriced: [[String]] = []  // holdings method: per day, the funds held without a real price
+        var unsure: [(fund: String, before: DayKey)] = []   // holdings method: the funds whose count is a guess before a day
         var matched = Set<DayKey>()    // anchors the walk agrees with
         let method: InvestmentBackfillMethod
         var errorFraction: Double?
@@ -110,6 +118,7 @@ public enum InvestmentBackfill {
                                     liveDays: liveDays)
             estimate = walk.values
             unpriced = walk.unpriced
+            unsure = walk.unsure
             var worst = 0.0
             let checks = realAnchors.map { a in
                 let anchor = Double(a.balanceCents), rebuilt = walked(for: a, in: walk, at: a.day.days(since: start))
@@ -151,7 +160,9 @@ public enum InvestmentBackfill {
         func reason(_ i: Int) -> InvestmentEstimate.Reason? {
             guard method == .holdings else { return .noHoldings }
             if missed.contains(days[i]) { return .doesNotMatch }
-            return unpriced[i].isEmpty ? nil : .noPrices(unpriced[i])
+            if !unpriced[i].isEmpty { return .noPrices(unpriced[i]) }
+            let guessed = unsure.filter { days[i] < $0.before }.map(\.fund)
+            return guessed.isEmpty ? nil : .mayHaveSplit(guessed)
         }
         for (i, day) in days.enumerated() {
             values[day] = Cents(max(0, estimate[i]).rounded())
@@ -326,25 +337,107 @@ public enum InvestmentBackfill {
         var values: [Double]
         /// The funds held that day without a real price, largest first.
         var unpriced: [[String]]
+        /// The funds whose share count is a guess before a day (`ShareCount.unsureBefore`), largest first.
+        var unsure: [(fund: String, before: DayKey)] = []
         /// For each day asked for, the shares and cash of the `readingSlackDays` days either side at that day's prices.
         var sharesAround: [Int: [Double]] = [:]
     }
 
-    /// Whether the closes found for a fund no longer held are the ones it traded at. Yahoo adjusts closes for later
-    /// splits, and a ticker can pass to another company. `trades`: the rows that move its shares.
-    ///
-    /// Some trade has to agree with that day's close, and every sale does. A purchase can be cheaper (an employee
-    /// plan's discount, an option), but one well above the close came before a split. One far below it can come before
-    /// a reverse split; then more shares were bought than ever left.
-    private static func closesFit(_ closes: [Double?], trades: [InvestmentTxn], from start: DayKey) -> Bool {
-        var left = Decimal(0), agrees = false
-        for t in trades.sorted(by: { $0.day > $1.day }) {
-            left -= t.quantity   // held before this trade
-            guard t.price > 0, t.day >= start, let close = closes[t.day.days(since: start)] else { continue }
-            let off = double(t.price) / close - 1
-            if abs(off) <= soldPriceTolerance { agrees = true } else if off > 0 || t.quantity < 0 { return false }
+    /// A fund's rows counted in today's shares, the unit its closes are in: Yahoo adjusts them for later splits.
+    private struct ShareCount {
+        /// The shares each row moved, by row id. A split moves none.
+        var moved: [String: Decimal] = [:]
+        /// Held before the oldest row.
+        var left: Decimal
+        /// Some trade was made at the close.
+        var agrees = false
+        /// How many shares were held before this day is a guess; nil when it isn't on any day.
+        var unsureBefore: DayKey?
+
+        mutating func doubt(before day: DayKey?) {
+            if let day { unsureBefore = max(unsureBefore ?? day, day) }
         }
-        return agrees && left > -0.01
+    }
+
+    /// Counts a fund's rows in today's shares, walking back from the ones held `today`.
+    ///
+    /// A trade at the close was made in today's shares. One before a split was made in the old ones, at a price as many
+    /// times higher. Plaid lists a forward split as shares coming in, but doesn't say what their number counts, that every
+    /// bank lists one, or how a reverse one shows. So the splits' rows only suggest how many of today's shares an old one
+    /// is, and the price of the trade before them has to agree. A trade whose price doesn't settle which shares it was in
+    /// counts as the ones its dollars bought, and the days before it are in doubt.
+    private static func countShares(held today: Decimal, rows: [InvestmentTxn], closes: [Double?], from start: DayKey) -> ShareCount {
+        var count = ShareCount(left: today)
+        var unit = Decimal(1)       // today's shares in one of the shares traded, at the row reached
+        var split: (added: Decimal, day: DayKey)?   // the splits passed since a trade was last counted in old shares
+        var unexplained: DayKey?    // the latest adjustment among them
+        var unpriced: DayKey?       // the latest trade without a price since one at the close
+
+        // A trade's price over the closes it may have been made at, the latest one last.
+        func ratios(_ t: InvestmentTxn) -> [Double] {
+            guard t.price > 0, t.day >= start else { return [] }
+            let i = t.day.days(since: start)
+            return closes[max(0, i - settlementDays)...i].compactMap { $0.map { double(t.price) / $0 } }
+        }
+        func atClose(_ t: InvestmentTxn, _ unit: Decimal) -> Bool {
+            ratios(t).contains { abs($0 / double(unit) - 1) <= tradePriceTolerance }
+        }
+        // A purchase below the close, as from an employee plan or an option. At about half the close or less it may come
+        // before a reverse split instead, unless it bought the first shares there were or an older trade was at the close.
+        func atDiscount(_ t: InvestmentTxn, _ unit: Decimal, nearSplit: Bool) -> Bool {
+            guard t.quantity > 0, let ratio = ratios(t).last.map({ $0 / double(unit) }), ratio < 1 else { return false }
+            if ratio * 2 > 1 + tradePriceTolerance { return true }
+            let bought = double(t.quantity * unit), older = rows.filter { $0.day < t.day && $0.subtype != "split" }
+            return !nearSplit && (older.contains { atClose($0, unit) }
+                || older.isEmpty && unpriced == nil && abs(double(count.left) - bought) <= 0.01 * bought)
+        }
+
+        // Newest first. A split is passed ahead of the trades it may still have been before.
+        func passed(_ t: InvestmentTxn) -> (DayKey, Int) {
+            splitSubtypes.contains(t.subtype ?? "") ? (t.day.adding(days: settlementDays), 1) : (t.day, 0)
+        }
+        for t in rows.sorted(by: { passed($0) > passed($1) }) where t.day >= start {
+            // An adjustment gives no reason for the change: a large one may be a split.
+            let adjusts = t.subtype == "adjustment" && t.price == 0 && t.amountCents == 0
+                && abs(double(t.quantity * unit)) > tradePriceTolerance * abs(double(count.left))
+            if t.subtype == "split" || adjusts {
+                split = ((split?.added ?? 0) + t.quantity, t.day)
+                if adjusts { unexplained = unexplained ?? t.day }
+                count.moved[t.id] = 0
+                continue
+            }
+            var old: Decimal?   // the unit before those splits; nil when their rows don't add up to one prices can tell
+            if let split {
+                let before = count.left / unit - split.added
+                if before != 0, count.left / before > 0, abs(double(count.left / before / unit) - 1) > tradePriceTolerance {
+                    old = count.left / before
+                }
+            }
+            // A split's row can carry another day than the split, so a trade this close can be on either side of it.
+            let near = split.map { t.day >= $0.day.adding(days: -settlementDays) } ?? false
+            let isNew = (split == nil || near) && (atClose(t, unit) || atDiscount(t, unit, nearSplit: near))
+            let isOld = old.map { atClose(t, $0) || !(near && atClose(t, unit)) && atDiscount(t, $0, nearSplit: near) } ?? false
+            if isNew != isOld {
+                if isOld { (unit, split) = (old ?? unit, nil) }
+                if atClose(t, unit) {
+                    count.agrees = true
+                    unpriced = nil
+                    if isOld { unexplained = nil }
+                }
+            } else if let ratio = ratios(t).last {
+                for day in [t.day, unpriced, unexplained] { count.doubt(before: day) }
+                (unit, split) = (Decimal(ratio), nil)
+            } else if split != nil {
+                count.doubt(before: t.day)
+                (unit, split) = (old ?? unit, nil)
+            } else {
+                unpriced = unpriced ?? t.day
+            }
+            count.moved[t.id] = t.quantity * unit
+            count.left -= t.quantity * unit
+        }
+        count.doubt(before: unexplained)
+        return count
     }
 
     private static func walkHoldings(accountID: String, holdings: [Holding], securities: [Security], txns: [InvestmentTxn],
@@ -366,19 +459,28 @@ public enum InvestmentBackfill {
         }
 
         var byDay: [DayKey: [InvestmentTxn]] = [:]
-        var trades: [String: [InvestmentTxn]] = [:]   // the rows that move a security's shares, oldest first
+        var rows: [String: [InvestmentTxn]] = [:]   // a security's splits and trades, oldest first
         for t in txns.sorted(by: { $0.day < $1.day }) where t.accountID == accountID && t.day <= today {
-            if t.subtype == "split" { continue }
-            byDay[t.day, default: []].append(t)
             // Not a dividend, whose price can be its amount per share.
-            if let s = t.securityID, t.quantity != 0 { trades[s, default: []].append(t) }
+            if let s = t.securityID, t.quantity != 0 || t.subtype == "split" { rows[s, default: []].append(t) }
+            if t.subtype != "split" { byDay[t.day, default: []].append(t) }
         }
 
         var aligned: [String: [Double?]] = [:]
+        var moved: [String: Decimal] = [:]   // today's shares per row, for the funds with closes
+        var unsure: [(fund: String, before: DayKey, value: Double)] = []
         for (sid, closes) in prices.bySecurity where !closes.isEmpty {
             let series = IndexSeries.align(closes, to: days)
-            if basePrice[sid] == nil, !closesFit(series, trades: trades[sid] ?? [], from: days[0]) { continue }
+            let count = countShares(held: qty[sid] ?? 0, rows: rows[sid] ?? [], closes: series, from: days[0])
+            if let base = basePrice[sid] {
+                if let day = count.unsureBefore {
+                    unsure.append((byID[sid]?.name ?? "a fund", day, abs(double(qty[sid] ?? 0) * base)))
+                }
+            } else if !count.agrees || count.unsureBefore != nil || count.left < -0.01 {
+                continue   // a ticker can pass to another company: a sold fund's closes count only when all its trades fit
+            }
             aligned[sid] = series
+            moved.merge(count.moved) { a, _ in a }
         }
         let todayIdx = indexAligned?[days.count - 1]
 
@@ -388,7 +490,7 @@ public enum InvestmentBackfill {
                 if let idx = indexAligned?[i], let t = todayIdx, t > 0 { return (base * idx / t, false) }
                 return (base, false)
             }
-            return (trades[sid]?.last { $0.price > 0 }.map { double($0.price) } ?? 0, false)   // no longer held
+            return (rows[sid]?.last { $0.price > 0 && $0.subtype != "split" }.map { double($0.price) } ?? 0, false)   // no longer held
         }
 
         // Shares of a cash-like fund are already inside the cash pool: buying them moves money within it.
@@ -412,7 +514,8 @@ public enum InvestmentBackfill {
             return (max(0, total), missing)
         }
 
-        var walk = Walk(values: Array(repeating: 0, count: days.count), unpriced: Array(repeating: [], count: days.count))
+        var walk = Walk(values: Array(repeating: 0, count: days.count), unpriced: Array(repeating: [], count: days.count),
+                        unsure: unsure.sorted { ($1.value, $0.fund) < ($0.value, $1.fund) }.map { ($0.fund, $0.before) })
         var i = days.count - 1
         while i >= 0 {
             let held = (qty: qty, cash: payrollCash?[i] ?? Double(cash))
@@ -425,7 +528,7 @@ public enum InvestmentBackfill {
             for t in byDay[days[i]] ?? [] {
                 if movesCashOnly(t) { continue }
                 if let sid = t.securityID, t.quantity != 0 {
-                    var q = (qty[sid] ?? 0) - t.quantity
+                    var q = (qty[sid] ?? 0) - (moved[t.id] ?? t.quantity)
                     if abs(double(q)) < 1e-6 { q = 0 }
                     qty[sid] = q
                 }

@@ -216,13 +216,19 @@ public struct InvestmentHistoryGap: Equatable, Sendable {
         case .doesNotMatch: return "\(accountName) doesn't match a balance it reported"
         case .noPrices where !pricesOn: return "fund prices for \(accountName) aren't looked up (Settings)"
         case .noPrices(let funds):
-            let first = funds.first ?? "a fund"
-            let names = switch funds.count {
-            case ...1: first
-            case 2: "\(first) and \(funds[1])"
-            default: "\(first) and \(funds.count - 1) other funds"
-            }
-            return "no usable \(funds.count > 1 ? "prices" : "price") for \(names) in \(accountName)"
+            return "no usable \(funds.count > 1 ? "prices" : "price") for \(names(funds)) in \(accountName)"
+        case .mayHaveSplit(let funds):
+            return "\(names(funds)) in \(accountName) may have split, so "
+                + (funds.count > 1 ? "their earlier share counts are a guess" : "its earlier share count is a guess")
+        }
+    }
+
+    private func names(_ funds: [String]) -> String {
+        let first = funds.first ?? "a fund"
+        return switch funds.count {
+        case ...1: first
+        case 2: "\(first) and \(funds[1])"
+        default: "\(first) and \(funds.count - 1) other funds"
         }
     }
 }
